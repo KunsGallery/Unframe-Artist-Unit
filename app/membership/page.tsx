@@ -4,13 +4,13 @@ import { ArrowUpRight, Check, Minus } from "lucide-react";
 import { UauSeal } from "../components/uau-seal";
 import { getServerLocale } from "../server-locale";
 import { tx, type Locale } from "../i18n-shared";
-import { benefitRows, formatWon, foundingSeats, imwebMembershipUrl, membershipPlans, type BenefitRow, type PlanId } from "../membership-plan";
+import { benefitRows, dailyIncludes, formatDaily, formatWon, foundingSeats, imwebMembershipUrl, membershipPlans, type BenefitRow, type DailyItem, type Plan, type PlanId } from "../membership-plan";
 import { SealPreview } from "./seal-preview";
 import "./membership.css";
 
 export const metadata: Metadata = {
   title: "Membership",
-  description: "U.A.U artist membership: a one-year pass from ₩35,000. A seal beside your name and a turn in the home Member Spotlight.",
+  description: "U.A.U artist membership from about ₩96 a day: a one-year pass at ₩35,000 for founding members or ₩59,000 for members. A seal beside your name and a turn in the home Member Spotlight.",
   alternates: { canonical: "/membership" },
 };
 
@@ -26,6 +26,34 @@ function Cell({ value, locale }: { value: BenefitRow["cells"][PlanId]; locale: L
   return <span>{tx(locale, value.en, value.ko)}</span>;
 }
 
+const member = membershipPlans.find((plan) => plan.id === "member")!;
+const founding = membershipPlans.find((plan) => plan.id === "founding")!;
+// What every approved artist already gets for free, shown in the free card.
+const freeItems: DailyItem[] = benefitRows.filter((row) => row.ready && row.cells.verified === true).map(({ en, ko, ready }) => ({ en, ko, ready }));
+
+// The daily price, large, with the yearly price it comes from set small beneath.
+function DailyPrice({ plan, locale }: { plan: Plan; locale: Locale }) {
+  if (!plan.yearly) return <p className="membership-daily"><span className="membership-daily-label">{tx(locale, "Always", "언제나")}</span><strong>{formatWon(0, locale)}</strong><small>{tx(locale, "No payment", "결제 없음")}</small></p>;
+  return <p className="membership-daily">
+    <span className="membership-daily-label">{tx(locale, "A day, about", "하루")}</span>
+    <strong>{formatDaily(plan.yearly, locale)}</strong>
+    <small>{tx(locale, `${formatWon(plan.yearly, locale)} for one year`, `1년 ${plan.yearly.toLocaleString("en-US")}원`)}</small>
+  </p>;
+}
+
+function IncludedList({ items, locale, lead }: { items: DailyItem[]; locale: Locale; lead?: string }) {
+  const ready = items.filter((item) => item.ready);
+  const coming = items.filter((item) => !item.ready);
+  return <div className="membership-included">
+    {lead && <p className="membership-included-lead">{lead}</p>}
+    <ul>{ready.map((item) => <li key={item.en}><Check size={15} aria-hidden="true" />{tx(locale, item.en, item.ko)}</li>)}</ul>
+    {coming.length > 0 && <>
+      <p className="membership-included-soon">{tx(locale, "Coming soon · no extra cost when they open", "곧 추가 · 열리면 추가 비용 없이")}</p>
+      <ul className="is-coming">{coming.map((item) => <li key={item.en}><em>{tx(locale, "Soon", "곧 추가")}</em>{tx(locale, item.en, item.ko)}</li>)}</ul>
+    </>}
+  </div>;
+}
+
 export default function MembershipPage() {
   const locale = getServerLocale();
   const faq = [
@@ -33,6 +61,7 @@ export default function MembershipPage() {
     [tx(locale, "When does my seal appear?", "크레스트는 언제 켜지나요?"), tx(locale, "After the UNFRAME team confirms the payment, within 12 hours. Write the email you use on U.A.U in the order form so we can find your page.", "UNFRAME 팀이 결제를 확인한 뒤, 12시간 이내에 켜집니다. 페이지를 찾을 수 있도록 주문서에 U.A.U 가입 이메일을 꼭 적어 주세요.")],
     [tx(locale, `What makes the founding ${foundingSeats} different?`, `창립 ${foundingSeats}인은 무엇이 다른가요?`), tx(locale, `They pay ₩35,000 a year instead of ₩59,000, wear the ink seal, and keep both for as long as they renew without a break. After ${foundingSeats} passes, founding closes for good.`, `연 59,000원 대신 35,000원을 내고, 먹색 크레스트를 답니다. 끊기지 않고 갱신하는 동안 가격과 크레스트가 그대로 유지됩니다. ${foundingSeats}명이 차면 창립 멤버는 다시 열리지 않습니다.`)],
     [tx(locale, "Is this the same as my founding artist number?", "작가 번호의 '창립 작가'와 같은 건가요?"), tx(locale, "No. The founding number is free and given to the first approved artists. The ink seal belongs only to paid founding members.", "다릅니다. 작가 번호의 창립 표시는 먼저 승인된 작가에게 무료로 붙는 기록입니다. 먹색 크레스트는 유료 창립 멤버에게만 붙습니다.")],
+    [tx(locale, "How is the daily price worked out?", "하루 가격은 어떻게 계산했나요?"), tx(locale, "The yearly price divided by 365 days and rounded. You pay once for the year: ₩59,000, or ₩35,000 for founding members. Nothing is charged daily.", "1년 가격을 365일로 나눠 반올림한 값입니다. 결제는 1년에 한 번, 59,000원(창립 멤버 35,000원)입니다. 매일 결제되는 것은 없습니다.")],
     [tx(locale, "Why is it this cheap?", "왜 이렇게 저렴한가요?"), tx(locale, "U.A.U has just begun, so we only charge for what is already built. When statistics and the PDF export open, the price for new members goes up. Members who renew without a break keep the price they joined at.", "U.A.U는 이제 막 시작했고, 지금 드릴 수 있는 만큼만 받습니다. 통계와 PDF 내보내기가 열리면 새로 가입하는 분의 가격은 오릅니다. 끊기지 않고 갱신하는 멤버는 가입할 때의 가격 그대로입니다.")],
     [tx(locale, "What about refunds?", "환불은 어떻게 하나요?"), tx(locale, "Refunds follow the UNFRAME shop policy shown on the order page.", "환불은 결제 페이지에 안내된 UNFRAME 스토어 정책을 따릅니다.")],
   ] as const;
@@ -40,29 +69,35 @@ export default function MembershipPage() {
   return <main><div className="page-wrap membership-page">
     <section className="membership-hero">
       <div className="membership-hero-copy">
-        <h1>{tx(locale, <>A seal by your name,<br />for a cup of coffee.</>, <>커피 한 잔 값으로,<br />이름 옆에 크레스트를.</>)}</h1>
-        <p>{tx(locale, `U.A.U membership is a one-year pass with no auto-renewal: ₩59,000 a year, or ₩35,000 for the first ${foundingSeats} founding members.`, `U.A.U 멤버십은 자동 결제 없는 1년권입니다. 멤버는 연 59,000원, 창립 멤버 ${foundingSeats}명은 연 35,000원입니다.`)}</p>
+        <h1>{tx(locale, <>About {formatDaily(member.yearly, locale)} a day<br />for a seal by your name.</>, <>하루 {formatDaily(member.yearly, locale)}으로,<br />이름 옆에 크레스트를.</>)}</h1>
+        <div className="membership-hero-prices">
+          <div><span>{tx(locale, "Member", "멤버")}</span><strong>{tx(locale, `About ${formatDaily(member.yearly, locale)} a day`, `하루 ${formatDaily(member.yearly, locale)}`)}</strong><small>{tx(locale, `${formatWon(member.yearly, locale)} a year`, `1년 ${member.yearly.toLocaleString("en-US")}원`)}</small></div>
+          <div className="is-founding"><span>{tx(locale, `Founding member · first ${foundingSeats}`, `창립 멤버 · 선착순 ${foundingSeats}명`)}</span><strong>{tx(locale, `About ${formatDaily(founding.yearly, locale)} a day`, `하루 ${formatDaily(founding.yearly, locale)}`)}</strong><small>{tx(locale, `${formatWon(founding.yearly, locale)} a year · under ₩100 a day`, `1년 ${founding.yearly.toLocaleString("en-US")}원 · 하루 100원도 안 됩니다`)}</small></div>
+        </div>
+        <p>{tx(locale, "A one-year pass with no auto-renewal. When the year ends it simply stops, and you decide whether to go on.", "자동 결제 없는 1년권입니다. 1년이 지나면 저절로 끝나고, 이어 갈지는 직접 정하시면 됩니다.")}</p>
         <div className="membership-hero-actions"><BuyAction locale={locale} /><a className="underlined-link" href="#compare">{tx(locale, "Compare plans", "구성 비교")}</a></div>
       </div>
       <SealPreview locale={locale} />
     </section>
 
     <section className="membership-plans" aria-labelledby="plans-title">
-      <h2 id="plans-title">{tx(locale, "Three ways to be here", "세 가지 자리")}</h2>
+      <div className="membership-section-head"><h2 id="plans-title">{tx(locale, "What a day pays for", "하루 값에 들어 있는 것")}</h2><p>{tx(locale, "Ticked items work today. Items marked soon are being built and switch on for members as they open.", "체크한 것은 지금 바로 쓰는 혜택입니다. '곧 추가'는 만들고 있는 기능으로, 열리는 대로 멤버에게 켜집니다.")}</p></div>
       <div className="membership-plan-row">{membershipPlans.map((plan) => <article className={`membership-plan is-${plan.id}`} key={plan.id}>
         <h3>{tx(locale, plan.label.en, plan.label.ko)}{plan.id !== "verified" && <UauSeal membership={{ tier: plan.id }} size={30} locale={locale} />}</h3>
-        <p className="membership-plan-price"><strong>{formatWon(plan.yearly, locale)}</strong>{plan.yearly > 0 && <span>{tx(locale, " / year", " / 1년")}</span>}</p>
+        <DailyPrice plan={plan} locale={locale} />
         <p className="membership-plan-note">{tx(locale, plan.note.en, plan.note.ko)}</p>
-        <p className="membership-plan-who">{tx(locale, plan.who.en, plan.who.ko)}</p>
+        {plan.id === "verified"
+          ? <IncludedList items={freeItems} locale={locale} />
+          : <IncludedList items={dailyIncludes(plan.id)} locale={locale} lead={tx(locale, "Everything free, plus", "인증 작가 혜택 전부에 더해")} />}
       </article>)}</div>
     </section>
 
     <section className="membership-compare" id="compare" aria-labelledby="compare-title">
-      <div className="membership-section-head"><h2 id="compare-title">{tx(locale, "What changes", "무엇이 달라지나요")}</h2><p>{tx(locale, "Rows marked coming are being built. They switch on for members as soon as they open, at no extra cost.", "'준비 중' 표시는 만들고 있는 기능입니다. 열리는 대로 추가 비용 없이 멤버에게 켜집니다.")}</p></div>
+      <div className="membership-section-head"><h2 id="compare-title">{tx(locale, "What changes", "무엇이 달라지나요")}</h2><p>{tx(locale, "Rows marked soon are being built. They switch on for members as soon as they open, at no extra cost.", "'곧 추가' 표시는 만들고 있는 기능입니다. 열리는 대로 추가 비용 없이 멤버에게 켜집니다.")}</p></div>
       <div className="membership-table-wrap"><table className="membership-table">
-        <thead><tr><th scope="col"><span className="sr-only">{tx(locale, "Benefit", "혜택")}</span></th>{membershipPlans.map((plan) => <th scope="col" key={plan.id} className={`is-${plan.id}`}>{tx(locale, plan.label.en, plan.label.ko)}<small>{formatWon(plan.yearly, locale)}</small></th>)}</tr></thead>
+        <thead><tr><th scope="col"><span className="sr-only">{tx(locale, "Benefit", "혜택")}</span></th>{membershipPlans.map((plan) => <th scope="col" key={plan.id} className={`is-${plan.id}`}>{tx(locale, plan.label.en, plan.label.ko)}<small>{plan.yearly ? tx(locale, `${formatDaily(plan.yearly, locale)} a day · ${formatWon(plan.yearly, locale)} a year`, `하루 ${formatDaily(plan.yearly, locale)} · 1년 ${plan.yearly.toLocaleString("en-US")}원`) : formatWon(0, locale)}</small></th>)}</tr></thead>
         <tbody>{benefitRows.map((row) => <tr key={row.en} className={row.ready ? undefined : "is-coming"}>
-          <th scope="row">{tx(locale, row.en, row.ko)}{!row.ready && <em>{tx(locale, "coming", "준비 중")}</em>}</th>
+          <th scope="row">{tx(locale, row.en, row.ko)}{!row.ready && <em>{tx(locale, "soon", "곧 추가")}</em>}</th>
           {membershipPlans.map((plan) => <td key={plan.id} className={`is-${plan.id}`}><Cell value={row.cells[plan.id]} locale={locale} /></td>)}
         </tr>)}</tbody>
       </table></div>
