@@ -13,7 +13,7 @@ export default function GalleriesPage() {
 
   return <main><div className="page-wrap inner-page">
     <Breadcrumb current={tx(locale, "Galleries", "갤러리")} />
-    <div className="public-record-heading"><MetaLine>U.A.U / GALLERIES</MetaLine><h1>{tx(locale, "Spaces that keep a relationship open.", "관계를 이어가는 공간들.")}</h1></div>
+    <div className="public-record-heading"><MetaLine>U.A.U / GALLERIES</MetaLine><h1>{tx(locale, "Gallery records", "갤러리 기록")}</h1></div>
     {error && <p role="alert">{tx(locale, "Galleries could not be loaded.", "갤러리를 불러오지 못했습니다.")}</p>}
     {loading && <p>{tx(locale, "Opening galleries…", "갤러리를 불러오는 중…")}</p>}
     <div className="public-record-list">{galleries.map((gallery) => <Link href={`/galleries/${gallery.id}`} key={gallery.id} className="public-record-row"><span>{gallery.city || "u.a.u"}</span><div><h2>{gallery.name}</h2><p>{gallery.description}</p></div><ArrowUpRight size={18} /></Link>)}</div>

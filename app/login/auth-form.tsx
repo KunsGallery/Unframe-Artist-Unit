@@ -9,25 +9,28 @@ import { tx, type Locale } from "../i18n-shared";
 import { SocialLoginButtons } from "./social-login-buttons";
 import { useRouter } from "next/navigation";
 
-export function AuthForm({ locale }: { locale: Locale }) {
+export function AuthForm({ locale, intent }: { locale: Locale; intent?: string }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup">(intent === "portfolio" ? "signup" : "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  const destination = intent === "portfolio" ? "/dashboard/profile" : intent === "crew" ? "/dashboard#crew" : "/dashboard";
+  const onboarding = intent === "portfolio" || intent === "crew" ? `/onboarding?intent=${intent}` : "/onboarding";
+
   async function routeAfterAuth(uid: string, isNewUser = false) {
     if (isNewUser || !db) {
-      router.replace(isNewUser ? "/onboarding" : "/dashboard");
+      router.replace(isNewUser ? onboarding : destination);
       return;
     }
     try {
       const profile = await getDoc(doc(db, "users", uid));
-      router.replace(profile.data()?.onboardingCompleted === true ? "/dashboard" : "/onboarding");
+      router.replace(profile.data()?.onboardingCompleted === true ? destination : onboarding);
     } catch {
-      router.replace("/onboarding");
+      router.replace(onboarding);
     }
   }
 

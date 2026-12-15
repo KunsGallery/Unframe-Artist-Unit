@@ -16,11 +16,11 @@ Primary users are artists who want to build a public practice profile, share wor
 
 ## Product Purpose
 
-u.a.u (UNFRAME ARTIST UNIT) is a relationship-first global artist network. It connects and records relationships that begin in exhibitions, then extends them into ongoing activity, projects, and new connections. Early success means a good artist can join, build a profile, publish works, and be found by the right people — while the network makes continuity visible.
+u.a.u (UNFRAME ARTIST UNIT) is a gallery-led artist crew and public portfolio platform. It connects and records relationships that begin in exhibitions, then extends them into ongoing activity, projects, and new connections. Early success means a good artist can join, build a profile, publish works, and be found by the right people — while the network makes continuity visible.
 
 ## Positioning
 
-u.a.u is a global artist network built around connection and continuity. It turns artistic relationships into ongoing practice, projects, discovery, opportunity, and archive; it is not only a portfolio directory, social feed, marketplace, or SaaS tool.
+U.A.U is an artist crew organized by UNFRAME around exhibitions and projects. Artists can also publish a public portfolio and share it through a dedicated link. Public portfolio access, crew approval and paid membership are separate. Exhibition records give visitors context for the work and the people involved.
 
 ## Operating Context
 

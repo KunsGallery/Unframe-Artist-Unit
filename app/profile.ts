@@ -2,7 +2,7 @@
 
 import { firestoreValues } from "./firestore-values";
 import { useEffect, useState } from "react";
-import { addDoc, collection, doc, onSnapshot, query, runTransaction, serverTimestamp, setDoc, where, type Timestamp } from "firebase/firestore";
+import { collection, doc, getDocs, onSnapshot, query, runTransaction, serverTimestamp, setDoc, where, type Timestamp } from "firebase/firestore";
 import { db } from "./firebase-client";
 
 export type UauAccountType = "artist" | "curator" | "gallery" | "collector" | "director" | "institution";
@@ -294,18 +294,25 @@ export async function createArtistApplication(uid: string, values: {
   bio?: string;
 }) {
   if (!db) throw new Error("Firebase is not configured.");
-  return addDoc(collection(db, "artists"), {
-    ownerUid: uid,
-    name: values.name,
-    artistName: values.artistName || values.name,
-    country: values.country,
-    basedInCity: values.basedInCity,
-    practice: values.practice,
-    bio: values.bio || "",
-    verified: false,
-    applicationStatus: "pending",
-    published: false,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
+  const owned = query(collection(db, "artists"), where("ownerUid", "==", uid));
+  if (!(await getDocs(owned)).empty) return;
+
+  try {
+    await setDoc(doc(db, "artists", `crew-${uid}`), {
+      ownerUid: uid,
+      name: values.name,
+      artistName: values.artistName || values.name,
+      country: values.country,
+      basedInCity: values.basedInCity,
+      practice: values.practice,
+      bio: values.bio || "",
+      verified: false,
+      applicationStatus: "pending",
+      published: false,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    if ((await getDocs(owned)).empty) throw error;
+  }
 }

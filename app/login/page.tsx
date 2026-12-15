@@ -3,7 +3,7 @@ import { getServerLocale } from "../server-locale";
 import { tx } from "../i18n-shared";
 import { AuthForm } from "./auth-form";
 
-export default function LoginPage() {
+export default function LoginPage({ searchParams }: { searchParams: { intent?: string } }) {
   const locale = getServerLocale();
   return (
     <main className="auth-page">
@@ -13,21 +13,21 @@ export default function LoginPage() {
           <h1>
             {tx(
               locale,
-              <>Come a little<br /><em>closer.</em></>,
-              <>조금 더<br /><em>가까이.</em></>,
+              "Sign in to U.A.U",
+              "U.A.U 로그인",
             )}
           </h1>
           <p>
             {tx(
               locale,
-              "Save artists, works, and the connections you want to return to.",
-              "다시 돌아오고 싶은 아티스트와 작품, 연결을 저장하세요.",
+              "Sign in to edit your portfolio and manage inquiries.",
+              "포트폴리오를 편집하고 받은 문의를 확인할 수 있습니다.",
             )}
           </p>
         </div>
-        <AuthForm locale={locale} />
+        <AuthForm locale={locale} intent={searchParams.intent} />
         <p className="auth-foot">
-          {tx(locale, "No account yet?", "아직 계정이 없나요?")} <Link href="/join">{tx(locale, "Join the unit", "유닛에 함께하기")}</Link>
+          {tx(locale, "No account yet?", "아직 계정이 없나요?")} <Link href="/join">{tx(locale, "See how to get started", "시작 방법 보기")}</Link>
         </p>
       </div>
       <div className="auth-aside">
@@ -35,8 +35,8 @@ export default function LoginPage() {
         <p>
           {tx(
             locale,
-            <>Artists enter through practice,<br /><em>remain through relationship.</em></>,
-            <>아티스트는 실천으로 들어와<br /><em>관계로 남습니다.</em></>,
+            "Artist crew and portfolios by UNFRAME.",
+            "UNFRAME의 아티스트 크루와 작가 포트폴리오.",
           )}
         </p>
       </div>

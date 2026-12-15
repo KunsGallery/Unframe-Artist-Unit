@@ -15,7 +15,7 @@ import { siteUrl } from "./site-url";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "u.a.u — UNFRAME ARTIST UNIT",
-  description: "A gallery that stays connected. Discover artists, works, projects, and the relationships between them.",
+  description: "An artist crew and public portfolio platform by UNFRAME. Discover artists, browse exhibitions, and publish your own portfolio.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

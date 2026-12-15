@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
 import { tx, type Locale } from "../i18n-shared";
 import { usePublishedArtists, usePublishedExhibitions, usePublishedGalleries } from "../organizations";
 
@@ -12,8 +11,8 @@ type Node = { id: string; type: NodeType; name: string; href: string; x: number;
 
 export function ConnectionMap({ locale }: { locale: Locale }) {
   const [filter, setFilter] = useState<Filter>("all");
-  const { galleries } = usePublishedGalleries();
-  const { artists } = usePublishedArtists();
+  const { galleries, loading: galleriesLoading, error: galleriesError } = usePublishedGalleries();
+  const { artists, loading: artistsLoading, error: artistsError } = usePublishedArtists();
   const { exhibitions, loading, error } = usePublishedExhibitions();
 
   const { nodes, edges, height } = useMemo(() => {
@@ -37,9 +36,12 @@ export function ConnectionMap({ locale }: { locale: Locale }) {
   const shown = filter === "all" ? nodes : nodes.filter((node) => node.type === filter);
   const shownIds = new Set(shown.map((node) => node.id));
   const shownEdges = edges.filter(([from, to]) => shownIds.has(from) && shownIds.has(to));
-  if (loading) return <p>{tx(locale, "Opening connections…", "연결 기록을 불러오는 중…")}</p>;
-  if (error) return <p role="alert">{tx(locale, "Connections could not be loaded.", "연결 기록을 불러오지 못했습니다.")}</p>;
-  if (!edges.length) return <div className="empty-state"><h3>{tx(locale, "No published connections yet.", "아직 공개된 연결이 없습니다.")}</h3><p>{tx(locale, "Connections appear when a gallery publishes an exhibition with participating artists.", "갤러리가 참여 아티스트와 전시를 공개하면 관계가 이곳에 표시됩니다.")}</p><Link className="text-link" href="/projects">{tx(locale, "See exhibitions", "전시 보기")} <ArrowUpRight size={14} /></Link></div>;
+  if (loading || galleriesLoading || artistsLoading) return <p>{tx(locale, "Opening connections…", "연결 기록을 불러오는 중…")}</p>;
+  if (error || galleriesError || artistsError) return <p role="alert">{tx(locale, "Connections could not be loaded.", "연결 기록을 불러오지 못했습니다.")}</p>;
+  if (!edges.length) return <div className="empty-state">
+    <h2>{tx(locale, "No published relationships yet", "아직 공개된 연결 기록이 없습니다")}</h2>
+    <Link className="text-link" href="/about#connection-example">{tx(locale, "Read an example", "가상 사례 보기")}</Link>
+  </div>;
 
   const labels: Array<[Filter, string, string]> = [["all", "All", "전체"], ["gallery", "Galleries", "갤러리"], ["exhibition", "Exhibitions", "전시"], ["artist", "Artists", "아티스트"]];
   return <div className="live-connections"><div className="connection-toolbar"><span>{tx(locale, `${shownEdges.length} visible links`, `보이는 연결 ${shownEdges.length}개`)}</span><div className="connection-filters" role="group" aria-label={tx(locale, "Filter connections", "연결 필터")}>{labels.map(([value, en, ko]) => <button key={value} type="button" className={filter === value ? "is-active" : ""} aria-pressed={filter === value} onClick={() => setFilter(value)}>{tx(locale, en, ko)}</button>)}</div></div><div className="live-connection-canvas" tabIndex={0} aria-label={tx(locale, "Scrollable relationship diagram", "스크롤 가능한 관계도")}><svg viewBox={`0 0 1000 ${height}`} role="img" aria-label={tx(locale, "Published gallery, exhibition and artist connections", "공개된 갤러리·전시·아티스트 연결")}>

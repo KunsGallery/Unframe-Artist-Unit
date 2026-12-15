@@ -16,7 +16,7 @@ type ConnectedArtist = { slug: string; displayName: string; artistName?: string;
 
 export function NewlyConnected({ locale }: { locale: Locale }) {
   const { artists, loading, error, retry } = usePublicArchive();
-  const liveArtists = artists.slice(0, 4);
+  const liveArtists = [...artists].sort((a, b) => Number(b.verificationStatus === "approved") - Number(a.verificationStatus === "approved")).slice(0, 4);
   if (loading) return <p role="status">{tx(locale, "Loading artists…", "아티스트를 불러오는 중…")}</p>;
   if (error) return <div role="alert"><p>{tx(locale, "Artists could not be loaded.", "아티스트를 불러오지 못했습니다.")}</p><button className="button button-outline" onClick={retry}>{tx(locale, "Try again", "다시 시도")}</button></div>;
   if (liveArtists.length > 0) {
