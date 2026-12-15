@@ -1,9 +1,9 @@
-import { cookies, headers } from "next/headers";
-import { getLocale, type Locale } from "./i18n-shared";
+import { cookies } from "next/headers";
+import type { Locale } from "./i18n-shared";
 
 export function getServerLocale(): Locale {
   const cookieLocale = cookies().get("uau-locale")?.value;
-  if (cookieLocale) return getLocale(cookieLocale);
-  const browserLanguage = headers().get("accept-language")?.split(",")[0]?.toLowerCase();
-  return browserLanguage?.startsWith("ko") ? "ko" : "en";
+  if (cookieLocale === "en" || cookieLocale === "ko") return cookieLocale;
+  // Korean is the default for everyone; English only after the visitor picks EN (saved in the cookie).
+  return "ko";
 }

@@ -27,3 +27,18 @@ export async function setSavedEngagement(input: {
   const id = `${input.actorUid}_${input.targetType}_${input.targetId}`.replace(/[^a-zA-Z0-9_-]/g, "_");
   await setDoc(doc(db, "engagement_events", id), { ...input, action: "save", updatedAt: serverTimestamp() }, { merge: true });
 }
+
+// One document per follower and artist, so following can be switched off again.
+export function followEngagementId(actorUid: string, targetId: string) {
+  return `${actorUid}_follow_artist_${targetId}`.replace(/[^a-zA-Z0-9_-]/g, "_");
+}
+
+export async function setFollowEngagement(input: {
+  actorUid: string;
+  targetType: "artist";
+  targetId: string;
+  active: boolean;
+}) {
+  if (!db) return;
+  await setDoc(doc(db, "engagement_events", followEngagementId(input.actorUid, input.targetId)), { ...input, action: "follow", updatedAt: serverTimestamp() }, { merge: true });
+}

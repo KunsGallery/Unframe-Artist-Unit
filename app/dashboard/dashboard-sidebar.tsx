@@ -53,9 +53,9 @@ export function DashboardSidebar({ active }: { active: DashboardSection }) {
             <FolderKanban size={16} /> {tx(locale, "Overview", "개요")}
           </Link>
           <Link className={active === "profile" ? "active" : ""} href="/dashboard/profile">
-            <UserRound size={16} /> {tx(locale, "Profile", "프로필")}
+            <UserRound size={16} /> {(isArtist ? tx(locale, "Portfolio", "포트폴리오") : tx(locale, "Profile", "프로필"))}
           </Link>
-          {isArtist && <Link className={active === "progress" ? "active" : ""} href="/dashboard/progress"><Sparkles size={16} /> {tx(locale, "Growth & unlocks", "성장과 해금")}</Link>}
+          {isArtist && <Link className={active === "progress" ? "active" : ""} href="/dashboard/progress"><Sparkles size={16} /> {tx(locale, "Artist tools", "작가 도구")}</Link>}
           <Link className={active === "notifications" ? "active" : ""} href="/dashboard/notifications">
             <Bell size={16} /> {tx(locale, "Notifications", "알림")} {unreadCount > 0 && <b>{unreadCount}</b>}
           </Link>
@@ -68,7 +68,7 @@ export function DashboardSidebar({ active }: { active: DashboardSection }) {
             <Boxes size={16} /> {tx(locale, "Thread rooms", "스레드 룸")}
           </Link>
           {isArtist && <><Link className={active === "space" ? "active" : ""} href="/dashboard/virtual-gallery">
-            <BookOpen size={16} /> {tx(locale, "Public page", "공개 페이지")}
+            <BookOpen size={16} /> {tx(locale, "Virtual gallery", "가상 갤러리")}
           </Link>
           <Link className={active === "viewing" ? "active" : ""} href="/dashboard/viewing-room"><Eye size={16} /> {tx(locale, "Private viewing room", "비공개 링크 전시")}</Link></>}
         </div>

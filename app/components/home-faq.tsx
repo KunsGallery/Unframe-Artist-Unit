@@ -25,7 +25,7 @@ const faqCopy: Record<Locale, {
       {
         label: "Starting here",
         items: [
-          { question: "What is u.a.u?", answer: "u.a.u is a relationship-first artist unit. We connect artists, curators, galleries, collectors, and directors through work that keeps moving after the room closes." },
+          { question: "What is u.a.u?", answer: "U.A.U is an artist network by UNFRAME. It shares artists’ work and exhibitions and connects people who work with art." },
           { question: "Who can join the unit?", answer: "Artists, curators, galleries, collectors, directors, and people building meaningful projects around art are all welcome to find their way in." },
           { question: "Do I need to be a professional artist?", answer: "No. You can join at the stage that feels right for your practice. Some spaces and opportunities may later ask for a verified artist profile." },
           { question: "Is u.a.u only for people in Korea?", answer: "No. The unit is designed to move across cities and languages. You can begin locally and build relationships wherever your practice takes you." },
@@ -68,26 +68,26 @@ const faqCopy: Record<Locale, {
       {
         label: "먼저 알아두기",
         items: [
-          { question: "u.a.u는 무엇인가요?", answer: "u.a.u는 관계를 중심으로 움직이는 아티스트 유닛입니다. 방이 닫힌 뒤에도 이어지는 작업을 통해 아티스트, 큐레이터, 갤러리, 컬렉터, 디렉터를 연결합니다." },
-          { question: "누가 유닛에 참여할 수 있나요?", answer: "아티스트, 큐레이터, 갤러리, 컬렉터, 디렉터, 그리고 예술을 중심으로 의미 있는 프로젝트를 만들고 있는 사람이라면 누구나 자신의 방식으로 들어올 수 있습니다." },
-          { question: "전문 아티스트가 아니어도 되나요?", answer: "물론입니다. 자신의 실천에 맞는 단계에서 시작하면 됩니다. 일부 공간과 기회는 이후 인증 아티스트 프로필을 요청할 수 있습니다." },
-          { question: "한국에서만 참여할 수 있나요?", answer: "아닙니다. 유닛은 도시와 언어 사이를 오갈 수 있도록 만들어지고 있습니다. 가까운 곳에서 시작해 작업이 향하는 곳마다 관계를 만들어갈 수 있습니다." },
+          { question: "u.a.u는 무엇인가요?", answer: "U.A.U는 UNFRAME이 만드는 아티스트 네트워크입니다. 작가의 작업과 전시를 소개하고, 예술을 함께할 사람들을 연결합니다." },
+          { question: "누가 유닛에 참여할 수 있나요?", answer: "작가뿐 아니라 큐레이터, 갤러리, 컬렉터 등 예술 분야에 관심 있는 분들도 참여할 수 있습니다." },
+          { question: "전문 아티스트가 아니어도 되나요?", answer: "네. 누구나 계정을 만들 수 있습니다. U.A.U 아티스트로 공개되려면 UNFRAME의 검토가 필요합니다." },
+          { question: "한국에서만 참여할 수 있나요?", answer: "아니요. 한국어와 영어로 이용할 수 있으며, 한국 외 지역에서도 참여할 수 있습니다." },
         ],
       },
       {
         label: "나의 프로필",
         items: [
-          { question: "프로필에서는 무엇을 할 수 있나요?", answer: "자신의 실천을 소개하고, 작품과 CV, 작가 노트를 공개하며, 자신의 방처럼 느껴지는 개별 아티스트 페이지를 만들 수 있습니다." },
+          { question: "프로필에서는 무엇을 할 수 있나요?", answer: "작가 소개, 작품, 이력과 작가 노트를 프로필에 담을 수 있습니다." },
           { question: "개인 아티스트 웹사이트를 만들 수 있나요?", answer: "가능합니다. 조건을 충족한 아티스트는 시각적 템플릿을 고르고 작품과 이야기를 더해 대시보드에서 작은 버츄얼 갤러리를 공개할 수 있습니다." },
-          { question: "프로필과 버츄얼 갤러리는 어떻게 다른가요?", answer: "프로필은 작업의 흐름을 기록하는 살아 있는 페이지입니다. 버츄얼 갤러리는 특정 작품군이나 전시를 더 집중해서 보여주는 공간입니다." },
+          { question: "프로필과 버츄얼 갤러리는 어떻게 다른가요?", answer: "프로필은 작가와 작품을 소개하는 페이지입니다. 버추얼 갤러리는 작품을 공간에 배치해 보여주는 별도 기능으로, 현재 시제품을 테스트하고 있습니다." },
         ],
       },
       {
         label: "연결 만들기",
         items: [
-          { question: "연결은 어떻게 만들어지나요?", answer: "연결은 전시, 프로젝트, 살롱, 저장한 작품, 대화를 통해 자랍니다. 우리는 관계를 단순한 인기 점수로 줄이지 않고 그 흐름이 보이도록 합니다." },
-          { question: "재료나 관심사로 아티스트를 찾을 수 있나요?", answer: "가능합니다. 디렉터리는 장르와 재료, 장소, 그리고 아티스트가 던지는 질문을 중심으로 계속 확장될 예정입니다." },
-          { question: "프로젝트나 전시를 제안하려면 어떻게 하나요?", answer: "먼저 유닛에 참여하고 만들고 싶은 것을 소개해 주세요. 이후 스레드를 열거나 사람을 초대하거나 u.a.u 팀에 직접 제안할 수 있습니다." },
+          { question: "연결은 어떻게 만들어지나요?", answer: "U.A.U는 전시와 프로젝트를 통해 만난 사람들의 활동을 기록하고 소개하고자 합니다." },
+          { question: "재료나 관심사로 아티스트를 찾을 수 있나요?", answer: "아티스트 목록에서 이름과 작업 분야로 검색할 수 있습니다. 공개된 작가가 추가되면 검색 결과가 표시됩니다." },
+          { question: "프로젝트나 전시를 제안하려면 어떻게 하나요?", answer: "U.A.U 팀에 이메일로 제안 내용을 보내주세요. 참여 안내 페이지에서 연락처를 확인할 수 있습니다." },
         ],
       },
       {
@@ -101,7 +101,7 @@ const faqCopy: Record<Locale, {
     ],
     ctaTitle: "아직 답을 찾지 못했나요?",
     ctaCopy: "무엇을 만들고 있는지 알려주세요. 다음 연결을 함께 찾아볼게요.",
-    ctaLink: "나의 방식으로 들어오기",
+    ctaLink: "참여 방법 보기",
   },
 };
 
@@ -165,7 +165,7 @@ export function HomeFaq({ locale }: { locale: Locale }) {
       <div className="home-faq-cta">
         <strong><SiteCopy contentKey="home.faq.ctaTitle" fallback={copy.ctaTitle} /></strong>
         <p><SiteCopy contentKey="home.faq.ctaCopy" fallback={copy.ctaCopy} /></p>
-        <Link className="button button-blue" href="/join">
+        <Link className="button button-join" href="/join">
           <SiteCopy contentKey="home.faq.ctaLink" fallback={copy.ctaLink} /> <MoveUpRight size={16} />
         </Link>
       </div>

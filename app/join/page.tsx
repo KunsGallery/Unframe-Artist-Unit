@@ -1,12 +1,36 @@
 import Link from "next/link";
-import { ArrowUpRight, Check } from "lucide-react";
-import { PageIntro, PageSection } from "../components";
+import { ArrowUpRight } from "lucide-react";
 import { getServerLocale } from "../server-locale";
 import { tx } from "../i18n-shared";
 
 export default function JoinPage() {
   const locale = getServerLocale();
-  return <main><div className="page-wrap join-page"><PageIntro className="join-intro" bare /><PageSection sectionId="options"><div className="join-options"><div><span className="join-icon">01</span><h2>{tx(locale, "I am an artist", "나는 아티스트입니다")}</h2><p>{tx(locale, "Build a profile, share your work, and join the relationships that begin through UNFRAME.", "프로필을 만들고 작품을 공유하며 UNFRAME을 통해 시작되는 관계에 함께하세요.")}</p><Link className="text-link" href="/login">{tx(locale, "Apply as an artist", "아티스트로 신청하기")} <ArrowUpRight size={14} /></Link></div><div><span className="join-icon">02</span><h2>{tx(locale, "I am looking", "찾고 있습니다")}</h2><p>{tx(locale, "Discover artists, save works, and make a thoughtful proposal when the moment is right.", "아티스트를 발견하고 작품을 저장하며, 적절한 순간에 사려 깊은 제안을 건네세요.")}</p><Link className="text-link" href="/artists">{tx(locale, "Explore the archive", "아카이브 둘러보기")} <ArrowUpRight size={14} /></Link></div><div><span className="join-icon">03</span><h2>{tx(locale, "I want to connect", "연결하고 싶습니다")}</h2><p>{tx(locale, "For curators, galleries, brands, and institutions looking for a practice — not just a name.", "이름만이 아니라 하나의 실천을 찾는 큐레이터, 갤러리, 브랜드, 기관을 위한 자리입니다.")}</p><a className="text-link" href="mailto:hello@uau.unframe.kr">{tx(locale, "Start a conversation", "대화 시작하기")} <ArrowUpRight size={14} /></a></div></div></PageSection>
-    <PageSection sectionId="membership-path"><div className="membership-path"><div className="membership-path-intro"><span>{tx(locale, "ARTIST MEMBERSHIP / A PRACTICE THAT OPENS OUTWARD", "ARTIST MEMBERSHIP / 작업이 바깥으로 이어지는 방식")}</span><h2>{tx(locale, <>Build your archive.<br/><em>Take it further.</em></>, <>기록을 쌓고,<br/><em>더 넓은 자리로.</em></>)}</h2><p>{tx(locale, "U.A.U membership is curated by UNFRAME. As your artist archive takes shape, practical tools become available and your work can enter editorial consideration.", "U.A.U 아티스트 멤버십은 언프레임의 검토를 거칩니다. 작가 아카이브가 갖춰지면 실무 도구를 활용하고 편집 기회에 도전할 수 있어요.")}</p></div><div className="membership-path-items"><article><span>PORTFOLIO / EXPORT</span><h3>{tx(locale, "A portfolio from the work you have already entered.", "입력한 기록으로 포트폴리오 PDF를.")}</h3><p>{tx(locale, "Complete your profile, CV, three selected works, and an exhibition record to print or save a portfolio PDF.", "프로필·CV·대표작 3점·전시 기록을 채우면 입력한 정보로 포트폴리오 PDF를 출력하거나 저장할 수 있습니다.")}</p><Link className="text-link" href="/dashboard/profile">{tx(locale, "Build your profile", "프로필 채우기")} <ArrowUpRight size={14}/></Link></article><article><span>VIRTUAL GALLERY / MEMBERSHIP</span><h3>{tx(locale, "A 3D space in development.", "함께 준비하는 3D 전시장.")}</h3><p>{tx(locale, "The 3D gallery is being tested as a separate local prototype. Shared exhibitions and membership integration are not available yet.", "3D 갤러리는 별도 로컬 시제품으로 테스트 중입니다. 공유 전시와 멤버십 연동은 아직 제공되지 않습니다.")}</p><Link className="text-link" href="/dashboard/virtual-gallery">{tx(locale, "Explore the gallery tools", "버추얼 갤러리 살펴보기")} <ArrowUpRight size={14}/></Link></article><article><span>ANNUAL ARCHIVE / EDITORIAL OPPORTUNITY</span><h3>{tx(locale, "Let a year of practice become an edition.", "한 해의 작업을 한 권의 기록으로.")}</h3><p>{tx(locale, "When UNFRAME produces an annual print archive, complete artist pages may be considered by the editorial team. Inclusion is curated, requires the artist’s consent, and is not guaranteed.", "언프레임이 연간 실물 아카이브를 제작할 경우, 충실히 완성된 작가 페이지는 편집팀 검토 후보가 될 수 있습니다. 수록은 별도 선정과 작가 동의를 거치며 보장되지 않습니다.")}</p><Link className="text-link" href="/dashboard/progress">{tx(locale, "See archive milestones", "아카이브 준비도 보기")} <ArrowUpRight size={14}/></Link></article></div></div></PageSection>
-    <PageSection sectionId="note"><div className="join-note"><Check size={15} /> {tx(locale, "Accounts are free. u.a.u Artist membership is reviewed by the UNFRAME team.", "계정은 무료입니다. u.a.u 아티스트 멤버십은 UNFRAME 팀의 검토를 거칩니다.")}</div></PageSection></div></main>;
+  return (
+    <main className="page-wrap inner-page">
+      <header className="public-record-heading uau-intro">
+        <h1>{tx(locale, "Take part in U.A.U", "U.A.U 참여 안내")}</h1>
+        <p>{tx(locale, "Create a portfolio, or apply to take part in the artist crew.", "작품을 소개할 포트폴리오를 만들거나 U.A.U 크루에 지원할 수 있습니다.")}</p>
+      </header>
+      <section id="portfolio" className="uau-editorial-row">
+        <h2>{tx(locale, "Create a portfolio", "포트폴리오 만들기")}</h2>
+        <div>
+          <p>{tx(locale, "Create a free artist account, add your bio and works, and preview your page. Publish it when you are ready and share the link with anyone.", "무료 작가 계정을 만들고 소개와 작품을 등록하세요. 미리보기로 확인한 뒤 페이지를 공개하면 누구에게나 링크를 공유할 수 있습니다.")}</p>
+          <Link className="button button-join" href="/dashboard/profile">{tx(locale, "Open portfolio editor", "포트폴리오 편집 시작")} <ArrowUpRight size={16} /></Link>
+          <Link className="text-link" href="/portfolio-example">{tx(locale, "View a sample", "포트폴리오 예시 보기")} <ArrowUpRight size={16} /></Link>
+        </div>
+      </section>
+      <section id="crew" className="uau-editorial-row">
+        <h2>{tx(locale, "Apply to the crew", "U.A.U 크루 지원")}</h2>
+        <div>
+          <p>{tx(locale, "Publish your portfolio and submit a crew application from your dashboard. UNFRAME reviews your work and artist information before confirming crew status.", "포트폴리오를 공개한 뒤 대시보드에서 크루에 지원하세요. UNFRAME이 작가 정보와 작업을 검토해 합류 여부를 안내합니다.")}</p>
+          <Link className="text-link" href="/dashboard#crew">{tx(locale, "Open crew application", "크루 지원 열기")} <ArrowUpRight size={16} /></Link>
+        </div>
+      </section>
+      <section className="uau-editorial-row">
+        <h2>{tx(locale, "Paid membership", "유료 멤버십")}</h2>
+        <div><p>{tx(locale, "See the paid plan and its current benefits. UNFRAME reviews crew applications independently.", "유료 플랜과 현재 제공되는 혜택을 확인하세요. 크루 합류는 UNFRAME의 별도 검토를 거칩니다.")}</p>
+          <Link className="text-link" href="/membership">{tx(locale, "View membership", "멤버십 안내")} <ArrowUpRight size={16} /></Link></div>
+      </section>
+    </main>
+  );
 }

@@ -69,5 +69,5 @@ export function cityText(locale: Locale, city: string) {
 }
 
 export function getLocale(value?: string | null): Locale {
-  return value === "ko" ? "ko" : "en";
+  return value === "en" ? "en" : "ko";
 }

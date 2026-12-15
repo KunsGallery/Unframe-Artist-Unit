@@ -2,7 +2,7 @@
 
 import { firestoreValues } from "./firestore-values";
 import { useEffect, useState } from "react";
-import { addDoc, collection, doc, onSnapshot, query, runTransaction, serverTimestamp, setDoc, where, type Timestamp } from "firebase/firestore";
+import { collection, doc, getDocs, onSnapshot, query, runTransaction, serverTimestamp, setDoc, where, type Timestamp } from "firebase/firestore";
 import { db } from "./firebase-client";
 
 export type UauAccountType = "artist" | "curator" | "gallery" | "collector" | "director" | "institution";
@@ -136,6 +136,7 @@ export type PublicProfile = {
   showAbout: boolean;
   published: boolean;
   isDemonstration?: boolean;
+  membership?: import("./membership-seal").PaidMembership;
   uauArtistId?: string;
   foundingNumber?: number;
   foundingStatus?: ArtistFoundingStatus;
@@ -254,9 +255,16 @@ export async function savePublicProfile(uid: string, slug: string, values: Omit<
   if (!db) throw new Error("Firebase is not configured.");
   await setDoc(
     doc(db, "public_profiles", slug),
-    firestoreValues({ ...values, slug, ownerUid: uid, updatedAt: serverTimestamp() }),
+    firestoreValues({ ...withoutMembership(values), slug, ownerUid: uid, updatedAt: serverTimestamp() }),
     { merge: true },
   );
+}
+
+// Membership is reviewer-only. Editor forms may hold a stale copy, so never write it back.
+export function withoutMembership<T extends object>(values: T): T {
+  const copy = { ...values } as T & { membership?: unknown };
+  delete copy.membership;
+  return copy;
 }
 
 export async function saveProfileAndPublicSite(uid: string, slug: string, profileValues: Partial<Omit<UauUserProfile, "uid">>, publicValues: Omit<PublicProfile, "slug" | "ownerUid">) {
@@ -272,7 +280,7 @@ export async function saveProfileAndPublicSite(uid: string, slug: string, profil
     const previousPublic = previousRef ? await transaction.get(previousRef) : null;
     if (currentPublic.exists() && currentPublic.data().ownerUid !== uid) throw new Error("This page address is already in use.");
     transaction.set(userRef, firestoreValues({ ...profileValues, publicSlug: slug, updatedAt: serverTimestamp() }), { merge: true });
-    transaction.set(publicRef, firestoreValues({ ...publicValues, slug, ownerUid: uid, updatedAt: serverTimestamp() }), { merge: true });
+    transaction.set(publicRef, firestoreValues({ ...withoutMembership(publicValues), slug, ownerUid: uid, updatedAt: serverTimestamp() }), { merge: true });
     if (previousRef && previousPublic?.exists() && previousPublic.data().ownerUid === uid) transaction.delete(previousRef);
   });
 }
@@ -286,18 +294,25 @@ export async function createArtistApplication(uid: string, values: {
   bio?: string;
 }) {
   if (!db) throw new Error("Firebase is not configured.");
-  return addDoc(collection(db, "artists"), {
-    ownerUid: uid,
-    name: values.name,
-    artistName: values.artistName || values.name,
-    country: values.country,
-    basedInCity: values.basedInCity,
-    practice: values.practice,
-    bio: values.bio || "",
-    verified: false,
-    applicationStatus: "pending",
-    published: false,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
+  const owned = query(collection(db, "artists"), where("ownerUid", "==", uid));
+  if (!(await getDocs(owned)).empty) return;
+
+  try {
+    await setDoc(doc(db, "artists", `crew-${uid}`), {
+      ownerUid: uid,
+      name: values.name,
+      artistName: values.artistName || values.name,
+      country: values.country,
+      basedInCity: values.basedInCity,
+      practice: values.practice,
+      bio: values.bio || "",
+      verified: false,
+      applicationStatus: "pending",
+      published: false,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    if ((await getDocs(owned)).empty) throw error;
+  }
 }

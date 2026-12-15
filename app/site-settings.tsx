@@ -7,7 +7,13 @@ import { db } from "./firebase-client";
 import { getSitePageId, type SitePageId } from "./site-pages";
 
 export const fontPresets = {
-  uau: { label: "u.a.u editorial", heading: '"Baskerville", "Iowan Old Style", "Times New Roman", serif', body: '"Helvetica Neue", Helvetica, Arial, sans-serif' },
+  uau: {
+    label: "u.a.u editorial",
+    // Korean headings fall back to a myeongjo face instead of whatever serif the device picks.
+    heading: '"Baskerville", "Iowan Old Style", "Times New Roman", "AppleMyungjo", "Noto Serif KR", serif',
+    body: '"Helvetica Neue", Helvetica, Arial, sans-serif',
+    cssUrl: "https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400&display=swap",
+  },
   classic: { label: "Classic serif", heading: 'Georgia, "Times New Roman", serif', body: '"Helvetica Neue", Helvetica, Arial, sans-serif' },
   modern: { label: "Modern sans", heading: '"Helvetica Neue", Helvetica, Arial, sans-serif', body: '"Helvetica Neue", Helvetica, Arial, sans-serif' },
   grotesk: { label: "Grotesk + serif", heading: '"Arial Narrow", "Helvetica Neue", Helvetica, Arial, sans-serif', body: '"Helvetica Neue", Helvetica, Arial, sans-serif' },
