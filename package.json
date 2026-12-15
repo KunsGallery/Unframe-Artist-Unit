@@ -8,7 +8,7 @@
     "start": "next start",
     "test:firestore-rules": "node --test tests/firestore.rules.test.cjs",
     "lint": "next lint",
-    "test": "node --test tests/archive-records.test.cjs tests/moving-banner.test.cjs tests/ux-data.test.cjs tests/inquiry-email.test.cjs tests/inquiry-handler.test.cjs tests/start-checklist.test.cjs tests/artist-order.test.cjs tests/review-status.test.cjs tests/membership-seal.test.cjs tests/member-spotlight.test.cjs",
+    "test": "node --test tests/archive-records.test.cjs tests/moving-banner.test.cjs tests/ux-data.test.cjs tests/inquiry-email.test.cjs tests/inquiry-handler.test.cjs tests/start-checklist.test.cjs tests/artist-order.test.cjs tests/review-status.test.cjs tests/membership-seal.test.cjs tests/member-spotlight.test.cjs tests/user-email-lookup.test.cjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -19,7 +19,6 @@
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "firebase": "^12.19.0",
-    "firebase-admin": "^14.4.0",
     "framer-motion": "^13.3.0",
     "gsap": "^3.15.0",
     "lucide-react": "^0.468.0",
