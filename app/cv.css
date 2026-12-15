@@ -1,0 +1,116 @@
+/* International CV: the studio (form + preview) and the A4 sheet. */
+
+.cv-studio-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+.cv-studio-top p { margin: 8px 0 0; max-width: 560px; color: var(--muted); }
+.cv-studio-actions { display: flex; gap: 10px; }
+.cv-studio-actions .button { display: inline-flex; align-items: center; gap: 6px; }
+.cv-status { margin: 16px 0 0; padding: 10px 14px; border: 1px solid var(--line); font-size: 14px; }
+.cv-status-error { border-color: #b3261e; color: #8c1d18; }
+.cv-studio-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 28px; }
+.cv-studio-form { display: grid; gap: 18px; min-width: 0; }
+.cv-studio-preview { position: sticky; top: 90px; min-width: 0; }
+.cv-preview-label { display: flex; justify-content: space-between; margin-bottom: 10px; color: var(--muted); font-size: 13px; }
+.cv-preview-warn { color: #8c1d18; }
+.cv-fit { width: 100%; max-height: calc(100vh - 140px); overflow: auto; background: var(--paper-deep); padding: 14px; box-sizing: border-box; }
+.cv-fit-inner { width: 794px; }
+
+.cv-card { border: 1px solid var(--line); background: var(--paper); padding: 20px 22px; }
+.cv-card h2 { margin: 0 0 6px; font-size: 20px; }
+.cv-card h2 span { color: var(--muted); font-size: 15px; }
+.cv-card h2 small { margin-left: 6px; color: var(--muted); font-family: var(--sans); font-size: 13px; }
+.cv-card-note { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+.cv-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.cv-fields-3, .cv-fields-date { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cv-fields label, .cv-studio label { display: grid; gap: 5px; font-size: 13px; color: var(--ink); }
+.cv-fields label b { color: #8c1d18; font-weight: 400; }
+.cv-fields small { color: var(--muted); font-size: 12px; }
+.cv-fields input, .cv-fields select, .cv-import textarea { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 15px; }
+.cv-fields .cv-field-error { color: #8c1d18; }
+.cv-check { display: flex !important; grid-template-columns: none; align-items: center; gap: 8px; margin-top: 12px; }
+.cv-placeholder-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.cv-placeholder-row button { border: 1px dashed var(--line); background: transparent; color: var(--muted); padding: 5px 10px; font-size: 12px; }
+
+.cv-import textarea { resize: vertical; font-size: 14px; line-height: 1.6; }
+.cv-import-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.cv-file-button { position: relative; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.cv-file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.cv-import-result { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; }
+.cv-import-result p { margin: 0 0 8px; }
+.cv-import-result ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+
+.cv-category-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cv-category-head .button { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; }
+.cv-select-note { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+.cv-entry-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.cv-entry-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.cv-entry-date { color: var(--muted); font-variant-numeric: tabular-nums; }
+.cv-entry-text em { display: block; margin-top: 3px; color: #8c1d18; font-style: normal; font-size: 12px; }
+.cv-entry-text em.cv-entry-soft, .cv-entry-soft { color: var(--muted); font-style: normal; font-size: 12px; }
+.cv-entry-invalid { background: #fbf1ef; }
+.cv-entry-tools { display: flex; gap: 4px; }
+.cv-entry-tools button { border: 0; background: transparent; color: var(--muted); padding: 4px; cursor: pointer; }
+.cv-entry-tools button:hover { color: var(--ink); }
+.cv-entry-form { margin: 10px 0; padding: 14px; border: 1px solid var(--ink); background: #fff; }
+.cv-entry-form .cv-entry-soft { margin: 6px 0 0; }
+.cv-solo-flags .cv-placeholder-row { margin-top: 10px; }
+.cv-form-actions { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.cv-form-actions .text-link { display: inline-flex; align-items: center; gap: 4px; }
+
+.cv-select-dialog { width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 64px); border: 1px solid var(--ink); padding: 0; background: var(--paper); }
+.cv-select-dialog::backdrop { background: rgba(20, 20, 18, .45); }
+.cv-select { padding: 22px 24px; }
+.cv-select-head { display: flex; justify-content: space-between; align-items: center; }
+.cv-select-head h2 { margin: 0; font-size: 22px; }
+.cv-select-head button { border: 0; background: transparent; cursor: pointer; }
+.cv-select p { color: var(--muted); font-size: 14px; }
+.cv-select-count { color: var(--ink) !important; font-variant-numeric: tabular-nums; }
+.cv-select ul { list-style: none; margin: 0; padding: 0; max-height: 52vh; overflow: auto; border-top: 1px solid var(--line); }
+.cv-select li { border-bottom: 1px solid var(--line); }
+.cv-select li .cv-check { margin: 0; padding: 8px 0; font-size: 14px; }
+
+/* The A4 sheet (794 × 1123 px = 210 × 297 mm at 96 dpi). */
+.cv-sheet { display: flex; flex-direction: column; box-sizing: border-box; width: 794px; min-height: 1123px; padding: 72px 70px 40px; background: #fff; color: #111; font-size: 12.5px; line-height: 1.85; box-shadow: 0 1px 6px rgba(0, 0, 0, .12); }
+.cv-sheet-name { display: flex; justify-content: center; align-items: baseline; gap: 10px; margin-bottom: 34px; }
+.cv-sheet-name h1 { margin: 0; font-family: inherit; font-size: 27px; font-weight: 400; letter-spacing: .02em; line-height: 1.3; }
+.cv-sheet-bar { font-weight: 300; }
+.cv-sheet-birth { color: #555; font-size: 11px; }
+.cv-sheet-placeholder { color: #bbb; }
+.cv-sheet-verified:empty { display: none; }
+.cv-sheet-section { margin-bottom: 24px; break-inside: auto; }
+.cv-sheet-section h2 { margin: 0 0 10px; font-family: inherit; font-size: 12.5px; font-weight: 400; letter-spacing: 0; break-after: avoid; }
+.cv-sheet-section h2 span { padding: 0 2px; }
+.cv-sheet-rows p { display: grid; grid-template-columns: 40px minmax(0, 1fr); margin: 0; padding-left: 8px; font-size: inherit; color: inherit; line-height: inherit; break-inside: avoid; }
+.cv-sheet-rows-plain p { grid-template-columns: minmax(0, 1fr); }
+.cv-sheet-year { font-variant-numeric: tabular-nums; }
+.cv-sheet-confirmed { margin-left: 4px; font-size: 10px; }
+.cv-sheet-empty { color: #999; text-align: center; margin-top: 120px; }
+.cv-sheet-footer { margin-top: auto; padding-top: 36px; text-align: center; font-family: Arial, sans-serif; font-size: 11px; color: #111; }
+.cv-sheet-footer a { color: #1a5bd6; text-decoration: none; }
+
+@media (max-width: 1100px) {
+  .cv-studio-grid { grid-template-columns: 1fr; }
+  .cv-studio-preview { position: static; }
+}
+@media (max-width: 640px) {
+  .cv-fields, .cv-fields-3 { grid-template-columns: 1fr; }
+  .cv-entry-row { grid-template-columns: 58px minmax(0, 1fr) auto; }
+}
+
+/* Print only the sheet, on A4. Everything that does not hold the sheet is hidden. */
+@media print {
+  @page { size: A4; margin: 18mm 17mm 24mm; }
+  body:has(.cv-studio-page) *:not(:has(.cv-sheet)):not(.cv-sheet):not(.cv-sheet *) { display: none !important; }
+  body:has(.cv-studio-page) *:has(.cv-sheet) { display: block !important; position: static !important; margin: 0 !important; padding: 0 !important; border: 0 !important; width: auto !important; max-width: none !important; max-height: none !important; overflow: visible !important; background: #fff !important; box-shadow: none !important; zoom: 1 !important; }
+  body:has(.cv-studio-page) { background: #fff !important; }
+  .cv-sheet { width: auto; min-height: 0; padding: 0; box-shadow: none; }
+  /* Browsers with page-margin boxes print the footer on every page (see CvSheet);
+     others print it once, kept on the page with the last line. */
+  .cv-sheet-footer { padding-top: 24px; break-before: avoid; }
+  .cv-sheet[data-page-footer] .cv-sheet-footer { display: none !important; }
+}
+
+/* Buttons: black for the main action (blue stays for joining), plain underlined text links. */
+.cv-studio-page .cv-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.cv-studio-page .button:disabled { opacity: .4; cursor: default; transform: none; }
+.cv-studio-page button.text-link { border: 0; border-bottom: 1px solid currentColor; border-radius: 0; background: none; padding: 0 0 2px; color: inherit; cursor: pointer; }
+.cv-studio-page label.cv-file-button { display: inline-flex; flex-direction: row; }

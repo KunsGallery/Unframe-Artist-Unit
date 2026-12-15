@@ -31,13 +31,29 @@ export type ArtistSiteWork = {
 export type ArtistSiteExhibition = {
   id: string;
   year: string;
-  category?: "solo" | "group" | "art-fair" | "award";
+  /** "MM"; recommended so records sort within a year. */
+  month?: string;
+  /** "DD"; optional. */
+  day?: string;
+  category?: "education" | "solo" | "group" | "art-fair" | "award" | "residency";
+  /** Full "YYYY-MM-DD", kept only when year, month and day are all known. */
   eventDate?: string;
   title: string;
   venue?: string;
+  city?: string;
+  country?: string;
+  /** Older free-text "City, Country". */
   location?: string;
   externalUrl?: string;
+  /** Solo show by invitation; printed as "(Invitational)" / "(초대)". */
+  invitational?: boolean;
+  /** Group show chosen for "Selected Group Exhibitions" when there are more than 15. */
+  selected?: boolean;
+  /** Reserved for gallery confirmation; nothing sets it yet. */
+  galleryConfirmation?: "requested" | "confirmed";
 };
+
+export type ArtistCvSettings = import("./artist/cv-document").CvSettings;
 
 export type ArtistSiteArchiveEntry = { id: string; title: string; note: string; imageUrl?: string; videoUrl?: string };
 export type ArtistInspiration = { id: string; title: string; creator?: string; kind?: string; url?: string; note?: string };
@@ -90,6 +106,8 @@ export type UauUserProfile = {
   connectedAt?: Timestamp | null;
   siteWorks?: ArtistSiteWork[];
   siteExhibitions?: ArtistSiteExhibition[];
+  /** Private CV page settings (name lines, birth year, font, footer). */
+  cvSettings?: ArtistCvSettings;
   showExhibitions?: boolean;
   showCV?: boolean;
   showAbout?: boolean;
@@ -282,6 +300,20 @@ export async function saveProfileAndPublicSite(uid: string, slug: string, profil
     transaction.set(userRef, firestoreValues({ ...profileValues, publicSlug: slug, updatedAt: serverTimestamp() }), { merge: true });
     transaction.set(publicRef, firestoreValues({ ...withoutMembership(publicValues), slug, ownerUid: uid, updatedAt: serverTimestamp() }), { merge: true });
     if (previousRef && previousPublic?.exists() && previousPublic.data().ownerUid === uid) transaction.delete(previousRef);
+  });
+}
+
+// Saves CV records and settings. Records also go to the public page (the
+// exhibitions row reads them); settings such as the birth year stay private.
+export async function saveArtistCv(uid: string, publicSlug: string | undefined, entries: ArtistSiteExhibition[], settings: ArtistCvSettings) {
+  if (!db) throw new Error("Firebase is not configured.");
+  const firestore = db;
+  const userRef = doc(firestore, "users", uid);
+  const publicRef = publicSlug ? doc(firestore, "public_profiles", publicSlug) : null;
+  await runTransaction(firestore, async (transaction) => {
+    const current = publicRef ? await transaction.get(publicRef) : null;
+    transaction.set(userRef, firestoreValues({ siteExhibitions: entries, cvSettings: settings, updatedAt: serverTimestamp() }), { merge: true });
+    if (publicRef && current?.exists() && current.data().ownerUid === uid) transaction.set(publicRef, firestoreValues({ siteExhibitions: entries, updatedAt: serverTimestamp() }), { merge: true });
   });
 }
 

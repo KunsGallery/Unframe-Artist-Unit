@@ -89,6 +89,7 @@ test("users can create and edit ordinary profile fields but cannot self-approve"
     createdAt: new Date(),
   }));
   await assertSucceeds(updateDoc(doc(owner, "users", "owner"), { displayName: "Updated" }));
+  await assertSucceeds(updateDoc(doc(owner, "users", "owner"), { cvSettings: { nameEn: "Owner", birthYear: "1990", font: "sans" } }));
   await assertFails(updateDoc(doc(owner, "users", "owner"), { verificationStatus: "rejected" }));
   await assertFails(updateDoc(doc(owner, "users", "owner"), { foundingNumber: 2 }));
   await assertFails(updateDoc(doc(owner, "users", "owner"), { accessStatus: "approved" }));

@@ -11,7 +11,7 @@ export const artistCvCategoryLabels: Record<ArtistCvCategory, { en: string; ko: 
 };
 
 export function artistCvDate(entry: ArtistSiteExhibition) {
-  return entry.eventDate || (entry.year ? `${entry.year}-01-01` : "");
+  return entry.eventDate || (entry.year ? `${entry.year}-${entry.month || "01"}-01` : "");
 }
 
 export function sortArtistCvEntries(entries: ArtistSiteExhibition[]) {

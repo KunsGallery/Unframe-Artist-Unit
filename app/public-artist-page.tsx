@@ -112,7 +112,7 @@ function ExhibitionsRow({ profile, locale }: { profile: PublicProfile; locale: L
   const sections = getArtistSiteSections(profile);
   const ownRecords = sections.includes("exhibitions") || sections.includes("cv");
   const recorded: ExhibitionLine[] = exhibitions.filter((item) => item.kind !== "opencall" && item.artistSlugs.includes(profile.slug)).map((item) => ({ key: `uau-${item.id}`, year: (item.startDate || item.year || "").slice(0, 4), title: item.title, place: galleries.find((gallery) => gallery.id === item.galleryId)?.name || "", href: `/exhibitions/${encodeURIComponent(item.id)}` }));
-  const own: ExhibitionLine[] = ownRecords ? sortArtistCvEntries(profile.siteExhibitions || []).map((entry) => ({ key: entry.id, year: (formatArtistCvDate(entry) || "").slice(0, 4), title: entry.title, place: [entry.venue, entry.location].filter(Boolean).join(", "), external: safeExternalUrl(entry.externalUrl) })) : [];
+  const own: ExhibitionLine[] = ownRecords ? sortArtistCvEntries((profile.siteExhibitions || []).filter((entry) => entry.category !== "education" && entry.category !== "residency")).map((entry) => ({ key: entry.id, year: (formatArtistCvDate(entry) || "").slice(0, 4), title: entry.title, place: [entry.venue, ...(entry.city || entry.country ? [entry.city, entry.country] : [entry.location])].filter(Boolean).join(", "), external: safeExternalUrl(entry.externalUrl) })) : [];
   const lines = [...recorded, ...own].sort((a, b) => b.year.localeCompare(a.year));
   const legacy = ownRecords ? profile.artistCv?.trim() : "";
   if (!lines.length && !legacy) return null;
