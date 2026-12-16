@@ -26,6 +26,14 @@ export type ArtistSiteWork = {
   thumbnailImageUrl?: string;
   displayImageWidth?: number;
   thumbnailImageWidth?: number;
+  /** Height, width and depth as typed in the profile wizard, e.g. "53". */
+  sizeHeight?: string;
+  sizeWidth?: string;
+  sizeDepth?: string;
+  sizeUnit?: "cm" | "mm";
+  frame?: "framed" | "unframed" | "none";
+  series?: string;
+  saleStatus?: "available" | "sold" | "not-for-sale";
 };
 
 export type ArtistSiteExhibition = {
@@ -51,6 +59,16 @@ export type ArtistSiteExhibition = {
   selected?: boolean;
   /** Reserved for gallery confirmation; nothing sets it yet. */
   galleryConfirmation?: "requested" | "confirmed";
+  /** Gallery the artist says invited them; `invitational` waits for an admin. */
+  invitedBy?: string;
+  /** Gallery the artist showed with at an art fair. */
+  gallery?: string;
+  /** "YYYY-MM-DD", from the wizard's calendar. */
+  endDate?: string;
+  /** Id from the art fair list, once the fair is a known one. */
+  fairId?: string;
+  /** The fair name was not in the list; admins see it as an add request. */
+  fairRequested?: boolean;
 };
 
 export type ArtistCvSettings = import("./artist/cv-document").CvSettings;
@@ -108,6 +126,8 @@ export type UauUserProfile = {
   siteExhibitions?: ArtistSiteExhibition[];
   /** Private CV page settings (name lines, birth year, font, footer). */
   cvSettings?: ArtistCvSettings;
+  /** Private details from the profile wizard (real name, phone, review request). */
+  artistIntake?: import("./artist/artist-intake").ArtistIntake;
   showExhibitions?: boolean;
   showCV?: boolean;
   showAbout?: boolean;
@@ -143,6 +163,8 @@ export type PublicProfile = {
   practice?: string;
   bio?: string;
   websiteUrl?: string;
+  /** Instagram handle, only when the artist marked it public. */
+  instagram?: string;
   profileImageUrl?: string;
   siteCoverImageUrl?: string;
   siteTemplate: ArtistSiteTemplate;
@@ -314,6 +336,21 @@ export async function saveArtistCv(uid: string, publicSlug: string | undefined, 
     const current = publicRef ? await transaction.get(publicRef) : null;
     transaction.set(userRef, firestoreValues({ siteExhibitions: entries, cvSettings: settings, updatedAt: serverTimestamp() }), { merge: true });
     if (publicRef && current?.exists() && current.data().ownerUid === uid) transaction.set(publicRef, firestoreValues({ siteExhibitions: entries, updatedAt: serverTimestamp() }), { merge: true });
+  });
+}
+
+// Saves one page of the profile wizard. Private details stay on users/{uid};
+// the public page, if the artist already has one, gets only the public copy.
+// The wizard never creates or publishes a public page by itself.
+export async function saveArtistIntake(uid: string, publicSlug: string | undefined, profileValues: Partial<Omit<UauUserProfile, "uid">>, publicValues: Partial<Omit<PublicProfile, "slug" | "ownerUid">>) {
+  if (!db) throw new Error("Firebase is not configured.");
+  const firestore = db;
+  const userRef = doc(firestore, "users", uid);
+  const publicRef = publicSlug ? doc(firestore, "public_profiles", publicSlug) : null;
+  await runTransaction(firestore, async (transaction) => {
+    const current = publicRef ? await transaction.get(publicRef) : null;
+    transaction.set(userRef, firestoreValues({ ...profileValues, updatedAt: serverTimestamp() }), { merge: true });
+    if (publicRef && current?.exists() && current.data().ownerUid === uid && Object.keys(publicValues).length) transaction.set(publicRef, firestoreValues({ ...withoutMembership(publicValues), updatedAt: serverTimestamp() }), { merge: true });
   });
 }
 

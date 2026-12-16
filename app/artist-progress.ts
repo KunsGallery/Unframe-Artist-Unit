@@ -72,7 +72,8 @@ export type ReviewState = "none" | "preparing" | "in-review" | "approved" | "on-
 // Where the artist's U.A.U review stands, and what is still missing before
 // reviewers have enough to look at. Publishing never waits on this.
 export function getReviewStatus(application: Pick<ArtistMembership, "applicationStatus"> | null | undefined, profile: UauUserProfile | null | undefined) {
-  const missing = getStartChecklist(profile).items.filter((item) => (item.id === "basics" || item.id === "works") && !item.done).map((item) => item.id);
+  // An artist who finished the six-step profile wizard has given reviewers enough.
+  const missing = profile?.artistIntake?.reviewRequestedAt ? [] : getStartChecklist(profile).items.filter((item) => (item.id === "basics" || item.id === "works") && !item.done).map((item) => item.id);
   const artistId = profile?.uauArtistId;
   if (profile?.verificationStatus === "approved" || application?.applicationStatus === "approved") return { state: "approved" as ReviewState, missing: [], artistId };
   if (!application) return { state: "none" as ReviewState, missing, artistId };

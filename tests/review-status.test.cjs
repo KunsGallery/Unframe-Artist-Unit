@@ -39,3 +39,17 @@ test("approval wins from either record and carries the artist number", () => {
 test("a held application asks for changes", () => {
   assert.equal(getReviewStatus({ id: "a", applicationStatus: "rejected" }, ready).state, "on-hold");
 });
+
+test("an artist who finished the profile wizard is in review even with a short bio", () => {
+  const progress = (() => {
+    const ts = require("typescript");
+    const { readFileSync } = require("node:fs");
+    const compiled = ts.transpileModule(readFileSync("app/artist-progress.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
+    const module = { exports: {} };
+    new Function("module", "exports", "require", compiled)(module, module.exports, require);
+    return module.exports;
+  })();
+  const status = progress.getReviewStatus({ applicationStatus: "pending" }, { bio: "짧은 소개입니다", artistIntake: { reviewRequestedAt: "2026-12-16T07:00:00.000Z" } });
+  assert.equal(status.state, "in-review");
+  assert.deepEqual(status.missing, []);
+});

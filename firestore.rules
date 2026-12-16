@@ -67,11 +67,19 @@ service cloud.firestore {
         || ownsProposalArtist(data.recipientArtistId);
     }
 
+    // Artists can't mark themselves identity-verified; only reviewers set
+    // artistIntake.verification to 'verified' (after the phone check).
+    function intakeVerificationUnchanged(before) {
+      return request.resource.data.get('artistIntake', {}).get('verification', '') != 'verified'
+        || request.resource.data.get('artistIntake', {}).get('verification', '') == before;
+    }
+
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
 
       allow create: if isOwner(uid)
         && request.resource.data.email == request.auth.token.email
+        && intakeVerificationUnchanged('')
         && request.resource.data.accessStatus in ['open', 'pending']
         && !request.resource.data.keys().hasAny([
           'uauArtistId', 'foundingNumber', 'foundingStatus',
@@ -124,6 +132,7 @@ service cloud.firestore {
           'siteWorks',
           'siteExhibitions',
           'cvSettings',
+          'artistIntake',
           'showExhibitions',
           'showCV',
           'showAbout',
@@ -134,6 +143,7 @@ service cloud.firestore {
       allow update: if isReviewer()
         || (isOwner(uid)
           && request.resource.data.email == request.auth.token.email
+          && intakeVerificationUnchanged(resource.data.get('artistIntake', {}).get('verification', ''))
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['accountType', 'accessStatus'])
             || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['accountType'])
               && (request.resource.data.accessStatus == 'pending'
@@ -177,6 +187,7 @@ service cloud.firestore {
             'siteWorks',
             'siteExhibitions',
             'cvSettings',
+            'artistIntake',
             'showExhibitions',
             'showCV',
             'showAbout',
@@ -225,6 +236,7 @@ service cloud.firestore {
             'collaborationOpen',
             'contactPurposes',
             'websiteUrl',
+            'instagram',
             'profileImageUrl',
             'siteCoverImageUrl',
             'siteTemplate',
@@ -646,6 +658,13 @@ service cloud.firestore {
         && request.resource.data.senderUid == resource.data.senderUid);
       allow delete: if canManageContent() || (isApprovedProfessional()
         && resource.data.senderUid == request.auth.uid);
+    }
+
+    // Art fairs admins added after an artist's add request. Anyone can read
+    // them for the profile wizard's suggestions; reviewers write them.
+    match /art_fairs/{fairId} {
+      allow read: if true;
+      allow write: if isReviewer();
     }
 
     match /site_settings/{settingId} {

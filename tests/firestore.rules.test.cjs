@@ -95,6 +95,25 @@ test("users can create and edit ordinary profile fields but cannot self-approve"
   await assertFails(updateDoc(doc(owner, "users", "owner"), { accessStatus: "approved" }));
 });
 
+test("artists keep private wizard details but cannot mark themselves verified", async () => {
+  const owner = testEnv.authenticatedContext("owner", { email: "owner@example.com" }).firestore();
+  const reviewer = testEnv.authenticatedContext("super").firestore();
+  await assertSucceeds(updateDoc(doc(owner, "users", "owner"), { artistIntake: { legalNameKo: "한지우", birthYear: "1990", phone: "010-0000-0000", instagram: "jiwoo", verification: "pending" } }));
+  await assertSucceeds(updateDoc(doc(owner, "users", "owner"), { artistIntake: { legalNameKo: "한지우", verification: "overseas" } }));
+  await assertFails(updateDoc(doc(owner, "users", "owner"), { artistIntake: { legalNameKo: "한지우", verification: "verified" } }));
+  await assertSucceeds(updateDoc(doc(reviewer, "users", "owner"), { artistIntake: { legalNameKo: "한지우", verification: "verified" } }));
+  await assertSucceeds(updateDoc(doc(owner, "users", "owner"), { artistIntake: { legalNameKo: "한지우", verification: "verified", instagram: "jiwoo.studio" } }));
+});
+
+test("art fairs are readable by anyone and written by reviewers only", async () => {
+  const owner = testEnv.authenticatedContext("owner", { email: "owner@example.com" }).firestore();
+  const reviewer = testEnv.authenticatedContext("super").firestore();
+  const visitor = testEnv.unauthenticatedContext().firestore();
+  await assertFails(setDoc(doc(owner, "art_fairs", "new-fair"), { ko: "새 페어", en: "New Fair" }));
+  await assertSucceeds(setDoc(doc(reviewer, "art_fairs", "new-fair"), { ko: "새 페어", en: "New Fair" }));
+  await assertSucceeds(getDoc(doc(visitor, "art_fairs", "new-fair")));
+});
+
 test("only a super admin can change the administrator registry", async () => {
   const editor = testEnv.authenticatedContext("editor").firestore();
   const superAdmin = testEnv.authenticatedContext("super").firestore();

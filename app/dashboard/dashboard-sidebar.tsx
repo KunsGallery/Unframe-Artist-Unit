@@ -2,7 +2,7 @@
 
 import { useUserProfile } from "../profile";
 import Link from "next/link";
-import { ArrowUpRight, Bell, BookOpen, Bookmark, Boxes, FolderKanban, LogOut, Mail, Plus, ShieldCheck, UserRound, FileText, WandSparkles, Sparkles, Eye } from "lucide-react";
+import { ArrowUpRight, ListChecks, Bell, BookOpen, Bookmark, Boxes, FolderKanban, LogOut, Mail, Plus, ShieldCheck, UserRound, FileText, WandSparkles, Sparkles, Eye } from "lucide-react";
 import { useEffect, useState } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { useRouter } from "next/navigation";
@@ -12,7 +12,7 @@ import { tx } from "../i18n-shared";
 import { useNotifications } from "../notifications";
 import { db } from "../firebase-client";
 
-type DashboardSection = "overview" | "profile" | "cv" | "progress" | "threads" | "space" | "notifications" | "recommendations" | "brief" | "inquiries" | "viewing";
+type DashboardSection = "overview" | "start" | "profile" | "cv" | "progress" | "threads" | "space" | "notifications" | "recommendations" | "brief" | "inquiries" | "viewing";
 const adminRoles = ["super_admin", "editor", "curator", "support", "finance", "moderator"];
 
 export function DashboardSidebar({ active }: { active: DashboardSection }) {
@@ -55,6 +55,7 @@ export function DashboardSidebar({ active }: { active: DashboardSection }) {
           <Link className={active === "profile" ? "active" : ""} href="/dashboard/profile">
             <UserRound size={16} /> {(isArtist ? tx(locale, "Portfolio", "포트폴리오") : tx(locale, "Profile", "프로필"))}
           </Link>
+          {isArtist && <Link className={active === "start" ? "active" : ""} href="/dashboard/start"><ListChecks size={16} /> {tx(locale, "Profile steps", "프로필 채우기")}</Link>}
           {isArtist && <Link className={active === "cv" ? "active" : ""} href="/dashboard/cv"><FileText size={16} /> {tx(locale, "CV", "CV")}</Link>}
           {isArtist && <Link className={active === "progress" ? "active" : ""} href="/dashboard/progress"><Sparkles size={16} /> {tx(locale, "Artist tools", "작가 도구")}</Link>}
           <Link className={active === "notifications" ? "active" : ""} href="/dashboard/notifications">
