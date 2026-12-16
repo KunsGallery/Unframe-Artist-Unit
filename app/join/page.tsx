@@ -17,6 +17,7 @@ export default function JoinPage() {
           <p>{tx(locale, "Create a free artist account, add your bio and works, and preview your page. Publish it when you are ready and share the link with anyone.", "무료 작가 계정을 만들고 소개와 작품을 등록하세요. 미리보기로 확인한 뒤 페이지를 공개하면 누구에게나 링크를 공유할 수 있습니다.")}</p>
           <Link className="button button-join" href="/dashboard/profile">{tx(locale, "Open portfolio editor", "포트폴리오 편집 시작")} <ArrowUpRight size={16} /></Link>
           <Link className="text-link" href="/portfolio-example">{tx(locale, "View a sample", "포트폴리오 예시 보기")} <ArrowUpRight size={16} /></Link>
+          <Link className="text-link" href="/recruit">{tx(locale, "Why join as one of the first artists", "첫 작가 모집 안내 보기")} <ArrowUpRight size={16} /></Link>
         </div>
       </section>
       <section id="crew" className="uau-editorial-row">
