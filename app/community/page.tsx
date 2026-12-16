@@ -1,0 +1,70 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowUpRight, MessageSquare, Pin, Plus } from "lucide-react";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { db } from "../firebase-client";
+import { useLanguage } from "../i18n-provider";
+import { tx } from "../i18n-shared";
+import { communityBoards, type CommunityBoard } from "./community-model";
+import { AuthorName, CommunityGate, WriteNotice, formatCommunityDate, sortPosts, useCommunityAccess, type CommunityPost } from "./community-client";
+
+export default function CommunityPage() {
+  const { locale } = useLanguage();
+  const access = useCommunityAccess();
+  const [board, setBoard] = useState<CommunityBoard | "all">("all");
+  const [posts, setPosts] = useState<CommunityPost[]>([]);
+  const [error, setError] = useState("");
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    if (!db || !access.canRead) return;
+    // Admins see hidden posts too; artists ask only for visible ones, as the rules require.
+    const source = access.isAdmin ? collection(db, "community_posts") : query(collection(db, "community_posts"), where("hidden", "==", false));
+    return onSnapshot(source, (snapshot) => {
+      setPosts(snapshot.docs.map((item) => ({ id: item.id, ...item.data() } as CommunityPost)));
+      setError(""); setReady(true);
+    }, (snapshotError) => { setError(snapshotError.message); setReady(true); });
+  }, [access.canRead, access.isAdmin]);
+
+  const visible = useMemo(() => sortPosts(board === "all" ? posts : posts.filter((post) => post.board === board)), [board, posts]);
+  const activeBoard = communityBoards.find((item) => item.id === board);
+
+  if (!access.canRead) return <CommunityGate access={access} />;
+  const canStart = access.isAdmin || (access.canWrite && Boolean(access.authorName));
+  return <main className="community-page">
+    <header className="community-head">
+      <div><span className="meta-line">U.A.U COMMUNITY</span><h1>{tx(locale, "Between artists", "작가들 사이")}</h1></div>
+      <p>{tx(locale, "A room only artists can open. Notes, questions, critique and open calls, in order of when they were written. Membership doesn't buy a higher place here.", "작가만 여는 방이에요. 작업 노트, 질문, 크리틱, 공모 소식이 쓴 순서대로 쌓여요. 멤버십이 있어도 순서나 노출은 달라지지 않아요.")}</p>
+      {canStart && <Link className="button button-blue" href={board === "all" ? "/community/new" : `/community/new?board=${board}`}><Plus size={15} /> {tx(locale, "Write", "글쓰기")}</Link>}
+    </header>
+    <WriteNotice access={access} />
+    <nav className="community-boards" aria-label={tx(locale, "Boards", "게시판")}>
+      <button type="button" className={board === "all" ? "is-active" : ""} aria-pressed={board === "all"} onClick={() => setBoard("all")}>{tx(locale, "All", "전체")}</button>
+      {communityBoards.map((item) => <button type="button" key={item.id} className={board === item.id ? "is-active" : ""} aria-pressed={board === item.id} onClick={() => setBoard(item.id)}>{tx(locale, item.en, item.ko)}</button>)}
+    </nav>
+    {activeBoard && <p className="community-board-note">{tx(locale, activeBoard.noteEn, activeBoard.noteKo)}</p>}
+    {error && <p role="alert" className="admin-editor-error">{error}</p>}
+    <ol className="community-list">
+      {visible.map((post) => {
+        const boardInfo = communityBoards.find((item) => item.id === post.board);
+        return <li key={post.id} className={["community-row", post.pinned ? "is-pinned" : "", post.hidden ? "is-hidden" : "", post.board === "notice" ? "is-notice" : ""].filter(Boolean).join(" ")}>
+          <div className="community-row-meta">
+            {post.pinned && <span className="community-pin"><Pin size={11} /> {tx(locale, "Pinned", "고정")}</span>}
+            <span>{boardInfo ? tx(locale, boardInfo.en, boardInfo.ko) : post.board}</span>
+            {post.hidden && <span className="community-flag">{tx(locale, "Hidden", "가려짐")}</span>}
+          </div>
+          <Link className="community-row-title" href={`/community/${post.id}`}><h2>{post.title}</h2></Link>
+          <div className="community-row-foot">
+            <AuthorName name={post.authorName} slug={post.authorSlug} locale={locale} unframe={post.board === "notice"} />
+            <span>{formatCommunityDate(post.createdAt, locale)}</span>
+            <span className="community-count"><MessageSquare size={12} /> {post.commentCount || 0}</span>
+          </div>
+          <Link className="thread-open" href={`/community/${post.id}`} aria-label={tx(locale, `Open ${post.title}`, `${post.title} 열기`)}><ArrowUpRight size={16} /></Link>
+        </li>;
+      })}
+    </ol>
+    {ready && visible.length === 0 && <div className="empty-state"><h2>{tx(locale, "Nothing here yet.", "아직 글이 없어요.")}</h2><p>{canStart ? tx(locale, "The first note sets the tone. Start with what you're working on.", "첫 글이 분위기를 만들어요. 지금 하고 있는 작업부터 나눠 보세요.") : tx(locale, "Posts from the crew will appear here.", "크루 작가들의 글이 여기에 쌓여요.")}</p></div>}
+  </main>;
+}

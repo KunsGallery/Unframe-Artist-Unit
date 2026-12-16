@@ -492,6 +492,190 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Artist community. Only artist accounts read it (galleries, curators and
+    // collectors do not). Writing needs the crew review (verificationStatus
+    // 'approved', which only reviewers set). Notices come from UNFRAME admins.
+    function myUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isArtistAccount() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && myUser().get('accountType', '') == 'artist';
+    }
+
+    function isReviewedArtist() {
+      return isArtistAccount() && myUser().get('verificationStatus', '') == 'approved';
+    }
+
+    function isCommunityAdmin() {
+      return canManageContent() || isReviewer();
+    }
+
+    function canReadCommunity() {
+      return isArtistAccount() || isAdmin();
+    }
+
+    // The name and page shown on a post come from the writer's own account.
+    function writesOwnName(data) {
+      return data.authorName is string
+        && data.authorName.size() > 0
+        && data.authorName in [myUser().get('artistName', ''), myUser().get('displayName', '')]
+        && data.authorSlug == myUser().get('publicSlug', '');
+    }
+
+    function writesAsUnframe(data) {
+      return isCommunityAdmin() && data.authorName == 'UNFRAME' && data.authorSlug == '';
+    }
+
+    function communityPost(postId) {
+      return /databases/$(database)/documents/community_posts/$(postId);
+    }
+
+    function communityComment(commentId) {
+      return /databases/$(database)/documents/community_comments/$(commentId);
+    }
+
+    function communityReport(reportId) {
+      return /databases/$(database)/documents/community_reports/$(reportId);
+    }
+
+    function validPostText(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 120
+        && data.body is string && data.body.size() > 0 && data.body.size() <= 8000;
+    }
+
+    function validPoll(data) {
+      return (data.board == 'poll'
+          && data.pollOptions is list
+          && data.pollOptions.size() >= 2
+          && data.pollOptions.size() <= 4)
+        || (data.board != 'poll' && !('pollOptions' in data));
+    }
+
+    // One more report, and the item hides itself at the third.
+    function reportsOnce(targetId) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reportCount', 'hidden'])
+        && request.resource.data.reportCount == resource.data.reportCount + 1
+        && request.resource.data.hidden == (resource.data.hidden || request.resource.data.reportCount >= 3)
+        && !exists(communityReport(targetId + '_' + request.auth.uid))
+        && existsAfter(communityReport(targetId + '_' + request.auth.uid));
+    }
+
+    match /community_posts/{postId} {
+      allow read: if canReadCommunity()
+        && (resource.data.hidden == false
+          || resource.data.authorUid == request.auth.uid
+          || isAdmin());
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'authorUid', 'authorName', 'authorSlug', 'board', 'title', 'body', 'pollOptions',
+          'commentCount', 'reportCount', 'pinned', 'hidden', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.authorUid == request.auth.uid
+        && validPostText(request.resource.data)
+        && validPoll(request.resource.data)
+        && request.resource.data.commentCount == 0
+        && request.resource.data.reportCount == 0
+        && request.resource.data.pinned == false
+        && request.resource.data.hidden == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && ((request.resource.data.board in ['note', 'ask', 'critique', 'poll', 'chance']
+            && isReviewedArtist()
+            && writesOwnName(request.resource.data))
+          || (request.resource.data.board == 'notice'
+            && writesAsUnframe(request.resource.data)));
+
+      allow update: if isCommunityAdmin()
+        || (signedIn()
+          && resource.data.authorUid == request.auth.uid
+          && (isReviewedArtist() || isCommunityAdmin())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'updatedAt'])
+          && validPostText(request.resource.data)
+          && request.resource.data.updatedAt == request.time)
+        || (isReviewedArtist()
+          && resource.data.hidden == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['commentCount', 'lastCommentId'])
+          && request.resource.data.commentCount == resource.data.commentCount + 1
+          && request.resource.data.lastCommentId is string
+          && !exists(communityComment(request.resource.data.lastCommentId))
+          && existsAfter(communityComment(request.resource.data.lastCommentId))
+          && getAfter(communityComment(request.resource.data.lastCommentId)).data.postId == postId)
+        || (isReviewedArtist() && reportsOnce(postId));
+
+      allow delete: if isCommunityAdmin()
+        || (signedIn() && resource.data.authorUid == request.auth.uid);
+    }
+
+    match /community_comments/{commentId} {
+      allow read: if canReadCommunity()
+        && (resource.data.hidden == false
+          || resource.data.authorUid == request.auth.uid
+          || isAdmin());
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'postId', 'authorUid', 'authorName', 'authorSlug', 'body', 'reportCount', 'hidden', 'createdAt'
+        ])
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.body is string
+        && request.resource.data.body.size() > 0
+        && request.resource.data.body.size() <= 2000
+        && request.resource.data.reportCount == 0
+        && request.resource.data.hidden == false
+        && request.resource.data.createdAt == request.time
+        && exists(communityPost(request.resource.data.postId))
+        && get(communityPost(request.resource.data.postId)).data.hidden == false
+        && getAfter(communityPost(request.resource.data.postId)).data.get('lastCommentId', '') == commentId
+        && ((isReviewedArtist() && writesOwnName(request.resource.data))
+          || writesAsUnframe(request.resource.data));
+
+      allow update: if isCommunityAdmin()
+        || (isReviewedArtist() && reportsOnce(commentId));
+
+      allow delete: if isCommunityAdmin();
+    }
+
+    // One vote per artist per poll; deleting it lets them choose again.
+    match /community_votes/{voteId} {
+      allow read: if canReadCommunity();
+      allow create: if isArtistAccount()
+        && request.resource.data.keys().hasOnly(['postId', 'uid', 'option', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && voteId == request.resource.data.postId + '_' + request.auth.uid
+        && request.resource.data.option is int
+        && request.resource.data.option >= 0
+        && request.resource.data.createdAt == request.time
+        && exists(communityPost(request.resource.data.postId))
+        && get(communityPost(request.resource.data.postId)).data.board == 'poll'
+        && get(communityPost(request.resource.data.postId)).data.hidden == false
+        && request.resource.data.option < get(communityPost(request.resource.data.postId)).data.pollOptions.size();
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /community_reports/{reportId} {
+      allow read: if isAdmin();
+      allow create: if isReviewedArtist()
+        && request.resource.data.keys().hasOnly(['targetType', 'targetId', 'reporterUid', 'reason', 'createdAt'])
+        && request.resource.data.reporterUid == request.auth.uid
+        && reportId == request.resource.data.targetId + '_' + request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 500
+        && request.resource.data.createdAt == request.time
+        && ((request.resource.data.targetType == 'post'
+            && getAfter(communityPost(request.resource.data.targetId)).data.reportCount
+              == get(communityPost(request.resource.data.targetId)).data.reportCount + 1)
+          || (request.resource.data.targetType == 'comment'
+            && getAfter(communityComment(request.resource.data.targetId)).data.reportCount
+              == get(communityComment(request.resource.data.targetId)).data.reportCount + 1));
+      allow update: if false;
+      allow delete: if isCommunityAdmin();
+    }
+
     match /applications/{applicationId} {
       allow read: if isAdmin()
         || (signedIn() && resource.data.applicantUid == request.auth.uid);

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "./i18n-provider";
 import { tx } from "./i18n-shared";
 import { useAuth } from "./auth-provider";
+import { useUserProfile } from "./profile";
 import { setSavedEngagement } from "./engagements";
 import { useSitePageContent } from "./site-page-content";
 import { sanitizeRichText } from "./rich-text";
@@ -18,6 +19,8 @@ export function Logo({ compact = false }: { compact?: boolean }) {
 export function Nav() {
   const { locale, setLocale } = useLanguage();
   const { user, loading } = useAuth();
+  // The community link shows to artist accounts only; the page itself checks again.
+  const { profile } = useUserProfile(user?.uid);
   const [open, setOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const closeMenus = () => {
@@ -48,6 +51,7 @@ export function Nav() {
     <Link href="/works" onClick={closeMenus}>{tx(locale, "Works", "작품")}</Link>
     <Link href="/projects" onClick={closeMenus}>{tx(locale, "Exhibitions", "전시")}</Link>
     <Link href="/about" onClick={closeMenus}>{tx(locale, "About U.A.U", "U.A.U 소개")}</Link>
+    {profile?.accountType === "artist" && <Link href="/community" onClick={closeMenus}>{tx(locale, "Community", "커뮤니티")}</Link>}
     <Link className="nav-accent" href={user ? "/dashboard/profile" : "/join#portfolio"} onClick={closeMenus}>{tx(locale, user ? "My portfolio" : "Create a portfolio", user ? "내 포트폴리오" : "포트폴리오 만들기")} <ArrowUpRight size={14} /></Link>
   </nav><div className="nav-actions"><div className="language-switcher" aria-label={tx(locale, "Language", "언어") }><Globe2 size={15} aria-hidden="true" /><button type="button" className={locale === "en" ? "is-active" : ""} aria-pressed={locale === "en"} onClick={() => changeLocale("en")}>EN</button><span>/</span><button type="button" className={locale === "ko" ? "is-active" : ""} aria-pressed={locale === "ko"} onClick={() => changeLocale("ko")}>KR</button></div><Link className="icon-button" href="/works" aria-label={tx(locale, "Search works", "작품 검색")}><Search size={17} /></Link><Link className="account-link" href={user ? "/dashboard" : "/login"} aria-label={user ? tx(locale, "Open your dashboard", "대시보드 열기") : tx(locale, "Sign in", "로그인")}><CircleUserRound size={17} /><span>{loading ? tx(locale, "Checking", "확인 중") : user ? accountLabel : tx(locale, "Sign in", "로그인")}</span></Link><button className="menu-button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="main-navigation" aria-label={open ? tx(locale, "Close menu", "메뉴 닫기") : tx(locale, "Open menu", "메뉴 열기")}>{open ? <X size={20} /> : <Menu size={20} />}</button></div></div></header>;
 }
