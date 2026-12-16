@@ -13,20 +13,29 @@ const byId = Object.fromEntries(plan.membershipPlans.map((item) => [item.id, ite
 
 test("yearly prices stay as set", () => {
   assert.equal(byId.verified.yearly, 0);
-  assert.equal(byId.member.yearly, 59000);
-  assert.equal(byId.founding.yearly, 35000);
+  assert.equal(byId.member.yearly, 69000);
+  assert.equal(byId.founding.yearly, 49000);
+  assert.equal(plan.foundingSeats, 50);
+  assert.equal(plan.monthlyWon, 6900);
+});
+
+test("the founding note states the real yearly saving", () => {
+  const saving = (byId.member.yearly - byId.founding.yearly).toLocaleString("en-US");
+  assert.ok(byId.founding.note.ko.includes(`${saving}원`), byId.founding.note.ko);
+  assert.ok(byId.founding.note.en.includes(`₩${saving}`), byId.founding.note.en);
+  assert.ok(byId.founding.note.ko.includes(`${plan.foundingSeats}명`));
 });
 
 test("the daily price is the yearly price over 365 days, rounded", () => {
-  assert.equal(plan.dailyWon(59000), 162);
-  assert.equal(plan.dailyWon(35000), 96);
+  assert.equal(plan.dailyWon(69000), 189);
+  assert.equal(plan.dailyWon(49000), 134);
   assert.equal(plan.dailyWon(0), 0);
-  assert.ok(plan.dailyWon(byId.founding.yearly) < 100);
+  assert.ok(plan.dailyWon(byId.founding.yearly) < plan.dailyWon(byId.member.yearly));
 });
 
 test("daily price reads as about ₩N a day", () => {
-  assert.equal(plan.formatDaily(59000, "ko"), "약 162원");
-  assert.equal(plan.formatDaily(35000, "en"), "₩96");
+  assert.equal(plan.formatDaily(69000, "ko"), "약 189원");
+  assert.equal(plan.formatDaily(49000, "en"), "₩134");
 });
 
 test("each paid plan lists what is in its daily price, with unbuilt items marked coming", () => {

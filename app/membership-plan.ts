@@ -13,12 +13,14 @@ const c = (en: string, ko: string): Copy => ({ en, ko });
 
 // Set NEXT_PUBLIC_IMWEB_MEMBERSHIP_URL to the Imweb "U.A.U membership 1 year" product page.
 export const imwebMembershipUrl = process.env.NEXT_PUBLIC_IMWEB_MEMBERSHIP_URL || "";
-export const foundingSeats = 100;
+export const foundingSeats = 50;
+// Planned monthly price. It opens once recurring billing is set up; until then only the yearly pass is sold.
+export const monthlyWon = 6900;
 
 export const membershipPlans: Plan[] = [
   { id: "verified", label: c("Verified artist", "인증 작가"), yearly: 0, note: c("Free, for every approved artist", "승인된 작가 모두, 무료"), who: c("Your page, records and inquiries.", "작가 페이지와 기록, 문의까지.") },
-  { id: "member", label: c("Member", "멤버"), yearly: 59000, note: c("One-year pass, no auto-renewal", "1년권 · 자동 결제 없음"), who: c("A seal beside your name and a turn on the home page.", "이름 옆 크레스트와 홈 화면의 차례.") },
-  { id: "founding", label: c("Founding member", "창립 멤버"), yearly: 35000, note: c(`First ${foundingSeats} only · less than ₩100 a day`, `선착순 ${foundingSeats}명 · 하루 100원도 안 됩니다`), who: c("Every member benefit, the ink seal, and this price for as long as you renew.", "멤버 혜택 전부와 먹색 크레스트, 그리고 이어서 갱신하는 동안 이 가격.") },
+  { id: "member", label: c("Member", "멤버"), yearly: 69000, note: c("One-year pass, no auto-renewal", "1년권 · 자동 결제 없음"), who: c("A seal beside your name and a turn on the home page.", "이름 옆 크레스트와 홈 화면의 차례.") },
+  { id: "founding", label: c("Founding member", "창립 멤버"), yearly: 49000, note: c(`First ${foundingSeats} only · ₩20,000 less a year`, `선착순 ${foundingSeats}명 · 1년 20,000원 적게`), who: c("Every member benefit, the ink seal, and this price for as long as you renew.", "멤버 혜택 전부와 먹색 크레스트, 그리고 이어서 갱신하는 동안 이 가격.") },
 ];
 
 const all = { verified: true, member: true, founding: true };

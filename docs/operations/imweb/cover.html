@@ -31,8 +31,8 @@
 <script>
   // Same seal geometry as app/components/uau-seal.tsx (full variant).
   const tiers = {
-    member: { color: "#1438ee", title: "멤버 1년권", sub: "이름 옆 블루 크레스트 · 자동 결제 없음", price: "₩59,000", per: "한 달 약 4,900원" },
-    founding: { color: "#171817", title: "창립 멤버 1년권", sub: "선착순 100명 · 갱신하는 동안 이 가격", price: "₩35,000", per: "한 달 약 2,900원" },
+    member: { color: "#1438ee", title: "멤버 1년권", sub: "이름 옆 블루 크레스트 · 자동 결제 없음", price: "₩69,000", per: "한 달 약 5,800원" },
+    founding: { color: "#171817", title: "창립 멤버 1년권", sub: "선착순 50명 · 갱신하는 동안 이 가격", price: "₩49,000", per: "한 달 약 4,100원" },
   };
   const id = new URLSearchParams(location.search).get("tier") === "founding" ? "founding" : "member";
   const t = tiers[id], p = "#f4f0e8";

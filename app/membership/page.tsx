@@ -4,13 +4,13 @@ import { ArrowUpRight, Check, Minus } from "lucide-react";
 import { UauSeal } from "../components/uau-seal";
 import { getServerLocale } from "../server-locale";
 import { tx, type Locale } from "../i18n-shared";
-import { benefitRows, dailyIncludes, formatDaily, formatWon, foundingSeats, imwebMembershipUrl, membershipPlans, type BenefitRow, type DailyItem, type Plan, type PlanId } from "../membership-plan";
+import { benefitRows, dailyIncludes, formatDaily, formatWon, foundingSeats, imwebMembershipUrl, membershipPlans, monthlyWon, type BenefitRow, type DailyItem, type Plan, type PlanId } from "../membership-plan";
 import { SealPreview } from "./seal-preview";
 import "./membership.css";
 
 export const metadata: Metadata = {
   title: "Membership",
-  description: "U.A.U artist membership from about ₩96 a day: a one-year pass at ₩35,000 for founding members or ₩59,000 for members. A seal beside your name and a turn in the home Member Spotlight.",
+  description: "U.A.U artist membership from about ₩134 a day: a one-year pass at ₩49,000 for the first 50 founding members or ₩69,000 for members. A seal beside your name and a turn in the home Member Spotlight.",
   alternates: { canonical: "/membership" },
 };
 
@@ -28,6 +28,7 @@ function Cell({ value, locale }: { value: BenefitRow["cells"][PlanId]; locale: L
 
 const member = membershipPlans.find((plan) => plan.id === "member")!;
 const founding = membershipPlans.find((plan) => plan.id === "founding")!;
+const won = (amount: number) => amount.toLocaleString("en-US");
 // What every approved artist already gets for free, shown in the free card.
 const freeItems: DailyItem[] = benefitRows.filter((row) => row.ready && row.cells.verified === true).map(({ en, ko, ready }) => ({ en, ko, ready }));
 
@@ -59,9 +60,10 @@ export default function MembershipPage() {
   const faq = [
     [tx(locale, "Will I be charged again automatically?", "자동으로 다시 결제되나요?"), tx(locale, "No. It is a one-year pass. When the year ends the seal switches off by itself, and you decide whether to buy another year.", "아니요. 1년권이라 자동 결제가 없습니다. 1년이 지나면 크레스트가 저절로 꺼지고, 다음 해를 이어 갈지는 직접 정하시면 됩니다.")],
     [tx(locale, "When does my seal appear?", "크레스트는 언제 켜지나요?"), tx(locale, "After the UNFRAME team confirms the payment, within 12 hours. Write the email you use on U.A.U in the order form so we can find your page.", "UNFRAME 팀이 결제를 확인한 뒤, 12시간 이내에 켜집니다. 페이지를 찾을 수 있도록 주문서에 U.A.U 가입 이메일을 꼭 적어 주세요.")],
-    [tx(locale, `What makes the founding ${foundingSeats} different?`, `창립 ${foundingSeats}인은 무엇이 다른가요?`), tx(locale, `They pay ₩35,000 a year instead of ₩59,000, wear the ink seal, and keep both for as long as they renew without a break. After ${foundingSeats} passes, founding closes for good.`, `연 59,000원 대신 35,000원을 내고, 먹색 크레스트를 답니다. 끊기지 않고 갱신하는 동안 가격과 크레스트가 그대로 유지됩니다. ${foundingSeats}명이 차면 창립 멤버는 다시 열리지 않습니다.`)],
+    [tx(locale, `What makes the founding ${foundingSeats} different?`, `창립 ${foundingSeats}인은 무엇이 다른가요?`), tx(locale, `They pay ${formatWon(founding.yearly, locale)} a year instead of ${formatWon(member.yearly, locale)}, wear the ink seal, and keep both for as long as they renew without a break. After ${foundingSeats} passes, founding closes for good.`, `연 ${won(member.yearly)}원 대신 ${won(founding.yearly)}원을 내고, 먹색 크레스트를 답니다. 끊기지 않고 갱신하는 동안 가격과 크레스트가 그대로 유지됩니다. ${foundingSeats}명이 차면 창립 멤버는 다시 열리지 않습니다.`)],
     [tx(locale, "Is this the same as my founding artist number?", "작가 번호의 '창립 작가'와 같은 건가요?"), tx(locale, "No. The founding number is free and given to the first approved artists. The ink seal belongs only to paid founding members.", "다릅니다. 작가 번호의 창립 표시는 먼저 승인된 작가에게 무료로 붙는 기록입니다. 먹색 크레스트는 유료 창립 멤버에게만 붙습니다.")],
-    [tx(locale, "How is the daily price worked out?", "하루 가격은 어떻게 계산했나요?"), tx(locale, "The yearly price divided by 365 days and rounded. You pay once for the year: ₩59,000, or ₩35,000 for founding members. Nothing is charged daily.", "1년 가격을 365일로 나눠 반올림한 값입니다. 결제는 1년에 한 번, 59,000원(창립 멤버 35,000원)입니다. 매일 결제되는 것은 없습니다.")],
+    [tx(locale, "How is the daily price worked out?", "하루 가격은 어떻게 계산했나요?"), tx(locale, `The yearly price divided by 365 days and rounded. You pay once for the year: ${formatWon(member.yearly, locale)}, or ${formatWon(founding.yearly, locale)} for founding members. Nothing is charged daily.`, `1년 가격을 365일로 나눠 반올림한 값입니다. 결제는 1년에 한 번, ${won(member.yearly)}원(창립 멤버 ${won(founding.yearly)}원)입니다. 매일 결제되는 것은 없습니다.`)],
+    [tx(locale, "Is there a monthly plan?", "월 결제는 없나요?"), tx(locale, `A monthly plan at ${formatWon(monthlyWon, locale)} is being prepared and will be announced here when it opens. The one-year pass at ${formatWon(member.yearly, locale)} costs ${formatWon(monthlyWon * 12 - member.yearly, locale)} less than twelve monthly payments (${formatWon(monthlyWon * 12, locale)}).`, `월 ${won(monthlyWon)}원 정기결제를 준비하고 있습니다. 열리면 이 페이지에 안내합니다. 1년권 ${won(member.yearly)}원은 월 결제 12달(${won(monthlyWon * 12)}원)보다 ${won(monthlyWon * 12 - member.yearly)}원 적습니다.`)],
     [tx(locale, "Why is it this cheap?", "왜 이렇게 저렴한가요?"), tx(locale, "U.A.U has just begun, so we only charge for what is already built. When statistics and the PDF export open, the price for new members goes up. Members who renew without a break keep the price they joined at.", "U.A.U는 이제 막 시작했고, 지금 드릴 수 있는 만큼만 받습니다. 통계와 PDF 내보내기가 열리면 새로 가입하는 분의 가격은 오릅니다. 끊기지 않고 갱신하는 멤버는 가입할 때의 가격 그대로입니다.")],
     [tx(locale, "What about refunds?", "환불은 어떻게 하나요?"), tx(locale, "Refunds follow the UNFRAME shop policy shown on the order page.", "환불은 결제 페이지에 안내된 UNFRAME 스토어 정책을 따릅니다.")],
   ] as const;
@@ -72,7 +74,7 @@ export default function MembershipPage() {
         <h1>{tx(locale, <>About {formatDaily(member.yearly, locale)} a day<br />for a seal by your name.</>, <>하루 {formatDaily(member.yearly, locale)}으로,<br />이름 옆에 크레스트를.</>)}</h1>
         <div className="membership-hero-prices">
           <div><span>{tx(locale, "Member", "멤버")}</span><strong>{tx(locale, `About ${formatDaily(member.yearly, locale)} a day`, `하루 ${formatDaily(member.yearly, locale)}`)}</strong><small>{tx(locale, `${formatWon(member.yearly, locale)} a year`, `1년 ${member.yearly.toLocaleString("en-US")}원`)}</small></div>
-          <div className="is-founding"><span>{tx(locale, `Founding member · first ${foundingSeats}`, `창립 멤버 · 선착순 ${foundingSeats}명`)}</span><strong>{tx(locale, `About ${formatDaily(founding.yearly, locale)} a day`, `하루 ${formatDaily(founding.yearly, locale)}`)}</strong><small>{tx(locale, `${formatWon(founding.yearly, locale)} a year · under ₩100 a day`, `1년 ${founding.yearly.toLocaleString("en-US")}원 · 하루 100원도 안 됩니다`)}</small></div>
+          <div className="is-founding"><span>{tx(locale, `Founding member · first ${foundingSeats}`, `창립 멤버 · 선착순 ${foundingSeats}명`)}</span><strong>{tx(locale, `About ${formatDaily(founding.yearly, locale)} a day`, `하루 ${formatDaily(founding.yearly, locale)}`)}</strong><small>{tx(locale, `${formatWon(founding.yearly, locale)} a year · ${formatWon(member.yearly - founding.yearly, locale)} less than members`, `1년 ${won(founding.yearly)}원 · 멤버보다 ${won(member.yearly - founding.yearly)}원 적게`)}</small></div>
         </div>
         <p>{tx(locale, "A one-year pass with no auto-renewal. When the year ends it simply stops, and you decide whether to go on.", "자동 결제 없는 1년권입니다. 1년이 지나면 저절로 끝나고, 이어 갈지는 직접 정하시면 됩니다.")}</p>
         <div className="membership-hero-actions"><BuyAction locale={locale} /><a className="underlined-link" href="#compare">{tx(locale, "Compare plans", "구성 비교")}</a></div>

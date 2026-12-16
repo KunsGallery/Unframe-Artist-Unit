@@ -106,7 +106,7 @@
   .coffee strong { display: block; font-family: var(--serif); font-size: 96px; font-weight: 600; letter-spacing: -.04em; line-height: 1.1; }
 
   /* 9. founding */
-  .seats { display: grid; grid-template-columns: repeat(20, 1fr); gap: 7px; margin-top: 64px; }
+  .seats { display: grid; grid-template-columns: repeat(10, 1fr); gap: 7px; margin-top: 64px; }
   .seats i { aspect-ratio: 1; background: rgba(244,240,232,.18); }
   .seats i.on { background: var(--paper); }
   .found-list { display: grid; gap: 18px; margin-top: 60px; }
@@ -166,15 +166,15 @@ function seal(tier = isFounding ? "founding" : "member", variant = "full") {
 const tpl = "../../../public/assets/artist-templates/";
 const name = isFounding ? "창립 멤버" : "멤버";
 const colour = isFounding ? "먹" : "블루";
-const price = isFounding ? "35,000" : "59,000";
-const month = isFounding ? "2,900" : "4,900";
+const price = isFounding ? "49,000" : "69,000";
+const month = isFounding ? "4,100" : "5,800";
 
 const sections = [
   // 1 opening
   `<section class="slice open"><img src="../../../public/assets/uau-hero.webp" alt=""><div class="brand">U.A.U - UNFRAME Artist Unit</div><div class="scrim"></div>${seal()}<div class="copy">
-    <span class="tag">${isFounding ? "선착순 100명 · 창립 멤버 1년권" : "U.A.U 멤버 1년권"}</span>
-    <h1>${isFounding ? "단 100명에게만,<br>먹색 크레스트." : "작가의 이름 옆에,<br>작은 크레스트 하나."}</h1>
-    <p>${isFounding ? "U.A.U의 첫해를 함께 열어 갈 창립 아티스트 100명을 찾습니다." : "커피 한 잔 값으로, 당신의 작업이 더 명확하고 자주 보이게."}</p></div></section>`,
+    <span class="tag">${isFounding ? "선착순 50명 · 창립 멤버 1년권" : "U.A.U 멤버 1년권"}</span>
+    <h1>${isFounding ? "단 50명에게만,<br>먹색 크레스트." : "작가의 이름 옆에,<br>작은 크레스트 하나."}</h1>
+    <p>${isFounding ? "U.A.U의 첫해를 함께 열어 갈 창립 아티스트 50명을 찾습니다." : "커피 한 잔 값으로, 당신의 작업이 더 명확하고 자주 보이게."}</p></div></section>`,
   // 2 pains
   `<section class="slice deep"><h2>작업에 몰두하기도 벅찬데,<br><em>알리는 비용</em>은 무겁습니다.</h2>
     <p class="lead">아티스트가 자신의 온전한 아카이브를 알리려면 생각보다 많은 비효율과 비용이 듭니다.</p>
@@ -189,7 +189,7 @@ const sections = [
     <p class="lead">멤버십은 상업적인 입찰 광고가 아닙니다. <b>창작을 지키는 아티스트에게 더 명확한 시선의 기회를 더하는 신뢰의 연결입니다.</b></p></section>`,
   // 4 seal reveal
   `<section class="slice dark reveal"><span class="tag">MEMBERSHIP CREST</span><h2 style="margin-top:30px">이름 옆에 새겨지는<br>U.A.U ${name} 크레스트</h2>${seal()}
-    <div class="anatomy"><div><b>U · A</b><p>상단은 Unframe Artist의 머리글자. 기존 틀을 벗어난 동시대 아티스트</p></div><div><b>□ · U</b><p>하단은 액자 틀과 Unit. 틀을 확장하는 아티스트들의 독립적 연대 단위.</p></div><div><b>${colour}</b><p>${isFounding ? "먹색은 창립 100인에게만 허락된 컬러. 테두리가 한 겹 더 새겨집니다." : "딥블루는 U.A.U 공식 멤버의 시그니처 컬러입니다."}</p></div></div></section>`,
+    <div class="anatomy"><div><b>U · A</b><p>상단은 Unframe Artist의 머리글자. 기존 틀을 벗어난 동시대 아티스트</p></div><div><b>□ · U</b><p>하단은 액자 틀과 Unit. 틀을 확장하는 아티스트들의 독립적 연대 단위.</p></div><div><b>${colour}</b><p>${isFounding ? "먹색은 창립 50인에게만 허락된 컬러. 테두리가 한 겹 더 새겨집니다." : "딥블루는 U.A.U 공식 멤버의 시그니처 컬러입니다."}</p></div></div></section>`,
   // 5 benefit 1
   `<section class="slice soft"><div class="num">01</div><h2 style="margin-top:36px">아티스트 페이지와 목록,<br>이름 옆에 <em>크레스트</em>가 붙습니다.</h2>
     <p class="lead">아티스트 페이지 상단에는 볼드한 크레스트가, 아카이브 목록과 추천 탭에는 컴팩트 크레스트가 표시됩니다. 컬렉터와 큐레이터는 이 작가가 U.A.U와 긴밀히 연대하는 멤버임을 직관적으로 확인합니다.</p>
@@ -219,16 +219,16 @@ const sections = [
     <p class="lead">1년권 ${price}원을 열두 달로 나누면 이렇습니다. 해외 포트폴리오 서비스의 유료 플랜과 비교해 보세요.</p>
     <div class="bars">
       <div class="bar"><span>해외 포트폴리오 서비스 (월, 대략)<b>약 14,000원~</b></span><i style="width:100%"></i></div>
-      <div class="bar is-us"><span>U.A.U 멤버십 (월 환산)<b>약 4,900원</b></span><i style="width:35%"></i></div>
-      <div class="bar is-founding-bar"><span>U.A.U 창립 100인 멤버십 (월 환산)<b>약 2,900원</b></span><i style="width:21%"></i></div>
+      <div class="bar is-us"><span>U.A.U 멤버십 (월 환산)<b>약 5,800원</b></span><i style="width:41%"></i></div>
+      <div class="bar is-founding-bar"><span>U.A.U 창립 50인 멤버십 (월 환산)<b>약 4,100원</b></span><i style="width:29%"></i></div>
     </div><p class="caption">해외 서비스 가격은 Behance Pro 월 $9.99(연간 약정) 기준 환산이며, 환율과 플랜에 따라 달라집니다.</p>
-    <div class="coffee"><span>1년 한 번 결제 · 자동 결제 없음</span><strong>₩${price}</strong>${isFounding ? "<span>정상가 59,000원 → 창립 100인 35,000원</span>" : "<span>끊기지 않고 갱신하면 가입 가격 그대로</span>"}</div></section>`,
+    <div class="coffee"><span>1년 한 번 결제 · 자동 결제 없음</span><strong>₩${price}</strong>${isFounding ? "<span>정상가 69,000원 → 창립 50인 49,000원</span>" : "<span>끊기지 않고 갱신하면 가입 가격 그대로</span>"}</div></section>`,
   // 9 founding only
-  isFounding ? `<section class="slice dark"><span class="tag">FOUNDING 100</span><h2 style="margin-top:30px">창립 멤버는 100명에서<br>닫히고, 다시 열리지 않습니다.</h2>
-    <div class="seats">${Array.from({ length: 100 }, () => "<i></i>").join("")}</div>
+  isFounding ? `<section class="slice dark"><span class="tag">FOUNDING 50</span><h2 style="margin-top:30px">창립 멤버는 50명에서<br>닫히고, 다시 열리지 않습니다.</h2>
+    <div class="seats">${Array.from({ length: 50 }, () => "<i></i>").join("")}</div>
     <div class="found-list">
-      <div><b>01</b><p>먹색 창립 크레스트<small>테두리가 한 겹 더 새겨진, 창립 100인만의 시그니처 크레스트</small></p></div>
-      <div><b>02</b><p>연 35,000원, 갱신하는 동안 그대로<small>이후 멤버십 가격이 인상되어도 끊김 없이 갱신하면 최초 가입가 유지</small></p></div>
+      <div><b>01</b><p>먹색 창립 크레스트<small>테두리가 한 겹 더 새겨진, 창립 50인만의 시그니처 크레스트</small></p></div>
+      <div><b>02</b><p>연 49,000원, 갱신하는 동안 그대로<small>이후 멤버십 가격이 인상되어도 끊김 없이 갱신하면 최초 가입가 유지</small></p></div>
       <div><b>03</b><p>멤버 혜택 전부<small>크레스트 · 홈 스포트라이트 · 새롭게 열리는 아티스트 툴셋</small></p></div>
       <div><b>04</b><p>U.A.U의 첫해를 함께한 기록<small>연말 Recap 창립 아티스트 수록 (준비 중)</small></p></div>
     </div></section>` : "",
@@ -250,11 +250,11 @@ const sections = [
     <div><b>크레스트 표시는 언제 켜지나요?</b><p>UNFRAME 운영팀이 결제를 확인 후 12시간 이내에 반영합니다. 주문서에 U.A.U 가입 이메일로 작가 페이지를 연동합니다.</p></div>
     ${isFounding
       ? `<div><b>작가 번호의 '창립 작가' 표시와 같은 건가요?</b><p>다릅니다. 작가 번호의 창립 표시는 초기에 승인된 아티스트에게 무료로 남는 기록이며, 먹색 크레스트는 유료 창립 멤버십 가입자에게만 표시됩니다.</p></div><div><b>갱신 시기를 놓치면 어떻게 되나요?</b><p>만료 전에 미리 연장 안내를 드립니다. 갱신 없이 기간이 지나면 창립 크레스트와 창립 가격 혜택이 함께 종료되며, 이후에는 일반 멤버십으로 가입하실 수 있습니다.</p></div>`
-      : `<div><b>창립 멤버와 일반 멤버의 차이는 무엇인가요?</b><p>제공되는 핵심 기능은 동일하며, 크레스트의 컬러(블루 / 먹)와 가입 가격이 다릅니다. 창립 멤버는 선착순 100명 한정입니다.</p></div><div><b>이후 멤버십 가격이 인상되면 어떻게 되나요?</b><p>기간 만료 전 끊김 없이 갱신을 이어가시는 멤버는 최초 가입할 때의 금액 그대로 연장 권한을 유지하실 수 있습니다.</p></div>`}
+      : `<div><b>창립 멤버와 일반 멤버의 차이는 무엇인가요?</b><p>제공되는 핵심 기능은 동일하며, 크레스트의 컬러(블루 / 먹)와 가입 가격이 다릅니다. 창립 멤버는 선착순 50명 한정입니다.</p></div><div><b>이후 멤버십 가격이 인상되면 어떻게 되나요?</b><p>기간 만료 전 끊김 없이 갱신을 이어가시는 멤버는 최초 가입할 때의 금액 그대로 연장 권한을 유지하실 수 있습니다.</p></div>`}
     <div><b>환불 정책은 어떻게 되나요?</b><p>크레스트 활성화 전 취소 시 전액 환불되며, 상세 기준은 하단 UNFRAME 스토어 이용약관 및 환불 규정을 준수합니다.</p></div>
   </div></section>`,
   // 13 close
-  `<section class="slice dark close">${seal()}<h2>이름 곁에, 크레스트를.</h2><p class="lead muted">U.A.U ${name} 1년권</p><div class="price">${isFounding ? "<s>59,000원</s>" : ""}₩${price}<small>한 달 약 ${month}원 · 자동 결제 없음</small></div></section>`,
+  `<section class="slice dark close">${seal()}<h2>이름 곁에, 크레스트를.</h2><p class="lead muted">U.A.U ${name} 1년권</p><div class="price">${isFounding ? "<s>69,000원</s>" : ""}₩${price}<small>한 달 약 ${month}원 · 자동 결제 없음</small></div></section>`,
 ];
 document.getElementById("page").innerHTML = sections.filter(Boolean).join("");
 </script>
