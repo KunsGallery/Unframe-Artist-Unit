@@ -119,7 +119,7 @@ export default function CommunityPostPage() {
 
   return <main className="community-page">
     <Link className="community-back" href="/community"><ArrowLeft size={14} /> {tx(locale, "Community", "커뮤니티")}</Link>
-    <article className="community-post">
+    <article className={post.board === "notice" ? "community-post is-notice" : "community-post"}>
       <div className="community-row-meta">
         {post.pinned && <span className="community-pin"><Pin size={11} /> {tx(locale, "Pinned", "고정")}</span>}
         <span>{boardInfo ? tx(locale, boardInfo.en, boardInfo.ko) : post.board}</span>

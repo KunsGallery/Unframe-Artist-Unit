@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, MessageSquare, Pin, Plus } from "lucide-react";
+import { ArrowUpRight, Megaphone, MessageSquare, Pin, Plus } from "lucide-react";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../firebase-client";
 import { useLanguage } from "../i18n-provider";
@@ -28,7 +28,9 @@ export default function CommunityPage() {
     }, (snapshotError) => { setError(snapshotError.message); setReady(true); });
   }, [access.canRead, access.isAdmin]);
 
-  const visible = useMemo(() => sortPosts(board === "all" ? posts : posts.filter((post) => post.board === board)), [board, posts]);
+  // Pinned notices sit above the boards in red, on every tab; the "All" list leaves them out so they don't show twice.
+  const pinnedNotices = useMemo(() => sortPosts(posts.filter((post) => post.board === "notice" && post.pinned && !post.hidden)), [posts]);
+  const visible = useMemo(() => sortPosts(board === "all" ? posts.filter((post) => !pinnedNotices.includes(post)) : posts.filter((post) => post.board === board)), [board, pinnedNotices, posts]);
   const activeBoard = communityBoards.find((item) => item.id === board);
 
   if (!access.canRead) return <CommunityGate access={access} />;
@@ -39,6 +41,9 @@ export default function CommunityPage() {
       <p>{tx(locale, "A room only artists can open. Notes, questions, critique and open calls, in order of when they were written. Membership doesn't buy a higher place here.", "작가만 여는 방이에요. 작업 노트, 질문, 크리틱, 공모 소식이 쓴 순서대로 쌓여요. 멤버십이 있어도 순서나 노출은 달라지지 않아요.")}</p>
       {canStart && <Link className="button button-blue" href={board === "all" ? "/community/new" : `/community/new?board=${board}`}><Plus size={15} /> {tx(locale, "Write", "글쓰기")}</Link>}
     </header>
+    {pinnedNotices.length > 0 && <section className="community-pinned" aria-label={tx(locale, "Notices", "공지")}>
+      {pinnedNotices.map((post) => <Link key={post.id} className="community-pinned-item" href={`/community/${post.id}`}><span className="community-pinned-label"><Megaphone size={13} /> {tx(locale, "Notice", "공지")}</span><strong>{post.title}</strong><ArrowUpRight size={15} aria-hidden="true" /></Link>)}
+    </section>}
     <WriteNotice access={access} />
     <nav className="community-boards" aria-label={tx(locale, "Boards", "게시판")}>
       <button type="button" className={board === "all" ? "is-active" : ""} aria-pressed={board === "all"} onClick={() => setBoard("all")}>{tx(locale, "All", "전체")}</button>
