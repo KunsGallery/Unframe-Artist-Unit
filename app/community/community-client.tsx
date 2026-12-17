@@ -10,7 +10,7 @@ import { db } from "../firebase-client";
 import { useLanguage } from "../i18n-provider";
 import { tx, type Locale } from "../i18n-shared";
 import { useUserProfile, type UauUserProfile } from "../profile";
-import { canReadCommunity, canWriteCommunity, nameMark, type CommunityBoard } from "./community-model";
+import { canReadCommunity, canWriteCommunity, isTeamAuthor, nameMark, teamAuthorLabel, type CommunityBoard } from "./community-model";
 
 export type CommunityPost = {
   id: string;
@@ -102,8 +102,9 @@ export function AuthorName({ name, slug, locale, unframe = false }: { name: stri
     loadMarkProfile(slug).then((next) => { if (active) setProfile(next); });
     return () => { active = false; };
   }, [slug]);
-  const mark = unframe ? null : nameMark(profile);
-  const label = slug && !unframe ? <Link href={`/${slug}`}>{name}</Link> : <span>{name}</span>;
+  const team = unframe || isTeamAuthor(name, slug);
+  const mark = team ? null : nameMark(profile);
+  const label = team ? <span className="community-team-author">{teamAuthorLabel}</span> : slug ? <Link href={`/${slug}`}>{name}</Link> : <span>{name}</span>;
   return <span className="community-author">{label}{(mark === "member" || mark === "founding") && <UauSeal membership={profile?.membership} size={14} locale={locale} />}{mark === "crew" && <img className="community-crew-mark" src="/assets/uau-logo-mark.png" alt="u.a.u" title={tx(locale, "U.A.U crew artist", "U.A.U 크루 작가")} width={26} height={10} />}</span>;
 }
 

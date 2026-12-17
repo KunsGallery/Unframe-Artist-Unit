@@ -61,3 +61,12 @@ test("votes are tallied per option and stray values are ignored", () => {
   assert.deepEqual(model.tallyVotes(3, [{ option: 0 }, { option: 2 }, { option: 2 }, { option: 7 }, { option: -1 }]), [1, 0, 2]);
   assert.equal(model.voteId("post", "uid"), "post_uid");
 });
+
+test("team notices are stored as UNFRAME and shown as U.A.U", () => {
+  assert.equal(model.teamAuthorName, "UNFRAME");
+  assert.equal(model.teamAuthorLabel, "U.A.U");
+  assert.equal(model.isTeamAuthor("UNFRAME", ""), true);
+  assert.equal(model.isTeamAuthor("UNFRAME", "unframe-artist"), false);
+  assert.equal(model.isTeamAuthor("Jaewoo Kim", ""), false);
+  assert.equal(model.canPostOnBoard("notice", { accountType: "artist" }, true), true);
+});

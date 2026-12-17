@@ -11,7 +11,7 @@ export const communityBoards: { id: CommunityBoard; en: string; ko: string; note
   { id: "critique", en: "Critique", ko: "크리틱", noteEn: "Share a work and ask for an honest read.", noteKo: "작품을 올리고 솔직한 의견을 받아요." },
   { id: "poll", en: "Polls", ko: "투표", noteEn: "Ask the crew to choose.", noteKo: "크루에게 골라 달라고 해요." },
   { id: "chance", en: "Open calls", ko: "기회·공모", noteEn: "Calls, residencies and shows worth sharing.", noteKo: "함께 보면 좋을 공모, 레지던시, 전시." },
-  { id: "notice", en: "From UNFRAME", ko: "운영 공지", noteEn: "Notices from the U.A.U team.", noteKo: "U.A.U 운영진의 공지." },
+  { id: "notice", en: "From U.A.U", ko: "운영 공지", noteEn: "Notices from the U.A.U team.", noteKo: "U.A.U 운영진의 공지." },
 ];
 
 export const communityLimits = { title: 120, body: 8000, comment: 2000, pollMin: 2, pollMax: 4, pollOption: 60, reportsToHide: 3 } as const;
@@ -77,3 +77,14 @@ export function tallyVotes(optionCount: number, votes: { option: number }[]) {
 
 export const voteId = (postId: string, uid: string) => `${postId}_${uid}`;
 export const reportId = (targetId: string, uid: string) => `${targetId}_${uid}`;
+
+/**
+ * Posts and comments written for the team are stored with this author name (the deployed Firestore rules check it)
+ * and shown to readers as teamAuthorLabel.
+ */
+export const teamAuthorName = "UNFRAME";
+export const teamAuthorLabel = "U.A.U";
+
+export function isTeamAuthor(name: string, slug: string) {
+  return name === teamAuthorName && !slug;
+}

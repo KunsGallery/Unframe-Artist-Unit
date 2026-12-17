@@ -8,7 +8,7 @@ import { collection, deleteDoc, doc, increment, onSnapshot, query, runTransactio
 import { db } from "../../firebase-client";
 import { useLanguage } from "../../i18n-provider";
 import { tx } from "../../i18n-shared";
-import { afterReport, communityBoards, communityLimits, reportId, tallyVotes, voteId } from "../community-model";
+import { afterReport, communityBoards, communityLimits, isTeamAuthor, reportId, tallyVotes, teamAuthorLabel, teamAuthorName, voteId } from "../community-model";
 import { AuthorName, CommunityGate, WriteNotice, formatCommunityDate, useCommunityAccess, type CommunityComment, type CommunityPost } from "../community-client";
 
 export default function CommunityPostPage() {
@@ -89,7 +89,7 @@ export default function CommunityPostPage() {
     void run(async () => {
       const reference = doc(collection(firestore, "community_comments"));
       const batch = writeBatch(firestore);
-      batch.set(reference, { postId, authorUid: access.uid, authorName: commentAsUnframe ? "UNFRAME" : access.authorName, authorSlug: commentAsUnframe ? "" : access.authorSlug, body, reportCount: 0, hidden: false, createdAt: serverTimestamp() });
+      batch.set(reference, { postId, authorUid: access.uid, authorName: commentAsUnframe ? teamAuthorName : access.authorName, authorSlug: commentAsUnframe ? "" : access.authorSlug, body, reportCount: 0, hidden: false, createdAt: serverTimestamp() });
       batch.update(doc(firestore, "community_posts", postId), { commentCount: increment(1), lastCommentId: reference.id });
       await batch.commit();
       setCommentBody("");
@@ -108,7 +108,7 @@ export default function CommunityPostPage() {
       const next = afterReport(Number(snapshot.data().reportCount || 0), snapshot.data().hidden === true);
       transaction.set(doc(firestore, "community_reports", reportId(targetId, uid)), { targetType, targetId, reporterUid: uid, reason: reason.trim().slice(0, 500), createdAt: serverTimestamp() });
       transaction.update(target, next);
-    }), tx(locale, "Reported. UNFRAME will take a look.", "신고했어요. 운영진이 살펴볼게요."));
+    }), tx(locale, "Reported. The U.A.U team will take a look.", "신고했어요. 운영진이 살펴볼게요."));
   }
 
   const moderate = (fields: Record<string, unknown>, targetId = postId, collectionName = "community_posts") => void run(() => updateDoc(doc(firestore, collectionName, targetId), fields));
@@ -155,7 +155,7 @@ export default function CommunityPostPage() {
       <h2>{tx(locale, "Comments", "댓글")} <span>{comments.length}</span></h2>
       <ol>
         {comments.map((comment) => <li key={comment.id} className={comment.hidden ? "community-comment is-hidden" : "community-comment"}>
-          <div className="community-row-foot"><AuthorName name={comment.authorName} slug={comment.authorSlug} locale={locale} unframe={comment.authorName === "UNFRAME" && !comment.authorSlug} /><span>{formatCommunityDate(comment.createdAt, locale)}</span>{comment.hidden && <span className="community-flag">{tx(locale, "Hidden", "가려짐")}</span>}</div>
+          <div className="community-row-foot"><AuthorName name={comment.authorName} slug={comment.authorSlug} locale={locale} unframe={isTeamAuthor(comment.authorName, comment.authorSlug)} /><span>{formatCommunityDate(comment.createdAt, locale)}</span>{comment.hidden && <span className="community-flag">{tx(locale, "Hidden", "가려짐")}</span>}</div>
           <p>{comment.body}</p>
           <div className="community-actions">
             {access.canWrite && comment.authorUid !== access.uid && !comment.hidden && <button type="button" className="text-link" disabled={busy} onClick={() => report("comment", comment.id)}><Flag size={11} /> {tx(locale, "Report", "신고")}</button>}
@@ -165,7 +165,7 @@ export default function CommunityPostPage() {
       </ol>
       <WriteNotice access={access} />
       {canComment && <form className="community-form community-comment-form" onSubmit={addComment}>
-        <label>{commentAsUnframe ? tx(locale, "Comment as UNFRAME", "UNFRAME으로 댓글 달기") : tx(locale, "Your comment", "댓글")}<textarea rows={4} value={commentBody} maxLength={communityLimits.comment} onChange={(event) => setCommentBody(event.target.value)} required /></label>
+        <label>{commentAsUnframe ? tx(locale, `Comment as ${teamAuthorLabel}`, `${teamAuthorLabel}로 댓글 달기`) : tx(locale, "Your comment", "댓글")}<textarea rows={4} value={commentBody} maxLength={communityLimits.comment} onChange={(event) => setCommentBody(event.target.value)} required /></label>
         <button className="button button-blue" type="submit" disabled={busy || !commentBody.trim()}>{tx(locale, "Comment", "댓글 달기")} <ArrowUpRight size={15} /></button>
       </form>}
     </section>
