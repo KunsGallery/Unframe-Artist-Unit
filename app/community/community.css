@@ -1,8 +1,8 @@
 /* Artist community: lists over cards, hairlines, serif titles. No ranking. */
-.community-page { max-width: 1040px; margin: 0 auto; padding: 60px clamp(20px, 5vw, 60px) 110px; }
-.community-head { display: grid; grid-template-columns: 1fr minmax(0, 360px) auto; gap: 32px; align-items: end; padding-bottom: 28px; border-bottom: 1px solid var(--ink); }
+.community-page { width: min(var(--site-content-width), calc(100% - 72px)); margin: 0 auto; padding: 60px 0 110px; }
+.community-head { display: grid; grid-template-columns: 1fr minmax(0, 440px) auto; gap: 32px; align-items: end; padding-bottom: 28px; border-bottom: 1px solid var(--ink); }
 .community-head h1 { margin: 16px 0 0; font-family: var(--serif); font-size: clamp(48px, 7vw, 88px); font-weight: 400; line-height: .86; }
-.community-head p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.community-head p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .community-notice { margin: 18px 0 0; padding: 13px 16px; background: var(--paper-deep); font-size: 12px; line-height: 1.5; }
 .community-notice a { margin-left: 6px; color: var(--action-blue); border-bottom: 1px solid currentColor; }
 .community-boards { display: flex; flex-wrap: wrap; gap: 4px 22px; padding: 22px 0 14px; }
@@ -31,7 +31,7 @@
 .community-gate p { margin: 0 0 26px; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .community-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 26px; color: var(--muted); font-size: 11px; }
 .community-back:hover { color: var(--ink); }
-.community-form { display: grid; gap: 20px; max-width: 720px; padding-top: 28px; }
+.community-form { display: grid; gap: 20px; max-width: 960px; padding-top: 28px; }
 .community-form label { display: grid; gap: 8px; color: var(--muted); font-size: 11px; }
 .community-form input, .community-form textarea, .community-form select { width: 100%; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; outline: 0; background: transparent; padding: 10px 0; color: var(--ink); font: inherit; font-size: 15px; }
 .community-form textarea { border: 1px solid var(--line); padding: 12px; line-height: 1.6; resize: vertical; }
@@ -44,7 +44,7 @@
 .community-poll-fields .text-link { justify-self: start; border: 0; background: transparent; cursor: pointer; }
 .community-post { padding-bottom: 34px; border-bottom: 1px solid var(--ink); }
 .community-post h1 { margin: 14px 0 16px; font-family: var(--serif); font-size: clamp(36px, 5vw, 60px); font-weight: 400; line-height: .95; }
-.community-body { margin-top: 30px; max-width: 680px; font-size: 15px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.community-body { margin-top: 30px; max-width: 760px; font-size: 15px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
 .community-poll { display: grid; gap: 8px; max-width: 520px; margin-top: 30px; }
 .community-poll-option { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 46px; padding: 0 16px; overflow: hidden; border: 1px solid var(--ink); background: transparent; color: var(--ink); font-size: 13px; text-align: left; cursor: pointer; }
 .community-poll-option:disabled { cursor: default; }
@@ -61,12 +61,12 @@
 .community-comments h2 span { color: var(--muted); font-family: var(--sans); font-size: 12px; }
 .community-comments ol { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .community-comment { padding: 18px 0; border-bottom: 1px solid var(--line); }
-.community-comment p { margin: 8px 0 0; max-width: 680px; font-size: 14px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.community-comment p { margin: 8px 0 0; max-width: 760px; font-size: 14px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .community-comment .community-actions { margin-top: 10px; }
 .community-comment.is-hidden { opacity: .55; }
 .community-comment-form { padding-top: 22px; }
 @media (max-width: 760px) {
-  .community-page { padding-top: 40px; }
+  .community-page { width: calc(100% - 40px); padding-top: 40px; }
   .community-head { grid-template-columns: 1fr; gap: 18px; }
   .community-head .button { justify-self: start; }
 }
