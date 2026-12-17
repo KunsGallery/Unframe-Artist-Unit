@@ -38,8 +38,8 @@ export default function CommunityPage() {
   const canStart = access.isAdmin || (access.canWrite && Boolean(access.authorName));
   return <main className="community-page">
     <header className="community-head">
-      <div><span className="meta-line">U.A.U COMMUNITY</span><h1>{tx(locale, "Between artists", "작가들 사이")}</h1></div>
-      <p>{tx(locale, "A room only artists can open. Notes, questions, critique and open calls, in order of when they were written. Membership doesn't buy a higher place here.", "작가만 여는 방이에요. 작업 노트, 질문, 크리틱, 공모 소식이 쓴 순서대로 쌓여요. 멤버십이 있어도 순서나 노출은 달라지지 않아요.")}</p>
+      <div><span className="meta-line">U.A.U COMMUNITY</span><h1>{tx(locale, "Atelier Board", "아틀리에 보드")}</h1></div>
+      <p>{tx(locale, "A shared studio with the door closed and the lights on. Studio notes, questions, critique and open calls pile up in the order they arrive. A membership doesn't change anyone's place at the workbench.", "문은 닫혀 있지만 불은 켜져 있는 공동 작업실입니다. 작업 노트, 질문, 크리틱, 공모 소식이 올라온 순서대로 쌓입니다. 멤버십이 있어도 작업대 자리는 바뀌지 않습니다.")}</p>
       {canStart && <Link className="button button-blue" href={board === "all" ? "/community/new" : `/community/new?board=${board}`}><Plus size={15} /> {tx(locale, "Write", "글쓰기")}</Link>}
     </header>
     {pinnedNotices.length > 0 && <section className="community-pinned" aria-label={tx(locale, "Notices", "공지")}>
