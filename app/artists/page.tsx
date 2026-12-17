@@ -6,6 +6,7 @@ import { useLanguage } from "../i18n-provider";
 import { tx } from "../i18n-shared";
 import { useSearchableArchive } from "../archive-search";
 import { UauSeal } from "../components/uau-seal";
+import { ActivityLine } from "../components/activity-marks";
 import { publicWorks } from "../public-artist-page";
 import "../artist-pages.css";
 
@@ -37,6 +38,7 @@ export default function ArtistsPage() {
         {image && <img src={image} alt={work?.title || ""} loading="lazy" decoding="async" />}
         <span className="artist-card-name"><strong>{artist.artistName || artist.displayName}<UauSeal membership={artist.membership} size={14} locale={locale} /></strong>{founding && <small>{founding}</small>}</span>
         {line && <span className="artist-card-line">{line}</span>}
+        {artist.activityMarks && <ActivityLine marks={artist.activityMarks} locale={locale} size={10} className="artist-card-activity" />}
       </Link>;
     })}</div>}
     {!loading && !error && shown.length === 0 && <div className="empty-state"><h3>{medium ? tx(locale, "No artists in this medium.", "이 매체의 아티스트가 없습니다.") : tx(locale, "No published artists yet.", "아직 공개된 아티스트가 없습니다.")}</h3><p>{tx(locale, "Published artist pages will appear here.", "작가가 페이지를 공개하면 이곳에서 볼 수 있습니다.")}</p>{!medium && <Link className="text-link" href="/portfolio-example">{tx(locale, "View a sample portfolio", "포트폴리오 예시 보기")}</Link>}</div>}

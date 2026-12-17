@@ -18,6 +18,8 @@ import { useAuth } from "./auth-provider";
 import type { ArtistSiteWork, PublicProfile } from "./profile";
 import { ArtistContact } from "./components/artist-contact";
 import { UauSeal } from "./components/uau-seal";
+import { ActivityLine, EditorPickStamp } from "./components/activity-marks";
+import { splitEditorPicks } from "./community/activity-model";
 import "./artist-growth.css";
 import "./artist-pages.css";
 import { getArtistSiteSections } from "./artist/site-config";
@@ -82,7 +84,8 @@ function ArtistHead({ profile, locale }: { profile: PublicProfile; locale: Local
     profile.verificationStatus === "approved" ? tx(locale, "U.A.U crew verified", "U.A.U 크루 인증") : "",
     profile.foundingStatus === "founding" && profile.foundingNumber ? `Founding Artist No. ${String(profile.foundingNumber).padStart(3, "0")}` : "",
   ].filter(Boolean);
-  return <header className="artist-head"><div className="artist-head-copy"><h1>{profile.artistName || profile.displayName}<UauSeal membership={profile.membership} size={40} locale={locale} className="is-header" /></h1>{meta && <p className="artist-head-meta">{meta}</p>}{marks.length > 0 && <p className="artist-head-marks">{marks.map((mark) => <span key={mark}>{mark}</span>)}</p>}</div><div className="artist-head-actions"><FollowButton slug={profile.slug} locale={locale} />{hasContact(profile) && <a className="button button-dark" href="#contact">{tx(locale, "Ask about a work", "작품 문의하기")}</a>}</div></header>;
+  const picks = splitEditorPicks(profile.editorPicks, new Date());
+  return <header className="artist-head"><div className="artist-head-copy"><h1>{profile.artistName || profile.displayName}<UauSeal membership={profile.membership} size={40} locale={locale} className="is-header" /></h1>{meta && <p className="artist-head-meta">{meta}</p>}{marks.length > 0 && <p className="artist-head-marks">{marks.map((mark) => <span key={mark}>{mark}</span>)}</p>}{profile.activityMarks && <div className="artist-head-activity"><ActivityLine marks={profile.activityMarks} locale={locale} labels /></div>}{picks.history.length > 0 && <ul className="artist-head-picks">{picks.history.map((month) => <li key={month}><EditorPickStamp size={18} locale={locale} /><time dateTime={month}>{month.replace("-", ".")}</time><span>{tx(locale, "U.A.U editor pick", "U.A.U 에디터 픽")}</span></li>)}</ul>}</div><div className="artist-head-actions">{picks.current && <span className="artist-head-stamp"><EditorPickStamp month={picks.current} size={56} locale={locale} /></span>}<FollowButton slug={profile.slug} locale={locale} />{hasContact(profile) && <a className="button button-dark" href="#contact">{tx(locale, "Ask about a work", "작품 문의하기")}</a>}</div></header>;
 }
 
 // One row: a 160px label column and the content beside it.

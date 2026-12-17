@@ -66,3 +66,18 @@
   .start-foot { flex-wrap: wrap; }
   .start-why { flex-basis: 100%; order: -1; text-align: left; }
 }
+
+/* Admin: activity scores and editor picks */
+.activity-admin-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+.activity-admin-month { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 13px; }
+.activity-admin-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.activity-admin-table th, .activity-admin-table td { text-align: left; vertical-align: middle; padding: 10px 10px 10px 0; border-top: 1px solid var(--line); }
+.activity-admin-table thead th { font-weight: 500; color: var(--muted); font-size: 12px; border-top: 1px solid var(--ink); }
+.activity-admin-table tbody th small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
+.activity-admin-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.activity-admin-actions .button { min-height: 32px; padding: 0 12px; font-size: 12px; }
+.activity-admin-detail td { background: var(--paper-deep); padding: 12px; }
+.activity-admin-detail ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 18px; list-style: none; margin: 0 0 8px; padding: 0; }
+.activity-admin-detail li { display: flex; justify-content: space-between; gap: 8px; }
+.activity-admin-detail p { margin: 6px 0 0; color: var(--muted); }
+.activity-admin-chip { border: 1px solid var(--line); background: var(--paper); padding: 2px 8px; margin: 0 4px; font-size: 12px; cursor: pointer; }

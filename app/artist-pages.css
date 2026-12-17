@@ -101,3 +101,17 @@
 .ap-contact-row .artist-contact label { font-size: 14px; }
 .ap-contact-row .artist-contact :is(input, select, textarea) { font-size: 16px; }
 .ap-contact-row .artist-contact .button { font-size: 14px; }
+
+/* Activity line and editor-pick stamp (community activity). */
+.activity-line { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.activity-line-cells { display: inline-flex; gap: 4px; }
+.activity-line-cells > span { display: inline-block; box-sizing: border-box; border: 1px solid var(--ink); background: transparent; }
+.activity-line-cells > span.is-on { background: var(--ink); }
+.activity-line-labels { display: inline-flex; gap: 10px; }
+.editor-pick-stamp { flex: none; display: block; }
+.artist-head-activity { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 14px 0 0; }
+.artist-head-picks { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--ink); }
+.artist-head-picks li { display: flex; align-items: center; gap: 10px; }
+.artist-head-picks time { color: var(--muted); min-width: 62px; }
+.artist-head-stamp { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.artist-card-activity { display: block; margin-top: 6px; }

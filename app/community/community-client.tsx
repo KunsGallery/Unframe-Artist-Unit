@@ -104,7 +104,7 @@ export function AuthorName({ name, slug, locale, unframe = false }: { name: stri
   }, [slug]);
   const team = unframe || isTeamAuthor(name, slug);
   const mark = team ? null : nameMark(profile);
-  const label = team ? <span className="community-team-author">{teamAuthorLabel}</span> : slug ? <Link href={`/${slug}`}>{name}</Link> : <span>{name}</span>;
+  const label = team ? <span className="community-team-author">{teamAuthorLabel}</span> : slug ? <Link href={`/artist/${slug}`}>{name}</Link> : <span>{name}</span>;
   return <span className="community-author">{label}{(mark === "member" || mark === "founding") && <UauSeal membership={profile?.membership} size={14} locale={locale} />}{mark === "crew" && <img className="community-crew-mark" src="/assets/uau-logo-mark.png" alt="u.a.u" title={tx(locale, "U.A.U crew artist", "U.A.U 크루 작가")} width={26} height={10} />}</span>;
 }
 

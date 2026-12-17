@@ -210,10 +210,13 @@ service cloud.firestore {
           && !request.resource.data.keys().hasAny([
             'uauArtistId', 'foundingNumber', 'foundingStatus',
             'verificationStatus', 'invitationNumber', 'verifiedAt',
-            'membership'
+            'membership', 'activityMarks', 'editorPicks'
           ]));
 
       allow update: if isReviewer()
+        // Community admins set the four activity marks and editor-pick months, and nothing else.
+        || (isCommunityAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activityMarks', 'editorPicks']))
         || (signedIn()
           && resource.data.ownerUid == request.auth.uid
           && request.resource.data.ownerUid == resource.data.ownerUid
@@ -655,6 +658,28 @@ service cloud.firestore {
         && request.resource.data.option < get(communityPost(request.resource.data.postId)).data.pollOptions.size();
       allow update: if false;
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Activity scores are counted in a community admin's browser once a day.
+    // Each artist can read only their own; nobody else's score or rank is exposed.
+    match /activity_scores/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if isCommunityAdmin();
+    }
+
+    // Offline attendance dates entered by the team.
+    match /activity_inputs/{uid} {
+      allow read, write: if isCommunityAdmin();
+    }
+
+    match /activity_runs/{runId} {
+      allow read, write: if isCommunityAdmin();
+    }
+
+    // Monthly editor picks, chosen by UNFRAME. Public, like the stamp on the artist page.
+    match /editor_picks/{month} {
+      allow read: if true;
+      allow write: if isCommunityAdmin();
     }
 
     match /community_reports/{reportId} {

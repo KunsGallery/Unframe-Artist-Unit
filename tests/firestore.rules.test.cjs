@@ -304,3 +304,35 @@ test("reports count once per artist and the third hides the post", async () => {
   await assertFails(getDoc(doc(artist, "community_reports", "seed-post_owner")));
   await assertSucceeds(getDoc(doc(testEnv.authenticatedContext("reviewer").firestore(), "community_reports", "seed-post_owner")));
 });
+
+test("activity scores are counted by community admins and each artist reads only their own", async () => {
+  const editor = testEnv.authenticatedContext("editor").firestore();
+  const owner = testEnv.authenticatedContext("owner").firestore();
+  const curator = testEnv.authenticatedContext("approved-professional").firestore();
+  await assertSucceeds(setDoc(doc(editor, "activity_scores", "owner"), { uid: "owner", total: 40, marks: { work: true, steady: false, meet: false, community: false } }));
+  await assertSucceeds(setDoc(doc(editor, "activity_inputs", "owner"), { offlineDates: ["2026-12-10"] }));
+  await assertSucceeds(setDoc(doc(editor, "activity_runs", "latest"), { artists: 1 }));
+  await assertSucceeds(getDoc(doc(owner, "activity_scores", "owner")));
+  await assertFails(getDoc(doc(curator, "activity_scores", "owner")));
+  await assertFails(setDoc(doc(owner, "activity_scores", "owner"), { total: 120 }));
+  await assertFails(getDoc(doc(owner, "activity_inputs", "owner")));
+  await assertFails(setDoc(doc(owner, "activity_inputs", "owner"), { offlineDates: ["2026-12-11"] }));
+});
+
+test("editor picks and activity marks are set by community admins only", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), "public_profiles", "owner-profile"), { slug: "owner-profile" });
+  });
+  const editor = testEnv.authenticatedContext("editor").firestore();
+  const owner = testEnv.authenticatedContext("owner").firestore();
+  const stranger = testEnv.authenticatedContext("stranger").firestore();
+  await assertSucceeds(updateDoc(doc(editor, "public_profiles", "owner-profile"), { editorPicks: ["2026-12"], activityMarks: { work: true, steady: false, meet: false, community: false } }));
+  await assertFails(updateDoc(doc(editor, "public_profiles", "owner-profile"), { published: false }));
+  await assertFails(updateDoc(doc(owner, "public_profiles", "owner-profile"), { editorPicks: ["2026-11"] }));
+  await assertFails(updateDoc(doc(owner, "public_profiles", "owner-profile"), { activityMarks: { work: true, steady: true, meet: true, community: true } }));
+  await assertSucceeds(updateDoc(doc(owner, "public_profiles", "owner-profile"), { bio: "still editable" }));
+  await assertFails(setDoc(doc(owner, "public_profiles", "self-picked"), { ownerUid: "owner", slug: "self-picked", editorPicks: ["2026-12"] }));
+  await assertSucceeds(setDoc(doc(editor, "editor_picks", "2026-12"), { month: "2026-12", slugs: ["owner-profile"] }));
+  await assertSucceeds(getDoc(doc(stranger, "editor_picks", "2026-12")));
+  await assertFails(setDoc(doc(owner, "editor_picks", "2026-12"), { month: "2026-12", slugs: ["owner-profile"] }));
+});

@@ -192,6 +192,10 @@ export type PublicProfile = {
   siteInspirations?: ArtistInspiration[];
   collaborationOpen?: boolean;
   contactPurposes?: string[];
+  /** Four activity marks, written by UNFRAME's activity calculation. */
+  activityMarks?: { work?: boolean; steady?: boolean; meet?: boolean; community?: boolean; updatedAt?: string };
+  /** Months ("YYYY-MM") UNFRAME chose this artist as editor pick. */
+  editorPicks?: string[];
 };
 
 export const accountTypes: Array<{ value: UauAccountType; en: string; ko: string }> = [
@@ -300,10 +304,13 @@ export async function savePublicProfile(uid: string, slug: string, values: Omit<
   );
 }
 
-// Membership is reviewer-only. Editor forms may hold a stale copy, so never write it back.
+// Membership, activity marks and editor picks are set by the team. Editor forms may hold
+// a stale copy, so never write them back.
 export function withoutMembership<T extends object>(values: T): T {
-  const copy = { ...values } as T & { membership?: unknown };
+  const copy = { ...values } as T & { membership?: unknown; activityMarks?: unknown; editorPicks?: unknown };
   delete copy.membership;
+  delete copy.activityMarks;
+  delete copy.editorPicks;
   return copy;
 }
 

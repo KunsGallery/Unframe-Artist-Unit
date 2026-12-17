@@ -8,6 +8,7 @@ import { db } from "../firebase-client";
 import { useLanguage } from "../i18n-provider";
 import { tx } from "../i18n-shared";
 import { communityBoards, type CommunityBoard } from "./community-model";
+import { MyActivity } from "./my-activity";
 import { AuthorName, CommunityGate, WriteNotice, formatCommunityDate, sortPosts, useCommunityAccess, type CommunityPost } from "./community-client";
 
 export default function CommunityPage() {
@@ -45,6 +46,7 @@ export default function CommunityPage() {
       {pinnedNotices.map((post) => <Link key={post.id} className="community-pinned-item" href={`/community/${post.id}`}><span className="community-pinned-label"><Megaphone size={13} /> {tx(locale, "Notice", "공지")}</span><strong>{post.title}</strong><ArrowUpRight size={15} aria-hidden="true" /></Link>)}
     </section>}
     <WriteNotice access={access} />
+    {access.profile?.accountType === "artist" && <MyActivity uid={access.uid} />}
     <nav className="community-boards" aria-label={tx(locale, "Boards", "게시판")}>
       <button type="button" className={board === "all" ? "is-active" : ""} aria-pressed={board === "all"} onClick={() => setBoard("all")}>{tx(locale, "All", "전체")}</button>
       {communityBoards.map((item) => <button type="button" key={item.id} className={board === item.id ? "is-active" : ""} aria-pressed={board === item.id} onClick={() => setBoard(item.id)}>{tx(locale, item.en, item.ko)}</button>)}
