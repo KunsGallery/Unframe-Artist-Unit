@@ -50,6 +50,7 @@ export function Nav() {
     <Link href="/artists" onClick={closeMenus}>{tx(locale, "Artists", "아티스트")}</Link>
     <Link href="/works" onClick={closeMenus}>{tx(locale, "Works", "작품")}</Link>
     <Link href="/projects" onClick={closeMenus}>{tx(locale, "Exhibitions", "전시")}</Link>
+    <Link href="/challenge" onClick={closeMenus}>{tx(locale, "Challenge", "챌린지")}</Link>
     {profile?.accountType === "artist" && <Link href="/community" onClick={closeMenus}>{tx(locale, "Community", "커뮤니티")}</Link>}
     <Link href="/about" onClick={closeMenus}>{tx(locale, "About U.A.U", "U.A.U 소개")}</Link>
     <Link className="nav-accent" href={user ? "/dashboard/profile" : "/join#portfolio"} onClick={closeMenus}>{tx(locale, user ? "My portfolio" : "Create a portfolio", user ? "내 포트폴리오" : "포트폴리오 만들기")} <ArrowUpRight size={14} /></Link>

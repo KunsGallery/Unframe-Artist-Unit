@@ -92,3 +92,10 @@ test("markCount counts filled cells", () => {
   assert.equal(m.markCount({ work: true, steady: false, meet: true, community: true }), 3);
   assert.equal(m.markCount(null), 0);
 });
+
+test("a theme challenge entry or open studio post counts as an active week", () => {
+  const lastWeek = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const old = new Date(now.getTime() - 200 * 24 * 60 * 60 * 1000);
+  const result = m.activityScore(base({ programDates: [now, lastWeek, old] }));
+  assert.equal(result.counts.activeWeeks, 2);
+});

@@ -110,6 +110,8 @@ export type ActivityInput = {
   offlineDates: string[];
   ledger?: ActivityLedger | null;
   community: CommunityData;
+  /** When the artist entered a theme challenge or shared an open studio post. Each counts toward steady weeks. */
+  programDates?: Date[];
 };
 
 export type CommunityResult = Record<CommunityPartId, number> & { total: number };
@@ -253,6 +255,7 @@ export function activityScore(input: ActivityInput): ActivityResult {
   if (within(input.profileUpdatedAt, now, activityWindowDays)) weeks.add(kstWeek(input.profileUpdatedAt!));
   for (const post of input.community.posts) if (post.authorUid === uid && within(post.createdAt, now, activityWindowDays)) weeks.add(kstWeek(post.createdAt!));
   for (const comment of input.community.comments) if (comment.authorUid === uid && within(comment.createdAt, now, activityWindowDays)) weeks.add(kstWeek(comment.createdAt!));
+  for (const at of input.programDates ?? []) if (within(at, now, activityWindowDays)) weeks.add(kstWeek(at));
   const oldest = kstWeek(new Date(now.getTime() - 12 * 7 * day));
   ledger.activeWeeks = Array.from(weeks).filter((week) => week >= oldest && week <= thisWeek).sort();
 

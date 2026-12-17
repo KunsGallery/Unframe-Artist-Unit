@@ -57,3 +57,24 @@ test("pick ledger slugs are cleaned", () => {
   assert.deepEqual(pickSlugs(null), []);
   assert.equal(pickSlide(artist("x", { artistName: "", displayName: "" }), month), null);
 });
+
+const { challengeSlides, studioSlides } = loadSource("app/hero-slides.ts");
+const challengeDraw = { period: "2026-12", theme: "빛", winners: ["c1", "c2", "c3"].map((slug) => ({ uid: slug, slug, name: `Artist ${slug}`, title: `Light ${slug}`, imageUrl: `https://a/${slug}.jpg` })) };
+const studioDraw = { period: "2026-12-14", winners: [{ uid: "s1", slug: "s1", name: "Artist s1", title: "Process", imageUrl: "https://a/s1.jpg", video: true, postId: "p1" }, { uid: "s2", slug: "s2", name: "Artist s2", imageUrl: "javascript:alert(1)" }] };
+
+test("drawn challenge and studio artists join the cover, and the introduction always stays", () => {
+  const slides = buildHeroSlides({ picks: [artist("a"), artist("b")], month, work, challenge: challengeSlides(challengeDraw), studio: studioSlides(studioDraw) });
+  assert.deepEqual(slides.map((slide) => slide.kind), ["pick", "pick", "challenge", "challenge", "challenge", "studio", "work", "intro"]);
+  assert.equal(slides[2].theme, "빛");
+  assert.equal(slides[5].video, true);
+  assert.equal(studioSlides(studioDraw).length, 1, "a non-https picture is left out");
+});
+
+test("with a full cover the featured work gives way to the introduction", () => {
+  const studio = studioSlides({ ...studioDraw, winners: [studioDraw.winners[0], { ...studioDraw.winners[0], slug: "s3", postId: "p3" }] });
+  const slides = buildHeroSlides({ picks: [artist("a"), artist("b")], month, work, challenge: challengeSlides(challengeDraw), studio });
+  assert.equal(slides.length, 8);
+  assert.equal(slides.at(-1).kind, "intro");
+  assert.ok(!slides.some((slide) => slide.kind === "work"));
+  assert.deepEqual(challengeSlides({ period: "bad", winners: challengeDraw.winners }), []);
+});

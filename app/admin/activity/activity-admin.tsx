@@ -45,7 +45,7 @@ const list = <T,>(value: unknown) => (Array.isArray(value) ? (value as T[]) : []
 /** Reads everything the score needs, scores every artist account and saves the results. */
 async function calculateAll(firestore: Firestore, by: string) {
   const now = new Date();
-  const [users, profiles, engagements, posts, comments, votes, scores, inputs] = await Promise.all([
+  const [users, profiles, engagements, posts, comments, votes, scores, inputs, entries, studio] = await Promise.all([
     getDocs(query(collection(firestore, "users"), where("accountType", "==", "artist"))),
     getDocs(collection(firestore, "public_profiles")),
     getDocs(collection(firestore, "engagement_events")),
@@ -54,7 +54,17 @@ async function calculateAll(firestore: Firestore, by: string) {
     getDocs(collection(firestore, "community_votes")),
     getDocs(collection(firestore, "activity_scores")),
     getDocs(collection(firestore, "activity_inputs")),
+    getDocs(collection(firestore, "challenge_entries")),
+    getDocs(collection(firestore, "studio_posts")),
   ]);
+  // Theme challenge entries and open studio posts count as active weeks.
+  const programDatesByUid = new Map<string, Date[]>();
+  for (const item of [...entries.docs, ...studio.docs]) {
+    const data = item.data() as Loose;
+    const at = toDate(data.createdAt);
+    if (data.hidden === true || !at || !str(data.uid)) continue;
+    programDatesByUid.set(str(data.uid), [...(programDatesByUid.get(str(data.uid)) ?? []), at]);
+  }
   const profileBySlug = new Map(profiles.docs.map((item) => [item.id, item.data() as Loose]));
   const ledgerByUid = new Map(scores.docs.map((item) => [item.id, (item.data() as Loose).ledger as ActivityLedger | undefined]));
   const offlineByUid = new Map(inputs.docs.map((item) => [item.id, list<string>((item.data() as Loose).offlineDates)]));
@@ -83,6 +93,7 @@ async function calculateAll(firestore: Firestore, by: string) {
       profileUpdatedAt: toDate(user.updatedAt),
       engagements: events.filter((event) => (event.targetType === "artist" && slug && event.targetId === slug) || (event.targetType === "work" && workIds.has(event.targetId))),
       offlineDates: offlineByUid.get(userDoc.id) ?? [],
+      programDates: programDatesByUid.get(userDoc.id) ?? [],
       ledger: ledgerByUid.get(userDoc.id) ?? null,
       community,
     });

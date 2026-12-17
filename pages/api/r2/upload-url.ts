@@ -33,6 +33,7 @@ const allowedContentTypes = new Set([
   "audio/x-wav",
   "video/mp4",
   "video/webm",
+  "video/quicktime",
 ]);
 
 const allowedAssetTypes = new Set(["profile", "cover", "work", "font", "spatial-preview", "audio-guide", "studio-process"]);
@@ -58,6 +59,7 @@ function extensionFor(contentType: string, filename: string) {
     "application/x-font-ttf": "ttf",
     "application/x-font-opentype": "otf",
     "video/mp4": "mp4",
+    "video/quicktime": "mov",
     "video/webm": "webm",
   };
   return known[contentType] || filename.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";

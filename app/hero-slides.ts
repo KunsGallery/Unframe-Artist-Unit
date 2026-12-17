@@ -1,6 +1,7 @@
 // Home hero rotation. At most eight frames: this month's editor picks (one or two),
-// the featured published work, and the U.A.U introduction, which is always there.
-// A month with no pick simply has no pick frame.
+// the theme challenge's drawn artists (up to three), the open studio's weekly
+// picks (one or two), the featured published work, and the U.A.U introduction,
+// which is always there. A month with no pick simply has no pick frame.
 import type { PublicProfile } from "./profile";
 
 export const heroMaxSlides = 8;
@@ -20,7 +21,11 @@ export type HeroPickSlide = {
 };
 export type HeroWorkSlide = { kind: "work"; key: string; href: string; title: string; artistName: string; year?: string; image: HeroImage };
 export type HeroIntroSlide = { kind: "intro"; key: "intro" };
-export type HeroSlide = HeroPickSlide | HeroWorkSlide | HeroIntroSlide;
+/** A theme challenge entry drawn for the cover. */
+export type HeroChallengeSlide = { kind: "challenge"; key: string; month: string; theme: string; slug: string; artistName: string; title: string; image: HeroImage };
+/** An open studio post drawn this week. */
+export type HeroStudioSlide = { kind: "studio"; key: string; week: string; slug: string; artistName: string; title: string; video: boolean; image: HeroImage };
+export type HeroSlide = HeroPickSlide | HeroChallengeSlide | HeroStudioSlide | HeroWorkSlide | HeroIntroSlide;
 
 export type HeroWorkInput = { href: string; title: string; artistName: string; artistSlug: string; year?: string; image: HeroImage };
 
@@ -53,18 +58,53 @@ export function choosePicks<T>(items: T[], random: () => number = Math.random, m
   return pool.slice(0, max);
 }
 
-export function buildHeroSlides({ picks, month, work, random = Math.random }: { picks: PublicProfile[]; month: string; work?: HeroWorkInput | null; random?: () => number }): HeroSlide[] {
+export function buildHeroSlides({ picks, month, work, challenge = [], studio = [], random = Math.random }: { picks: PublicProfile[]; month: string; work?: HeroWorkInput | null; challenge?: HeroChallengeSlide[]; studio?: HeroStudioSlide[]; random?: () => number }): HeroSlide[] {
   const seen = new Set<string>();
   const pickSlides = picks.map((profile) => pickSlide(profile, month)).filter((slide): slide is HeroPickSlide => {
     if (!slide || seen.has(slide.slug)) return false;
     seen.add(slide.slug);
     return true;
   });
-  const slides: HeroSlide[] = [...choosePicks(pickSlides, random)];
-  // The featured work stays, unless it is a pick's own work shown twice.
-  if (work && !seen.has(work.artistSlug)) slides.push({ kind: "work", key: `work:${work.href}`, href: work.href, title: work.title, artistName: work.artistName, year: work.year, image: work.image });
+  const slides: HeroSlide[] = [...choosePicks(pickSlides, random), ...challenge.slice(0, 3), ...studio.slice(0, 2)].slice(0, heroMaxSlides - 1);
+  // The featured work stays when there is room, unless its artist is already on the cover.
+  const onCover = new Set(slides.map((slide) => ("slug" in slide ? slide.slug : "")));
+  if (work && !onCover.has(work.artistSlug) && slides.length < heroMaxSlides - 1) slides.push({ kind: "work", key: `work:${work.href}`, href: work.href, title: work.title, artistName: work.artistName, year: work.year, image: work.image });
   slides.push({ kind: "intro", key: "intro" });
-  return slides.slice(0, heroMaxSlides);
+  return slides;
+}
+
+type FeatureWinner = { uid?: unknown; name?: unknown; slug?: unknown; title?: unknown; imageUrl?: unknown; thumbnailUrl?: unknown; video?: unknown; postId?: unknown };
+type FeatureDraw = { period?: unknown; theme?: unknown; confirmedAt?: unknown; winners?: unknown };
+
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+const winnersOf = (draw: FeatureDraw | null | undefined) => (Array.isArray(draw?.winners) ? (draw!.winners as FeatureWinner[]) : []);
+
+/** Cover frames for the latest confirmed challenge draw, read from program_feature/current. */
+export function challengeSlides(draw: FeatureDraw | null | undefined): HeroChallengeSlide[] {
+  const month = text(draw?.period);
+  if (!/^\d{4}-\d{2}$/.test(month)) return [];
+  return winnersOf(draw).flatMap((winner) => {
+    const slug = text(winner.slug);
+    const src = text(winner.imageUrl);
+    const artistName = text(winner.name);
+    if (!slug || !src.startsWith("https://") || !artistName) return [];
+    const title = text(winner.title);
+    return [{ kind: "challenge" as const, key: `challenge:${month}:${slug}`, month, theme: text(draw?.theme), slug, artistName, title, image: { src, thumbnailSrc: text(winner.thumbnailUrl) || undefined, label: title || artistName } }];
+  }).slice(0, 3);
+}
+
+/** Frames for the latest open studio picks. */
+export function studioSlides(draw: FeatureDraw | null | undefined): HeroStudioSlide[] {
+  const week = text(draw?.period);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(week)) return [];
+  return winnersOf(draw).flatMap((winner) => {
+    const slug = text(winner.slug);
+    const src = text(winner.imageUrl);
+    const artistName = text(winner.name);
+    if (!slug || !src.startsWith("https://") || !artistName) return [];
+    const title = text(winner.title);
+    return [{ kind: "studio" as const, key: `studio:${week}:${text(winner.postId) || slug}`, week, slug, artistName, title, video: winner.video === true, image: { src, label: title || artistName } }];
+  }).slice(0, 2);
 }
 
 /** Pick IDs stored on editor_picks/{YYYY-MM}. */

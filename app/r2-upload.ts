@@ -38,6 +38,7 @@ function contentTypeForFile(file: File) {
     wav: "audio/wav",
     mp4: "video/mp4",
     webm: "video/webm",
+    mov: "video/quicktime",
   };
   return extension ? fallbackTypes[extension] || "" : "";
 }

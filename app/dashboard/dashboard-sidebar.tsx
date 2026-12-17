@@ -12,7 +12,7 @@ import { tx } from "../i18n-shared";
 import { useNotifications } from "../notifications";
 import { db } from "../firebase-client";
 
-type DashboardSection = "overview" | "start" | "profile" | "cv" | "progress" | "threads" | "space" | "notifications" | "recommendations" | "brief" | "inquiries" | "viewing";
+type DashboardSection = "overview" | "start" | "profile" | "cv" | "progress" | "threads" | "space" | "notifications" | "recommendations" | "brief" | "inquiries" | "viewing" | "credits";
 const adminRoles = ["super_admin", "editor", "curator", "support", "finance", "moderator"];
 
 export function DashboardSidebar({ active }: { active: DashboardSection }) {
@@ -58,6 +58,7 @@ export function DashboardSidebar({ active }: { active: DashboardSection }) {
           {isArtist && <Link className={active === "start" ? "active" : ""} href="/dashboard/start"><ListChecks size={16} /> {tx(locale, "Profile steps", "프로필 채우기")}</Link>}
           {isArtist && <Link className={active === "cv" ? "active" : ""} href="/dashboard/cv"><FileText size={16} /> {tx(locale, "CV", "CV")}</Link>}
           {isArtist && <Link className={active === "progress" ? "active" : ""} href="/dashboard/progress"><Sparkles size={16} /> {tx(locale, "Artist tools", "작가 도구")}</Link>}
+          {isArtist && <Link className={active === "credits" ? "active" : ""} href="/dashboard/credits"><WandSparkles size={16} /> {tx(locale, "Credits", "크레딧")}</Link>}
           <Link className={active === "notifications" ? "active" : ""} href="/dashboard/notifications">
             <Bell size={16} /> {tx(locale, "Notifications", "알림")} {unreadCount > 0 && <b>{unreadCount}</b>}
           </Link>

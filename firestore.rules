@@ -701,6 +701,215 @@ service cloud.firestore {
       allow delete: if isCommunityAdmin();
     }
 
+    // Monthly theme challenge and weekly open studio. Reviewed artists take part
+    // under their own name; UNFRAME sets the theme, hides what breaks the rules
+    // and runs the draw. Everything here is public, like the artist pages.
+    function httpsUrl(value) {
+      return value is string && value.size() <= 2000 && value.matches('^https://[^\\s]+$');
+    }
+
+    function validEntry(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 80
+        && data.note is string && data.note.size() <= 1000
+        && data.year is string && (data.year == '' || data.year.matches('^[0-9]{4}$'))
+        && data.medium is string && data.medium.size() <= 80
+        && httpsUrl(data.imageUrl)
+        && (!('displayImageUrl' in data) || data.displayImageUrl == '' || httpsUrl(data.displayImageUrl))
+        && (!('thumbnailImageUrl' in data) || data.thumbnailImageUrl == '' || httpsUrl(data.thumbnailImageUrl));
+    }
+
+    function challengeOpen(month) {
+      return exists(/databases/$(database)/documents/challenges/$(month))
+        && get(/databases/$(database)/documents/challenges/$(month)).data.status == 'open';
+    }
+
+    match /challenges/{month} {
+      allow read: if true;
+      allow write: if isCommunityAdmin();
+    }
+
+    // One entry per artist per month, id "{month}_{uid}".
+    match /challenge_entries/{entryId} {
+      allow read: if resource == null
+        || resource.data.hidden == false
+        || isOwner(resource.data.uid)
+        || isAdmin();
+
+      allow create: if isReviewedArtist()
+        && request.resource.data.keys().hasOnly([
+          'month', 'uid', 'authorName', 'authorSlug', 'title', 'note', 'year', 'medium',
+          'imageUrl', 'displayImageUrl', 'thumbnailImageUrl', 'hidden', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.month is string
+        && entryId == request.resource.data.month + '_' + request.auth.uid
+        && challengeOpen(request.resource.data.month)
+        && writesOwnName(request.resource.data)
+        && validEntry(request.resource.data)
+        && request.resource.data.hidden == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isCommunityAdmin()
+        || (isReviewedArtist()
+          && resource.data.uid == request.auth.uid
+          && challengeOpen(resource.data.month)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'title', 'note', 'year', 'medium', 'imageUrl', 'displayImageUrl', 'thumbnailImageUrl', 'updatedAt'
+          ])
+          && validEntry(request.resource.data)
+          && request.resource.data.updatedAt == request.time);
+
+      allow delete: if isCommunityAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid && challengeOpen(resource.data.month));
+    }
+
+    // A process post: a video with its cover frame, or three photos or more.
+    function validStudio(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 80
+        && data.note is string && data.note.size() <= 1000
+        && data.photos is list && data.photos.size() <= 8
+        && data.videoUrl is string
+        && httpsUrl(data.coverUrl)
+        && ((httpsUrl(data.videoUrl)) || (data.videoUrl == '' && data.photos.size() >= 3));
+    }
+
+    match /studio_posts/{postId} {
+      allow read: if resource == null
+        || resource.data.hidden == false
+        || isOwner(resource.data.uid)
+        || isAdmin();
+
+      allow create: if isReviewedArtist()
+        && request.resource.data.keys().hasOnly([
+          'uid', 'authorName', 'authorSlug', 'title', 'note', 'videoUrl', 'coverUrl', 'photos',
+          'hidden', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && writesOwnName(request.resource.data)
+        && validStudio(request.resource.data)
+        && request.resource.data.hidden == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isCommunityAdmin()
+        || (isReviewedArtist()
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'note', 'updatedAt'])
+          && validStudio(request.resource.data)
+          && request.resource.data.updatedAt == request.time);
+
+      allow delete: if isCommunityAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // A confirmed draw, id "{kind}_{period}". It is written once; only the
+    // notice link is added afterwards. A super admin can remove a mistaken one.
+    match /draws/{drawId} {
+      allow read: if true;
+      allow create: if isCommunityAdmin()
+        && request.resource.data.kind in ['challenge', 'studio']
+        && drawId == request.resource.data.kind + '_' + request.resource.data.period
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.confirmedAt == request.time;
+      allow update: if isCommunityAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['noticePostId']);
+      allow delete: if isSuperAdmin();
+    }
+
+    // What the main page features from the latest draws.
+    match /program_feature/{featureId} {
+      allow read: if true;
+      allow write: if isCommunityAdmin();
+    }
+
+    // Credits. Each artist reads only their own wallet and ledger. UNFRAME adds
+    // credits (draw prizes, grants); the artist spends them on the credit tools,
+    // at the prices below, which match app/credits/credit-model.ts. Every change
+    // to a balance comes with exactly one ledger entry that says why.
+    function spendPrices() {
+      return {'note_polish': 2, 'note_feedback': 2, 'work_caption': 1, 'application_answer': 1, 'translate_short': 1, 'translate_long': 3, 'portfolio_intro': 3};
+    }
+
+    function creditWallet(uid) {
+      return /databases/$(database)/documents/credit_wallets/$(uid);
+    }
+
+    function creditEntry(entryId) {
+      return /databases/$(database)/documents/credit_ledger/$(entryId);
+    }
+
+    function balanceBefore(uid) {
+      return exists(creditWallet(uid)) ? get(creditWallet(uid)).data.balance : 0;
+    }
+
+    function newEntry(uid, entryId, delta) {
+      return entryId is string
+        && !exists(creditEntry(entryId))
+        && existsAfter(creditEntry(entryId))
+        && getAfter(creditEntry(entryId)).data.uid == uid
+        && getAfter(creditEntry(entryId)).data.delta == delta;
+    }
+
+    match /credit_wallets/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+
+      allow create: if isCommunityAdmin()
+        && request.resource.data.keys().hasOnly(['balance', 'lastEntry', 'updatedAt'])
+        && request.resource.data.balance is int
+        && request.resource.data.balance > 0
+        && newEntry(uid, request.resource.data.lastEntry, request.resource.data.balance);
+
+      allow update: if (isCommunityAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'lastEntry', 'updatedAt'])
+          && request.resource.data.balance is int
+          && request.resource.data.balance > resource.data.balance
+          && newEntry(uid, request.resource.data.lastEntry, request.resource.data.balance - resource.data.balance))
+        // Spending: the balance goes down by one tool's price, never below zero.
+        || (isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'lastEntry', 'lockedAt', 'updatedAt'])
+          && !('lockedAt' in request.resource.data)
+          && request.resource.data.balance is int
+          && request.resource.data.balance >= 0
+          && request.resource.data.balance < resource.data.balance
+          && request.resource.data.updatedAt == request.time
+          && newEntry(uid, request.resource.data.lastEntry, request.resource.data.balance - resource.data.balance))
+        // A short hold while one tool runs, so two requests can't share one balance.
+        || (isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lockedAt'])
+          && (!('lockedAt' in request.resource.data)
+            || (request.resource.data.lockedAt == request.time
+              && (!('lockedAt' in resource.data) || request.time > resource.data.lockedAt + duration.value(90, 's')))));
+
+      allow delete: if false;
+    }
+
+    match /credit_ledger/{entryId} {
+      allow read: if (resource != null && isOwner(resource.data.uid)) || isAdmin();
+
+      allow create: if signedIn()
+        && request.resource.data.uid is string
+        && request.resource.data.delta is int
+        && request.resource.data.reason is string
+        && request.resource.data.createdAt == request.time
+        && getAfter(creditWallet(request.resource.data.uid)).data.lastEntry == entryId
+        && getAfter(creditWallet(request.resource.data.uid)).data.balance
+          == balanceBefore(request.resource.data.uid) + request.resource.data.delta
+        && ((isCommunityAdmin()
+            && request.resource.data.keys().hasOnly(['uid', 'delta', 'reason', 'note', 'ref', 'by', 'createdAt'])
+            && request.resource.data.reason in ['challenge_draw', 'studio_draw', 'admin_grant']
+            && request.resource.data.delta > 0
+            && request.resource.data.delta <= 100
+            && request.resource.data.by == request.auth.uid
+            && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 200)))
+          || (isOwner(request.resource.data.uid)
+            && request.resource.data.keys().hasOnly(['uid', 'delta', 'reason', 'chars', 'createdAt'])
+            && request.resource.data.reason in spendPrices()
+            && request.resource.data.delta == -spendPrices()[request.resource.data.reason]));
+
+      allow update, delete: if false;
+    }
+
     match /applications/{applicationId} {
       allow read: if isAdmin()
         || (signedIn() && resource.data.applicantUid == request.auth.uid);

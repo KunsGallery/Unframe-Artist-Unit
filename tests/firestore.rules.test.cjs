@@ -336,3 +336,113 @@ test("editor picks and activity marks are set by community admins only", async (
   await assertSucceeds(getDoc(doc(stranger, "editor_picks", "2026-12")));
   await assertFails(setDoc(doc(owner, "editor_picks", "2026-12"), { month: "2026-12", slugs: ["owner-profile"] }));
 });
+
+const entry = (over = {}) => ({ month: "2026-12", uid: "owner", authorName: "한지우", authorSlug: "owner-profile", title: "새벽", note: "", year: "2026", medium: "Oil", imageUrl: "https://img.example/a.jpg", displayImageUrl: "", thumbnailImageUrl: "", hidden: false, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...over });
+const studioPost = (over = {}) => ({ uid: "owner", authorName: "한지우", authorSlug: "owner-profile", title: "작업 과정", note: "", videoUrl: "", coverUrl: "https://img.example/1.jpg", photos: ["https://img.example/1.jpg", "https://img.example/2.jpg", "https://img.example/3.jpg"], hidden: false, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...over });
+
+test("reviewed artists enter an open challenge once a month, under their own name", async () => {
+  await seedCommunity();
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "challenges", "2026-12"), { month: "2026-12", themeKo: "빛", status: "open" });
+    await setDoc(doc(context.firestore(), "challenges", "2026-11"), { month: "2026-11", themeKo: "물", status: "closed" });
+  });
+  const owner = testEnv.authenticatedContext("owner").firestore();
+  const pending = testEnv.authenticatedContext("new-artist").firestore();
+  const editor = testEnv.authenticatedContext("editor").firestore();
+  const visitor = testEnv.unauthenticatedContext().firestore();
+  await assertFails(setDoc(doc(owner, "challenge_entries", "2026-12_someone"), entry()));
+  await assertFails(setDoc(doc(owner, "challenge_entries", "2026-11_owner"), entry({ month: "2026-11" })));
+  await assertFails(setDoc(doc(owner, "challenge_entries", "2026-12_owner"), entry({ authorName: "남의 이름" })));
+  await assertFails(setDoc(doc(owner, "challenge_entries", "2026-12_owner"), entry({ imageUrl: "javascript:alert(1)" })));
+  await assertFails(setDoc(doc(pending, "challenge_entries", "2026-12_new-artist"), entry({ uid: "new-artist", authorName: "New", authorSlug: "" })));
+  await assertSucceeds(setDoc(doc(owner, "challenge_entries", "2026-12_owner"), entry()));
+  await assertSucceeds(updateDoc(doc(owner, "challenge_entries", "2026-12_owner"), { title: "새벽 2", updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(owner, "challenge_entries", "2026-12_owner"), { hidden: false, uid: "owner", month: "2026-11" }));
+  await assertSucceeds(getDocs(query(collection(visitor, "challenge_entries"), where("month", "==", "2026-12"), where("hidden", "==", false))));
+  await assertSucceeds(updateDoc(doc(editor, "challenge_entries", "2026-12_owner"), { hidden: true }));
+  await assertFails(getDoc(doc(visitor, "challenge_entries", "2026-12_owner")));
+  await assertSucceeds(getDoc(doc(owner, "challenge_entries", "2026-12_owner")));
+  await assertFails(setDoc(doc(owner, "challenges", "2026-12"), { status: "open" }));
+  await assertSucceeds(setDoc(doc(editor, "challenges", "2027-01"), { month: "2027-01", themeKo: "흙", status: "open" }));
+});
+
+test("open studio posts need a video with a cover or three photos", async () => {
+  await seedCommunity();
+  const owner = testEnv.authenticatedContext("owner").firestore();
+  const visitor = testEnv.unauthenticatedContext().firestore();
+  await assertSucceeds(setDoc(doc(owner, "studio_posts", "s1"), studioPost()));
+  await assertSucceeds(setDoc(doc(owner, "studio_posts", "s2"), studioPost({ photos: [], videoUrl: "https://img.example/v.mp4", coverUrl: "https://img.example/c.jpg" })));
+  await assertFails(setDoc(doc(owner, "studio_posts", "s3"), studioPost({ photos: ["https://img.example/1.jpg", "https://img.example/2.jpg"] })));
+  await assertFails(setDoc(doc(owner, "studio_posts", "s4"), studioPost({ uid: "second-artist" })));
+  await assertFails(updateDoc(doc(owner, "studio_posts", "s1"), { hidden: true }));
+  await assertSucceeds(updateDoc(doc(owner, "studio_posts", "s1"), { title: "고친 제목", updatedAt: serverTimestamp() }));
+  await assertSucceeds(getDocs(query(collection(visitor, "studio_posts"), where("hidden", "==", false))));
+});
+
+test("draws are confirmed once by community admins and read by everyone", async () => {
+  const editor = testEnv.authenticatedContext("editor").firestore();
+  const owner = testEnv.authenticatedContext("owner").firestore();
+  const visitor = testEnv.unauthenticatedContext().firestore();
+  const draw = { kind: "challenge", period: "2026-12", winners: [], by: "editor", confirmedAt: serverTimestamp() };
+  await assertFails(setDoc(doc(owner, "draws", "challenge_2026-12"), { ...draw, by: "owner" }));
+  await assertFails(setDoc(doc(editor, "draws", "challenge_2026-11"), draw));
+  await assertSucceeds(setDoc(doc(editor, "draws", "challenge_2026-12"), draw));
+  await assertFails(updateDoc(doc(editor, "draws", "challenge_2026-12"), { winners: [{ uid: "x" }] }));
+  await assertSucceeds(updateDoc(doc(editor, "draws", "challenge_2026-12"), { noticePostId: "n1" }));
+  await assertFails(deleteDoc(doc(editor, "draws", "challenge_2026-12")));
+  await assertSucceeds(getDoc(doc(visitor, "draws", "challenge_2026-12")));
+  await assertSucceeds(setDoc(doc(editor, "program_feature", "current"), { challenge: draw }));
+  await assertFails(setDoc(doc(owner, "program_feature", "current"), { challenge: draw }));
+});
+
+test("credits come from UNFRAME with a ledger entry and are spent at the listed price", async () => {
+  await seedCommunity();
+  const editor = testEnv.authenticatedContext("editor").firestore();
+  const owner = testEnv.authenticatedContext("owner").firestore();
+  const other = testEnv.authenticatedContext("second-artist").firestore();
+  const grant = (firestore, entryId, delta, reason = "challenge_draw") => {
+    const batch = writeBatch(firestore);
+    batch.set(doc(firestore, "credit_wallets", "owner"), { balance: increment(delta), lastEntry: entryId, updatedAt: serverTimestamp() }, { merge: true });
+    batch.set(doc(firestore, "credit_ledger", entryId), { uid: "owner", delta, reason, by: firestore === editor ? "editor" : "owner", createdAt: serverTimestamp() });
+    return batch.commit();
+  };
+  await assertFails(grant(owner, "self", 50, "admin_grant"));
+  await assertSucceeds(grant(editor, "challenge_2026-12_owner", 3));
+  await assertFails(grant(editor, "challenge_2026-12_owner", 3));
+  await assertFails(grant(editor, "too-much", 500, "admin_grant"));
+  await assertFails(grant(editor, "bad-reason", 5, "ranking_boost"));
+  await assertSucceeds(grant(editor, "gift", 5, "admin_grant"));
+  assert.equal((await getDoc(doc(owner, "credit_wallets", "owner"))).data().balance, 8);
+  await assertFails(getDoc(doc(other, "credit_wallets", "owner")));
+
+  const spend = (entryId, reason, delta, nextBalance) => {
+    const batch = writeBatch(owner);
+    batch.update(doc(owner, "credit_wallets", "owner"), { balance: nextBalance, lastEntry: entryId, updatedAt: serverTimestamp() });
+    batch.set(doc(owner, "credit_ledger", entryId), { uid: "owner", delta, reason, chars: 100, createdAt: serverTimestamp() });
+    return batch.commit();
+  };
+  await assertFails(spend("cheap", "translate_long", -1, 7));
+  await assertFails(spend("mismatch", "note_polish", -2, 7));
+  await assertFails(spend("up", "note_polish", 2, 10));
+  await assertSucceeds(spend("use-1", "note_polish", -2, 6));
+  await assertSucceeds(spend("use-2", "portfolio_intro", -3, 3));
+  await assertSucceeds(spend("use-3", "translate_long", -3, 0));
+  await assertFails(spend("use-4", "work_caption", -1, -1));
+  await assertSucceeds(getDocs(query(collection(owner, "credit_ledger"), where("uid", "==", "owner"))));
+  await assertFails(getDocs(query(collection(other, "credit_ledger"), where("uid", "==", "owner"))));
+  await assertFails(updateDoc(doc(owner, "credit_ledger", "use-1"), { delta: 0 }));
+});
+
+test("a short hold on the wallet keeps two tools from sharing one balance", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "credit_wallets", "owner"), { balance: 5, lastEntry: "seed", updatedAt: new Date() });
+  });
+  const owner = testEnv.authenticatedContext("owner").firestore();
+  const other = testEnv.authenticatedContext("second-artist").firestore();
+  await assertFails(updateDoc(doc(other, "credit_wallets", "owner"), { lockedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(owner, "credit_wallets", "owner"), { lockedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(owner, "credit_wallets", "owner"), { lockedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(owner, "credit_wallets", "owner"), { balance: 50 }));
+  const { deleteField } = require("firebase/firestore");
+  await assertSucceeds(updateDoc(doc(owner, "credit_wallets", "owner"), { lockedAt: deleteField() }));
+});
