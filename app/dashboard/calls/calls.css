@@ -1,0 +1,63 @@
+.call-prep { --call-accent: #004aad; --call-ink: #20211f; --call-muted: #565955; --call-border: #d9d9d0; --call-ground: #f7f6f0; min-width: 0; }
+.call-prep-top { margin-bottom: 1.4rem; }
+.call-prep-top p { margin: .65rem 0 0; color: var(--call-muted); line-height: 1.6; }
+.call-prep-privacy { display: flex; align-items: flex-start; gap: .55rem; padding: .75rem 0; color: var(--call-muted); border-block: 1px solid var(--call-border); }
+.call-prep-privacy svg { flex: none; margin-top: .15rem; }
+.call-prep-privacy p { margin: 0; font-size: .86rem; line-height: 1.65; }
+.call-prep-actions, .call-prep-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem .9rem; }
+.call-prep-toolbar { margin: 1.25rem 0; }
+.call-prep .button, .call-prep-auth .button { width: fit-content; min-height: 40px; padding: .55rem .85rem; }
+.call-prep-text-button, .call-prep-icon-button { display: inline-flex; gap: .35rem; align-items: center; justify-content: center; min-height: 40px; border: 0; appearance: none; background: transparent; padding: .45rem .2rem; color: var(--call-accent); font: inherit; font-size: .84rem; font-weight: 650; cursor: pointer; text-align: start; text-underline-offset: .2em; }
+.call-prep-text-button:not(:disabled):hover, .call-prep-pot-link:hover { text-decoration: underline; }
+.call-prep button:disabled { opacity: .65; cursor: not-allowed; }
+.call-prep :is(a, input, button, summary):focus-visible { outline: 2px solid var(--call-accent); outline-offset: 3px; }
+.call-prep-entries { display: grid; gap: 1rem; }
+.call-prep-panel, .call-prep-card, .call-prep-empty { border: 1px solid var(--call-border); margin: 0 0 1rem; padding: clamp(.9rem, 3vw, 1.4rem); color: var(--call-ink); min-width: 0; }
+.call-prep-card { margin: 0; }
+.call-prep-panel, .call-prep-empty { background: var(--call-ground); }
+.call-prep-card h2, .call-prep-panel h2 { margin: .2rem 0 .5rem; font-size: clamp(1.14rem, 3vw, 1.55rem); line-height: 1.3; overflow-wrap: anywhere; }
+.call-prep-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: .65rem 1rem; padding-bottom: .9rem; border-bottom: 1px solid var(--call-border); }
+.call-prep-card-actions { justify-content: flex-end; flex-shrink: 0; }
+.call-prep-overline { font-size: .72rem; color: var(--call-muted); font-weight: 650; letter-spacing: .025em; }
+.call-prep-deadline { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; font-size: .82rem; font-variant-numeric: tabular-nums; color: var(--call-muted); }
+.call-prep-deadline strong { color: var(--call-accent); }
+.call-prep-deadline[data-urgent="true"] strong { color: #952d22; }
+.call-prep-card-body { padding-top: .9rem; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(.8rem, 3vw, 1.65rem); }
+.call-prep-card-body h3 { display: flex; align-items: baseline; justify-content: space-between; gap: .4rem; margin: 0 0 .5rem; font-size: .98rem; }
+.call-prep-card-body h3 span { color: var(--call-muted); font-size: .82rem; }
+.call-prep-card-body p, .call-prep-panel p, .call-prep-empty p { margin: .35rem 0 .65rem; font-size: .84rem; color: var(--call-muted); line-height: 1.6; }
+.call-prep ul { margin: .35rem 0; padding: 0; list-style: none; }
+.call-prep-check li, .call-prep-imports li { display: flex; align-items: center; gap: .65rem; justify-content: space-between; min-width: 0; border-bottom: 1px solid var(--call-border); }
+.call-prep-imports li > span { overflow-wrap: anywhere; }
+.call-prep-check li label { display: flex; align-items: center; gap: .55rem; min-width: 0; min-height: 40px; cursor: pointer; font-size: .87rem; }
+.call-prep-check li label span { overflow-wrap: anywhere; }
+.call-prep-check li label[data-done="true"] span { color: var(--call-muted); text-decoration: line-through; }
+.call-prep-check li input { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--call-accent); }
+.call-prep-icon-button { flex: 0 0 40px; color: var(--call-muted); }
+.call-prep-form :is(input), .call-prep-requirement-form > input { display: block; width: 100%; min-width: 0; min-height: 42px; border: 1px solid var(--call-border); color: var(--call-ink); background: #fff; padding: .5rem .6rem; font: inherit; }
+.call-prep-field-grid { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr) minmax(0, 13rem); }
+.call-prep-field-grid label { display: grid; min-width: 0; gap: .3rem; font-size: .87rem; font-weight: 620; }
+.call-prep-link-field { grid-column: 1 / -1; }
+.call-prep-form .call-prep-actions { margin-top: .85rem; }
+.call-prep-card-edit { margin: .9rem 0; padding: .8rem; background: var(--call-ground); }
+.call-prep-requirement-form { display: flex; align-items: center; gap: .55rem; margin-top: .6rem; }
+.call-prep-requirement-form button { flex-shrink: 0; }
+.call-prep-pdf { border-left: 1px solid var(--call-border); padding-left: clamp(.8rem, 3vw, 1.5rem); min-width: 0; }
+.call-prep-pdf-entry { display: flex; align-items: flex-start; gap: .45rem; margin: .35rem 0; min-width: 0; font-size: .86rem; }
+.call-prep-pdf-entry svg { flex: none; color: var(--call-accent); }
+.call-prep-pdf-entry strong { overflow-wrap: anywhere; }
+.call-prep-pdf-entry small { display: block; color: var(--call-muted); }
+.call-prep-pdf summary { font-size: .82rem; color: var(--call-muted); cursor: pointer; padding-block: .45rem; width: fit-content; }
+.call-prep-pot-link { display: inline-flex; align-items: center; gap: .4rem; color: var(--call-accent); font-weight: 650; font-size: .86rem; min-height: 40px; }
+.call-prep-pdf p.call-prep-file-note { font-size: .76rem; margin: 0; }
+.call-prep-feedback { display: flex; gap: .4rem; align-items: center; color: var(--call-accent); font-size: .88rem; margin: .55rem 0; }
+.call-prep-feedback[role="alert"] { color: #952d22; }
+.call-prep-auth { display: grid; justify-items: center; gap: .75rem; padding: max(2rem, 6vh) 1rem; text-align: center; }
+.call-prep-auth h1, .call-prep-auth p { margin: 0; }
+@media (max-width: 700px) {
+  .call-prep-card-body { grid-template-columns: minmax(0, 1fr); }
+  .call-prep-pdf { border-left: 0; border-top: 1px solid var(--call-border); padding: .9rem 0 0; }
+  .call-prep-card-header { display: block; }
+  .call-prep-card-actions { justify-content: flex-start; margin-top: .4rem; }
+  .call-prep-field-grid { grid-template-columns: minmax(0, 1fr); }
+}

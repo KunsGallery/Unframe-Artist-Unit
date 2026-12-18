@@ -446,3 +446,26 @@ test("a short hold on the wallet keeps two tools from sharing one balance", asyn
   const { deleteField } = require("firebase/firestore");
   await assertSucceeds(updateDoc(doc(owner, "credit_wallets", "owner"), { lockedAt: deleteField() }));
 });
+
+test("saved-call preparation fields remain owner-private under favorites rules", async () => {
+  const owner = testEnv.authenticatedContext("owner").firestore();
+  const other = testEnv.authenticatedContext("pending-professional").firestore();
+  const guest = testEnv.unauthenticatedContext().firestore();
+  const preparation = { deadline: "2027-01-13", requirements: [{ id: "cv", label: "CV", done: false }], pdfHistory: [] };
+  const path = ["favorites", "private-saved-call"];
+  const call = { ownerUid: "owner", recordType: "saved_call", targetType: "opportunity", targetId: "outside", title: "Outside", callPrep: preparation };
+  await assertSucceeds(setDoc(doc(owner, ...path), call));
+  await assertSucceeds(updateDoc(doc(owner, ...path), { "callPrep.deadline": "2027-01-15" }));
+  const snapshot = await assertSucceeds(getDocs(query(collection(owner, "favorites"), where("ownerUid", "==", "owner"))));
+  assert.equal(snapshot.docs.find(item => item.id === path[1]).data().callPrep.deadline, "2027-01-15");
+  await assertFails(getDoc(doc(other, ...path)));
+  await assertFails(getDoc(doc(guest, ...path)));
+  await assertFails(getDocs(query(collection(other, "favorites"), where("ownerUid", "==", "owner"))));
+  await assertFails(updateDoc(doc(other, ...path), { callPrep: preparation }));
+  await assertFails(updateDoc(doc(owner, ...path), { ownerUid: "pending-professional" }));
+  await assertFails(setDoc(doc(other, "favorites", "pretend-owner"), call));
+  await assertSucceeds(setDoc(doc(owner, "favorites", "saved-call-owner::outside"), {
+    ownerUid: "owner", recordType: "saved_call", targetType: "opportunity", targetId: "outside",
+    importedTitle: "Public title",
+  }, { merge: true }));
+});

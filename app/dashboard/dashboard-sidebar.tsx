@@ -12,7 +12,7 @@ import { tx } from "../i18n-shared";
 import { useNotifications } from "../notifications";
 import { db } from "../firebase-client";
 
-type DashboardSection = "overview" | "start" | "profile" | "cv" | "progress" | "threads" | "space" | "notifications" | "recommendations" | "brief" | "inquiries" | "viewing" | "credits";
+type DashboardSection = "overview" | "start" | "profile" | "cv" | "progress" | "threads" | "space" | "notifications" | "recommendations" | "calls" | "brief" | "inquiries" | "viewing" | "credits";
 const adminRoles = ["super_admin", "editor", "curator", "support", "finance", "moderator"];
 
 export function DashboardSidebar({ active }: { active: DashboardSection }) {
@@ -79,6 +79,9 @@ export function DashboardSidebar({ active }: { active: DashboardSection }) {
           <span className="dashboard-nav-group-label">{tx(locale, "Discover", "탐색")}</span>
           <Link className={active === "recommendations" ? "active" : ""} href="/dashboard/recommendations">
             <WandSparkles size={16} /> {tx(locale, "For you", "당신을 위한 추천")}
+          </Link>
+          <Link className={active === "calls" ? "active" : ""} href="/dashboard/calls" aria-current={active === "calls" ? "page" : undefined}>
+            <Bookmark size={16} /> {tx(locale, "Saved calls", "저장한 공고")}
           </Link>
           <Link href="/works">
             <Bookmark size={16} /> {tx(locale, "Explore works", "작품 둘러보기")}

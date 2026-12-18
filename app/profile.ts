@@ -1,6 +1,7 @@
 "use client";
 
 import { firestoreValues } from "./firestore-values";
+import { CaptionDraftError, omitPrivateWorkCaptions, preservePrivateWorkCaptions, revisePrivateWorkCaption, type CaptionTarget } from "./artist/work-caption-draft";
 import { useEffect, useState } from "react";
 import { collection, doc, getDocs, onSnapshot, query, runTransaction, serverTimestamp, setDoc, where, type Timestamp } from "firebase/firestore";
 import { db } from "./firebase-client";
@@ -18,6 +19,8 @@ export type ArtistFoundingStatus = "founding" | "regular";
 export type ArtistSiteWork = {
   id: string;
   title: string;
+  /** Only in users/{uid}. Explicitly confirmed by the owner; never publish this draft. */
+  captionDraft?: string;
   year?: string;
   medium?: string;
   imageUrl?: string;
@@ -295,6 +298,21 @@ export async function saveUserProfile(uid: string, values: Partial<Omit<UauUserP
   await setDoc(doc(db, "users", uid), firestoreValues({ ...values, updatedAt: serverTimestamp() }), { merge: true });
 }
 
+// Only this explicit, owner-confirmed action edits private per-work descriptions.
+// It cannot change balances, artwork metadata, visibility, or the public copy.
+export async function savePrivateWorkCaption(uid: string, target: CaptionTarget, caption: string) {
+  if (!db) throw new Error("Firebase is not configured.");
+  const firestore = db;
+  const userRef = doc(firestore, "users", uid);
+  await runTransaction(firestore, async (transaction) => {
+    const snapshot = await transaction.get(userRef);
+    const profile = snapshot.data();
+    if (!profile || profile.accountType !== "artist") throw new CaptionDraftError("not-artist");
+    const works = revisePrivateWorkCaption(Array.isArray(profile.siteWorks) ? profile.siteWorks as ArtistSiteWork[] : [], target, caption);
+    transaction.update(userRef, { siteWorks: works, updatedAt: serverTimestamp() });
+  });
+}
+
 export async function savePublicProfile(uid: string, slug: string, values: Omit<PublicProfile, "slug" | "ownerUid">) {
   if (!db) throw new Error("Firebase is not configured.");
   await setDoc(
@@ -307,10 +325,11 @@ export async function savePublicProfile(uid: string, slug: string, values: Omit<
 // Membership, activity marks and editor picks are set by the team. Editor forms may hold
 // a stale copy, so never write them back.
 export function withoutMembership<T extends object>(values: T): T {
-  const copy = { ...values } as T & { membership?: unknown; activityMarks?: unknown; editorPicks?: unknown };
+  const copy = { ...values } as T & { membership?: unknown; activityMarks?: unknown; editorPicks?: unknown; siteWorks?: ArtistSiteWork[] };
   delete copy.membership;
   delete copy.activityMarks;
   delete copy.editorPicks;
+  if (Array.isArray(copy.siteWorks)) copy.siteWorks = omitPrivateWorkCaptions(copy.siteWorks);
   return copy;
 }
 
@@ -326,7 +345,8 @@ export async function saveProfileAndPublicSite(uid: string, slug: string, profil
     const currentPublic = await transaction.get(publicRef);
     const previousPublic = previousRef ? await transaction.get(previousRef) : null;
     if (currentPublic.exists() && currentPublic.data().ownerUid !== uid) throw new Error("This page address is already in use.");
-    transaction.set(userRef, firestoreValues({ ...profileValues, publicSlug: slug, updatedAt: serverTimestamp() }), { merge: true });
+    const works = profileValues.siteWorks && preservePrivateWorkCaptions(profileValues.siteWorks, userSnapshot.data()?.siteWorks);
+    transaction.set(userRef, firestoreValues({ ...profileValues, ...(works ? { siteWorks: works } : {}), publicSlug: slug, updatedAt: serverTimestamp() }), { merge: true });
     transaction.set(publicRef, firestoreValues({ ...withoutMembership(publicValues), slug, ownerUid: uid, updatedAt: serverTimestamp() }), { merge: true });
     if (previousRef && previousPublic?.exists() && previousPublic.data().ownerUid === uid) transaction.delete(previousRef);
   });
@@ -356,7 +376,9 @@ export async function saveArtistIntake(uid: string, publicSlug: string | undefin
   const publicRef = publicSlug ? doc(firestore, "public_profiles", publicSlug) : null;
   await runTransaction(firestore, async (transaction) => {
     const current = publicRef ? await transaction.get(publicRef) : null;
-    transaction.set(userRef, firestoreValues({ ...profileValues, updatedAt: serverTimestamp() }), { merge: true });
+    const userSnapshot = profileValues.siteWorks ? await transaction.get(userRef) : null;
+    const works = profileValues.siteWorks && preservePrivateWorkCaptions(profileValues.siteWorks, userSnapshot?.data()?.siteWorks);
+    transaction.set(userRef, firestoreValues({ ...profileValues, ...(works ? { siteWorks: works } : {}), updatedAt: serverTimestamp() }), { merge: true });
     if (publicRef && current?.exists() && current.data().ownerUid === uid && Object.keys(publicValues).length) transaction.set(publicRef, firestoreValues({ ...withoutMembership(publicValues), updatedAt: serverTimestamp() }), { merge: true });
   });
 }

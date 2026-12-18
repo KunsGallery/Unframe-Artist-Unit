@@ -21,3 +21,6 @@
 /* U.A.U review status on the dashboard overview */
 .review-card p { color: var(--muted); max-width: 60ch; }
 .review-card.is-approved { border-color: var(--blue); }
+
+.profile-studio-entry{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:12px 0 24px;}
+.profile-studio-entry p{margin:0;font-size:13px;color:var(--muted);}
