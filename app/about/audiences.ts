@@ -2,7 +2,20 @@
 type Words = { ko: string; en: string };
 export const words = (ko: string, en: string): Words => ({ ko, en });
 const w = words;
-type Audience = { id: string; name: Words; label: string; task: Words; free: Words; paid: Words;
+type PaidPlan = { summary: Words; price: Words; benefits: Words; status: Words };
+export const galleryMembership: PaidPlan = {
+  summary: w("갤러리·기관 멤버십 · 요금과 신청 안내 준비 중.", "Gallery & institution membership · pricing and sign-up details to come."),
+  price: w("갤러리·기관 멤버십", "Gallery & institution membership"),
+  benefits: w("전시에 맞는 작가를 찾고 연락하는 도구, 멤버 갤러리 표시, 공개모집 관리, 아트페어 안내·홍보 템플릿을 검토하고 있어요.", "We’re exploring tools to find and contact artists, a member-gallery badge, open-call management, and art-fair guides and publicity templates."),
+  status: w("요금과 신청 일정은 공개할 때 안내해요. 지금 이용할 수 있는 무료 갤러리 기록과는 별개예요.", "We’ll publish pricing and sign-up dates when they are ready to be announced. Free gallery records are separate."),
+};
+export const friendsMembership: PaidPlan = {
+  summary: w("프렌즈 멤버십 · 컬렉터·아트러버 공통. 가격과 일정 검토 중.", "Friends membership · shared by collectors and art lovers. Pricing and dates under review."),
+  price: w("프렌즈 멤버십", "Friends membership"),
+  benefits: w("전시 프리뷰 초대, 작가 토크, 크리틱(작업에 대해 피드백을 나누는 자리) 청강과 신작 소식을 먼저 받는 혜택을 검토하고 있어요.", "Ideas include exhibition preview invitations, artist talks, seats at critiques where artists receive feedback, and early news of new work."),
+  status: w("컬렉터와 아트러버에게 같은 멤버십이에요. 가격·혜택·신청 일정은 아직 확정되지 않았어요.", "Collectors and art lovers share the same membership. Pricing, benefits and sign-up dates are not final."),
+};
+type Audience = { id: string; name: Words; label: string; task: Words; free: Words; paid: Words; paidPlan?: PaidPlan;
   headline: Words; story: Words; actions: Words[]; example: Words; links: { href: string; label: Words }[] };
 
 export const audiences: Audience[] = [
@@ -25,7 +38,7 @@ export const audiences: Audience[] = [
     id: "gallery", name: w("갤러리", "Gallery"), label: "GALLERY",
     task: w("다음 전시에 함께할 작가를 찾고 싶어요", "I’m looking for artists to exhibit"),
     free: w("공개 작품 탐색, 갤러리 권한 승인 후 내 공간과 전시 기록 관리", "Browse works; manage your space and exhibitions after gallery approval"),
-    paid: w("별도 갤러리 유료 플랜은 없어요.", "No separate paid gallery plan."),
+    paid: galleryMembership.summary, paidPlan: galleryMembership,
     headline: w("피드 밖에서, 다음 전시의 작가를.", "Find the next artist beyond your feed."),
     story: w("팔로워 수나 어제 본 피드가 아니라, 어떤 재료를 쓰고 어떤 연작을 이어왔는지 보고 작가를 만나요. U.A.U에 참여해도 갤러리의 이름과 기획은 그대로예요.", "Start with the material an artist keeps returning to, not their follower count. Each participating gallery retains its own name and curatorial direction."),
     actions: [
@@ -40,7 +53,7 @@ export const audiences: Audience[] = [
     id: "collector", name: w("컬렉터", "Collector"), label: "COLLECTOR",
     task: w("마음에 남은 작품을 다시 찾고 싶어요", "I want to find a work again"),
     free: w("로그인 후 작품 저장, 작가 팔로우, 작품 문의", "Sign in to save works, follow artists and send work inquiries"),
-    paid: w("별도 컬렉터 유료 플랜은 없어요.", "No separate paid collector plan."),
+    paid: friendsMembership.summary, paidPlan: friendsMembership,
     headline: w("소장하기 전에, 오래 바라봐도 좋아요.", "You can take your time before collecting."),
     story: w("컬렉터 계정에 소장 이력이나 구매 약속은 필요 없어요. 눈에 밟힌 작품을 모아두고 시간이 지난 뒤에도 궁금하다면, 그 작품을 보면서 질문을 건네세요.", "You don’t need a collection or a commitment to buy. Keep the work that stays with you, and return later with a question."),
     actions: [
@@ -54,11 +67,11 @@ export const audiences: Audience[] = [
     id: "art-lover", name: w("아트러버 · 일반 관람", "Art lover · visitor"), label: "ART LOVER",
     task: w("가입하지 않고 구경부터 할래요", "I’d like to look around first"),
     free: w("가입 없이 공개 작가·작품·전시 보기", "Browse public artists, works and exhibitions without an account"),
-    paid: w("관람권도, 유료 플랜도 필요 없어요.", "No viewing pass or subscription required."),
+    paid: friendsMembership.summary, paidPlan: friendsMembership,
     headline: w("처음이라면, 한 점만 보고 가도.", "Start with a single work."),
     story: w("미술을 잘 알지 못해도, 작품을 살 계획이 없어도 괜찮아요. 끌리는 색 하나로 시작해서 누가 만들었는지, 어디서 보여줬는지 따라가 보세요.", "You don’t have to know art or plan to buy it. Start with a colour you like and follow it to the person who made the work and where it was shown."),
     actions: [
-      w("‘아트러버’는 별도로 만들거나 승인받는 계정이 아니라, 편하게 관람하는 분을 위한 안내예요.", "Art lover is a guide for visitors, not a separate account or an approval process."),
+      w("아트러버로 구경할 때는 계정을 만들거나 승인받을 필요 없어요. 프렌즈는 관심 있는 분을 위한 선택형 유료 멤버십이에요.", "You don’t need an account or approval to browse as an art lover. Friends is an optional paid membership."),
       w("그냥 볼 때는 로그인하지 않아도 돼요. 마음에 든 작품을 계정에 저장하거나 작가에게 문의하고 싶을 때 무료 컬렉터 계정을 선택해 보세요.", "Stay signed out to browse. If you want to keep a work in your account or message an artist, choose a free collector account."),
     ],
     example: w("전시장에서 만난 작가 이름을 다시 찾아보고, 그 작가의 다른 작품 한 점까지 만나보는 것. 그것만으로도 충분해요.", "Look up an artist you remember from a show and spend a moment with one more piece. That’s a visit, too."),

@@ -9,7 +9,7 @@ import "./guide.css";
 
 export const metadata: Metadata = {
   title: "About | UNFRAME ART UNION",
-  description: "작가·갤러리·컬렉터·아트러버를 위한 U.A.U 이용 안내. 무료로 할 수 있는 일, 작가 멤버십, 인사동에서 준비하는 프로그램을 구분해 소개합니다.",
+  description: "작가·갤러리·컬렉터·아트러버를 위한 U.A.U 이용 안내. 무료로 할 수 있는 일, 작가·갤러리·프렌즈 멤버십, 인사동에서 준비하는 프로그램을 구분해 소개합니다.",
   alternates: { canonical: "/about" },
 };
 
@@ -20,6 +20,8 @@ export default function AboutPage() {
     [t("작가 인증과 유료 멤버십은 같은 건가요?", "Is artist verification a paid benefit?"), t("아니요. 작가 인증과 크루 참여는 결제와 별개예요. 유료 크레스트는 멤버십 표시이지, 작품의 평가나 전시 선정 순위가 아니에요.", "No. Artist verification and crew participation are separate from payment. A paid crest identifies a membership, not an artistic rank or exhibition selection.")],
     [t("꼭 작품을 산 적이 있어야 컬렉터가 될 수 있나요?", "Must I already own art to join as a collector?"), t("아니요. 공개 자료는 누구나 볼 수 있고, 작품 저장·팔로우·문의를 계정에 남기고 싶을 때 무료로 시작하면 돼요.", "No. The public archive is open to everyone. Start a free account if you want to save, follow or ask about a work.")],
     [t("갤러리로 참여하면 내부 자료도 공개해야 하나요?", "Does a gallery have to share its business records?"), t("아니요. 갤러리 이름과 소개, 전시와 참여 작가처럼 공개할 내용을 직접 골라요. 작가 계약이나 수익 구조를 제출하는 절차가 아니에요.", "No. Choose the public-facing information you want to share: your gallery, exhibitions and participating artists. You are not asked to submit artist contracts or your revenue structure.")],
+    [t("아트러버도 유료 멤버십을 선택할 수 있나요?", "Can art lovers choose a paid membership?"), t("네. 아트러버와 컬렉터는 같은 프렌즈 멤버십 대상이에요. 가입하지 않아도 공개 작품과 전시를 볼 수 있고, 프렌즈의 가격과 가입 일정은 확정되면 안내해요.", "Yes. Art lovers and collectors are both eligible for the Friends membership. Public works and exhibitions remain open without an account. We’ll announce pricing and sign-up dates once confirmed.")],
+    [t("갤러리·기관 유료 멤버십은 지금 결제할 수 있나요?", "Can I pay for a gallery or institution membership now?"), t("이 페이지에서는 아직 신청이나 결제를 받지 않아요. 요금과 일정은 공개할 때 안내해요. 유료 결제와 무관하게 공개 작가·작품을 찾아볼 수 있어요.", "This page does not accept applications or payments yet. Pricing and sign-up dates will be announced separately. You can browse public artists and works without paying.")],
   ];
   return <main className="page-wrap about-guide">
     <header className="ag-hero" id="guide-top">
@@ -34,12 +36,13 @@ export default function AboutPage() {
     <section className="ag-band" aria-labelledby="quick"><p className="ag-kicker">01 / QUICK GUIDE</p><h2 id="quick">{t("무료로 어디까지 가능할까요?", "What can I do for free?")}</h2>
       <div className="ag-comparison"><div className="ag-table-head" aria-hidden="true"><span>{t("누가", "Audience")}</span><span>{t("무료로 하는 일", "Without paying")}</span><span>{t("유료 이용", "Paid options")}</span></div>
         {audiences.map(a=><div className="ag-table-row" key={a.id}><a href={`#${a.id}`}>{a.name[locale]} <ArrowDown size={13} aria-hidden="true"/></a><p><b>{t("무료", "Free")}</b>{a.free[locale]}</p><p><b>{t("유료", "Paid")}</b>{a.paid[locale]}</p></div>)}
-      </div><a className="ag-link" href="#artist-membership">{t("작가 멤버십의 가격과 판매 상태", "Artist pass: prices and availability")} <ArrowDown size={15}/></a>
+      </div><p className="ag-comparison-note">{t("둘러보기는 누구나 무료예요. 유료 멤버십의 안내 가격, 검토안과 실제 이용 여부를 구분해 적었어요.", "Browsing is free for everyone. Listed prices, proposals and current availability are shown separately.")}</p><a className="ag-link" href="#artist-membership">{t("작가 멤버십의 가격과 판매 상태", "Artist pass: prices and availability")} <ArrowDown size={15}/></a>
     </section>
     <div className="ag-band ag-use"><p className="ag-kicker">02 / FIELD NOTES</p><h2>{t("내게 맞는 이용법", "Your guide in practice")}</h2>
       {audiences.map((a,i)=><section className="ag-audience" key={a.id} id={a.id} aria-labelledby={`${a.id}-title`}>
         <div className="ag-side"><p className="ag-folio">0{i+1}</p><h3 id={`${a.id}-title`}>{a.name[locale]}</h3><span className="ag-kicker">{a.label}</span></div>
         <div className="ag-copy"><h4>{a.headline[locale]}</h4><p>{a.story[locale]}</p><ul>{a.actions.map(line=><li key={line.en}>{line[locale]}</li>)}</ul>
+          {a.paidPlan && <aside className="ag-note ag-paid"><strong>{t("선택형 유료 멤버십", "Optional paid membership")}</strong><h5>{a.paidPlan.price[locale]}</h5><p>{a.paidPlan.benefits[locale]}</p><p className="ag-paid-status">{a.paidPlan.status[locale]}</p></aside>}
           <aside className="ag-note"><strong>{t("이렇게 써보세요", "Try this")}</strong><p>{a.example[locale]}</p></aside>
           <div className="ag-links">{a.links.map(link=><Link className="ag-link" href={link.href} key={link.href}>{link.label[locale]} <ArrowUpRight size={15} aria-hidden="true"/></Link>)}</div>
         </div></section>)}

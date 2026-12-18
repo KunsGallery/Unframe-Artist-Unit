@@ -21,7 +21,16 @@ for (const viewport of [{width:1440,height:960}, {width:390,height:844}, {width:
       const box = await target.getByRole("heading",{level:3}).boundingBox();
       expect(box!.y).toBeGreaterThan(0);
     }
-    await expect(page.locator("#art-lover")).toContainText("별도로 만들거나 승인받는 계정이 아니라");
+    await expect(page.locator("#art-lover")).toContainText("계정을 만들거나 승인받을 필요 없어요");
+    const table = page.locator(".ag-comparison");
+    await expect(table.locator("div").filter({has: page.locator('a[href="#gallery"]')})).toContainText("갤러리·기관 멤버십");
+    for (const slug of ["collector","art-lover"]) {
+      await expect(table.locator("div").filter({has: page.locator(`a[href="#${slug}"]`)})).toContainText("프렌즈 멤버십");
+      await expect(page.locator(`#${slug}`)).toContainText("가격·혜택·신청 일정은 아직 확정되지 않았어요");
+    }
+    await expect(page.locator("#gallery")).toContainText("요금과 신청 일정은 공개할 때 안내");
+    await expect(page.locator("main")).not.toContainText(/별도 (갤러리|컬렉터) 유료 플랜은 없어요|29,000|19,000/);
+    await expect(page.locator("#gallery")).not.toContainText("49,000");
     await expect(page.locator("#artist-membership")).toContainText("69,000");
     await expect(page.locator("#artist-membership")).toContainText("49,000");
     await expect(page.locator("#on-the-table")).toContainText("아직 확정되거나 제공되는 혜택이 아니에요");
@@ -41,7 +50,14 @@ test("English locale, pass disclosure and real article link", async ({page}) => 
   await expect(page.locator("html")).toHaveAttribute("lang","en");
   await expect(page.getByRole("navigation",{name:"Choose your guide"}).getByRole("link")).toHaveCount(4);
   await expect(page.locator("#on-the-table")).toContainText("not currently included benefits");
-  await expect(page.locator("#art-lover")).toContainText("not a separate account");
+  await expect(page.locator("#art-lover")).toContainText("don’t need an account");
+  await expect(page.locator("#gallery")).toContainText("Gallery & institution membership");
+  for (const slug of ["collector","art-lover"]) {
+    await expect(page.locator(`#${slug}`)).toContainText("Pricing, benefits and sign-up dates are not final.");
+  }
+  const friendsFaq = page.locator(".ag-faq details").filter({hasText:"Can art lovers choose a paid membership?"});
+  await friendsFaq.locator("summary").click();
+  await expect(friendsFaq.locator("p")).toContainText("both eligible for the Friends membership");
   await expect(page.getByRole("link",{name:"Read U# 026"})).toHaveAttribute("href","https://magazine.unframe.kr/article/026");
   await page.getByRole("link",{name:"Membership details and availability"}).click();
   await expect(page).toHaveURL(/\/membership$/);

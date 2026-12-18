@@ -19,7 +19,8 @@
 .ag-index a:last-child{border-bottom:0}
 .ag-band{padding-block:clamp(42px,6vw,85px);border-bottom:1px solid var(--ink)}
 .ag-band>h2{font-size:clamp(29px,4.25vw,57px);line-height:1.16;margin:12px 0 27px}
-.ag-comparison{margin-bottom:21px}
+.ag-comparison{margin-bottom:13px}
+.ag-comparison-note{font-size:13px;color:var(--muted);line-height:1.65}
 .ag-table-head,.ag-table-row{display:grid;grid-template-columns:1fr 2.2fr 1.7fr;gap:24px;padding:14px 0;align-items:baseline}
 .ag-table-head{border-bottom:1px solid var(--ink);color:var(--muted);font-size:12px}
 .ag-table-row{border-bottom:1px solid var(--line);line-height:1.65}
@@ -41,6 +42,9 @@
 .ag-note{border-left:2px solid var(--blue);padding:0 0 0 14px;margin:18px 0 15px}
 .ag-note strong,.ag-sale strong{font-size:13px;color:var(--blue)}
 .ag-note p{margin-top:3px}
+.ag-paid{padding:12px 14px 13px;background:var(--paper-deep)}
+.ag-paid h5{margin:4px 0;font-size:16px;line-height:1.45}
+.ag-paid .ag-paid-status{color:var(--muted);font-size:13px}
 .ag-links{display:flex;flex-wrap:wrap;gap:8px 22px}
 .ag-prices{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line);margin:25px 0 16px}
 .ag-prices>section{padding:19px clamp(0px,3vw,45px) 21px 0}
