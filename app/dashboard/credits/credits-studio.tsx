@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { collection, doc, onSnapshot, query, where } from "firebase/firestore";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
 import { useAuth } from "../../auth-provider";
@@ -13,6 +13,7 @@ import { captionAlternatives, captionDraftMax, CaptionDraftError, captionInput, 
 import { MetaLine } from "../../components";
 import { DashboardSidebar } from "../dashboard-sidebar";
 import { creditTools, priceFor, reasonLabel, spendPrices, translateShortMax, type CreditTool } from "../../credits/credit-model";
+import { clearCreditRequest, creditRequest } from "../../credits/credit-request-client";
 import { programReward } from "../../programs/programs-model";
 
 type Entry = { id: string; delta: number; reason: string; note: string; at: Date | null };
@@ -24,6 +25,13 @@ const failures: Record<string, string> = {
   unavailable: "글쓰기 도구를 아직 켜지 않았어요. 곧 열려요.",
   refusal: "이 글은 도구가 쓰지 못했어요. 크레딧은 쓰지 않았어요.",
   failed: "도구가 바빠요. 크레딧은 쓰지 않았어요. 잠시 뒤 다시 해 주세요.",
+  pending: "이전 요청의 결과를 아직 확인하지 못했어요. 내용을 바꾸지 말고 잠시 뒤 다시 눌러 주세요.",
+  result_expired: "이 요청의 크레딧 사용은 이미 기록됐어요. 이전 문구는 다시 열 수 없어요. 새 글이 필요하면 내용을 바꿔 요청해 주세요.",
+  expired: "이전 요청 시간이 끝났어요. 그 요청에는 크레딧이 쓰이지 않았어요.",
+  account_limit: "오늘은 글쓰기 횟수를 모두 사용했어요. 내일 오전 9시부터 다시 쓸 수 있어요.",
+  global_limit: "오늘의 전체 글쓰기 한도에 도달했어요. 내일 오전 9시부터 다시 쓸 수 있어요.",
+  request_id: "글쓰기 화면을 새로고침한 뒤 다시 해 주세요.",
+  request_mismatch: "원문을 확인하고 다시 요청해 주세요.",
 };
 
 export function CreditsStudio() {
@@ -36,6 +44,7 @@ export function CreditsStudio() {
   const [toolId, setToolId] = useState<CreditTool>("note_polish");
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
   const [result, setResult] = useState("");
   const [message, setMessage] = useState("");
   const [copied, setCopied] = useState(false);
@@ -102,28 +111,40 @@ export function CreditsStudio() {
     } finally { setCaptionSaving(false); }
   };
   const run = async () => {
-    if (busy || captionSaving) return;
+    if (submitting.current || busy || captionSaving) return;
     if (toolId === "work_caption" && workId && !selectedWork) {
       setMessage(t("선택한 작품을 다시 골라 주세요.", "Choose the work again.")); return;
     }
     const target = toolId === "work_caption" && selectedWork ? captionTarget(selectedWork) : null;
     setMessage(""); setResult(""); setCopied(false); resetApplication();
-    try { priceFor(toolId, values); }
+    let priced: ReturnType<typeof priceFor>;
+    try { priced = priceFor(toolId, values); }
     catch (error) {
       const code = error instanceof Error ? error.message : "";
       const field = tool.fields.find((item) => code.endsWith(`:${item.id}`));
       setMessage(code.startsWith("long") ? t(`'${field?.ko}'이 너무 길어요. ${field?.max}자까지 넣을 수 있어요.`, "Too long.") : t(`'${field?.ko ?? "내용"}'을 적어 주세요.`, "Fill in the required field."));
       return;
     }
-    if ((balance ?? 0) < price) { setMessage(t(failures.balance, "Not enough credits.")); return; }
+    submitting.current = true;
     setBusy(true);
     try {
-      const response = await fetch("/api/credits/use", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${await user.getIdToken()}` }, body: JSON.stringify({ tool: toolId, input: values }) });
-      const body = await response.json().catch(() => ({})) as { text?: string; code?: string };
-      if (response.ok && body.text) { setResult(body.text); if (target) setResultWork({ uid: user.uid, target }); }
-      else setMessage(failures[body.code ?? "failed"] ?? failures.failed);
-    } catch { setMessage(failures.failed); }
-    finally { setBusy(false); }
+      const requestId = await creditRequest(user.uid, toolId, priced.values);
+      const response = await fetch("/api/credits/use", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${await user.getIdToken()}` }, body: JSON.stringify({ tool: toolId, input: priced.values, requestId }) });
+      const body = await response.json().catch(() => ({})) as { text?: string; error?: string; code?: string; retry?: boolean };
+      if (response.ok && body.text) {
+        setResult(body.text);
+        if (target) setResultWork({ uid: user.uid, target });
+        clearCreditRequest(user.uid, requestId);
+      } else {
+        if (body.code && body.code !== "result_expired" && body.retry === false) clearCreditRequest(user.uid, requestId);
+        setMessage(t(failures[body.code || "pending"] || failures.failed, body.error || "The result wasn't confirmed. Retry without changing the text."));
+      }
+    } catch {
+      setMessage(t(failures.pending, "The result wasn't confirmed. Retry without changing the text."));
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
   };
   const copy = async () => {
     try { await navigator.clipboard.writeText(result); setCopied(true); window.setTimeout(() => setCopied(false), 1800); }
@@ -153,7 +174,7 @@ export function CreditsStudio() {
           {field.rows ? <textarea rows={field.rows} maxLength={field.max} value={values[field.id] ?? ""} placeholder={field.placeholderKo} onChange={(event) => setValues((current) => ({ ...current, [field.id]: event.target.value }))} />
             : <input readOnly={toolId === "work_caption" && Boolean(selectedWork) && field.id === "title"} maxLength={field.max} value={values[field.id] ?? ""} placeholder={field.placeholderKo} onChange={(event) => setValues((current) => ({ ...current, [field.id]: event.target.value }))} />}
         </label>)}
-        <div className="credits-submit"><button type="submit" className="button button-blue" disabled={busy || captionSaving}>{busy ? t("쓰는 중… (20초쯤)", "Writing…") : t(`${price} 크레딧으로 쓰기`, `Write for ${price} credits`)}</button><small>{t("결과가 나왔을 때만 크레딧이 빠져요. 쓴 글은 따로 저장하지 않아요.", "Credits are used only when a result comes back. Your text isn't stored.")}</small></div>
+        <div className="credits-submit"><button type="submit" className="button button-blue" disabled={busy || captionSaving}>{busy ? t("쓰는 중… (20초쯤)", "Writing…") : t(`${price} 크레딧으로 쓰기`, `Write for ${price} credits`)}</button><small>{t("글이 완성됐을 때만 크레딧이 빠져요. 연결이 끊기면 내용을 그대로 두고 다시 눌러 주세요. 연결 복구가 지원되는 경우 완성된 글만 최대 24시간 다시 열 수 있어요.", "Credits are used only after generation succeeds. Retry unchanged if the connection drops. Where recovery is available, only the completed result can be reopened for 24 hours.")}</small></div>
         {message && <p className="credits-message" role="alert">{message}</p>}
       </form>
       <div className={`credits-result${result ? " has-result" : ""}`}>

@@ -1,0 +1,24 @@
+# U.A.U. writing-credit execution
+
+This change does **not** launch credit purchases or subscriptions, change prices, or enable writing on any environment. Original Firebase IAM and community operator rules are unchanged.
+
+## Without configuration changes
+
+With the flag absent or 0, granted-credit writing still uses the artist's Firebase token and existing rules. The new browser supplies a per-operation UUID and reuses it after an uncertain reply (per tab; only a fingerprint, identifier and date are kept, not text). The wallet lock version protects debit/release, and the verified account plus request UUID derive one permanent ledger entry. If a replay finds a prior completed debit but the browser never received that text, it reports the existing debit without charging again; legacy mode intentionally does not persist results. A stale lock clears on expiry (90 seconds). A truly older client without a request UUID is still accepted until protected mode is enabled; it does not gain retry-idempotency. Quotas and dashboard alerting are **not** active in this mode.
+
+## Protected mode (explicitly opt in)
+
+1. Test with isolated project and dummy provider responses first. Keep any existing credit UI grant-only. Do not copy production credit documents or prompts into a test project.
+2. Confirm the existing **server-only**, exact-project Firebase service account is allowed to mint OAuth tokens with Datastore scope and has the minimal supported Firestore read/write IAM permissions for these transactions. Set FIREBASE_ADMIN_PROJECT_ID to the exact existing public Firebase project ID. If service account keys/credentials are not allowed or cannot be verified, keep the flag off; do not create credentials or broaden roles solely to force rollout. No Firestore client-rule deployment is needed. All new collections are denied to client access already.
+3. In the verified target project, configure Firestore TTL on the `expiresAt` timestamp for collection groups `credit_execution_requests`, `credit_execution_accounts`, and `credit_execution_daily`. Wait for the policies to be active before enabling. The app stops returning generated text after 24 hours; actual physical cleanup is asynchronous via Firestore TTL. The permanent wallet ledger has no TTL and still prevents a second debit for the same operation after replay expiry. Do not migrate or delete pre-existing wallet/ledger documents.
+4. Connect the deployment log sink to an operator-owned low-noise alert on numeric event `credit_daily_attempt_threshold`. This event is emitted only at the daily threshold crossing and contains UTC date, attempts, configured threshold and global cap, never user IDs or writing content. Without a log sink this is a structured warning, **not** a sent alert. Provider-side billing/usage monitoring and monthly budget are still recommended; an attempt count bounds volume but is not a currency budget. The provider fallback can have different billing.
+5. Configure CREDITS_HARDENED_EXECUTION=1 and (if needed) the positive integer caps. Defaults: 10 attempts per account per UTC day, 80 across all accounts for the day, warning at 64. Midnight UTC is 09:00 Korea time. Refusals and provider errors count toward attempts, but never debit balances. Use conservative caps verified on dummy traffic.
+6. Check a replay, refusal, cap response and threshold in the isolated environment, and verify customer-facing app configuration genuinely supports the feature. Do not flip the flag during active writing requests. Set back to 0 to disable protected mode; do not remove the ledger. Previously paid requests still cannot be charged twice, but their earlier generated text cannot be recovered in legacy mode. A missing/unusable credential or invalid configured limits fails closed when opted in.
+
+Only the protected replay document temporarily contains completed generated text (limited to the bytes needed for recovery, at most 16,000 characters). It never stores raw inputs or prompts and is accessible only to the server. The requester is authenticated and bound to the same account and normalized content for replay. The charge and permanent ledger are committed atomically, only after a usable result is available; lost acknowledgements are reconciled. No external reports, charging or production IAM/TTL/settings changes are made by this repository commit.
+
+For the opt-in API smoke test, start a loopback Firestore emulator with this repository's rules under a disposable demo project, set FIRESTORE_EMULATOR_HOST and NEXT_PUBLIC_FIREBASE_PROJECT_ID to that loopback demo instance, then run:
+
+    node --test tests/credit-execution-rest.test.cjs
+
+It exercises the actual handler and Firestore writes/version checks for both flag states, but substitutes a test identity verifier and provider; it cannot send provider traffic or reach production Firestore.

@@ -7,9 +7,9 @@ import { createSign } from "node:crypto";
 // quietly returns null so inquiries are still saved.
 
 const tokenUrl = "https://oauth2.googleapis.com/token";
-const scope = "https://www.googleapis.com/auth/identitytoolkit";
+const identityScope = "https://www.googleapis.com/auth/identitytoolkit";
 
-let cachedToken: { value: string; expiresAt: number } | null = null;
+const cachedTokens = new Map<string, { value: string; expiresAt: number }>();
 
 function base64url(value: string | Buffer) {
   return Buffer.from(value).toString("base64url");
@@ -19,8 +19,10 @@ function projectId() {
   return process.env.FIREBASE_ADMIN_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "unframe-uau";
 }
 
-async function getAccessToken(clientEmail: string, privateKey: string) {
+async function getAccessToken(clientEmail: string, privateKey: string, scope = identityScope) {
   const now = Math.floor(Date.now() / 1000);
+  const key = clientEmail + "|" + scope;
+  const cachedToken = cachedTokens.get(key);
   if (cachedToken && Date.now() < cachedToken.expiresAt) return cachedToken.value;
   const unsigned = `${base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${base64url(JSON.stringify({ iss: clientEmail, scope, aud: tokenUrl, iat: now, exp: now + 3600 }))}`;
   const signer = createSign("RSA-SHA256");
@@ -36,7 +38,7 @@ async function getAccessToken(clientEmail: string, privateKey: string) {
   if (!response.ok) throw new Error(`Google token endpoint responded with ${response.status}.`);
   const body = await response.json() as { access_token?: string; expires_in?: number };
   if (!body.access_token) throw new Error("Google token endpoint returned no access token.");
-  cachedToken = { value: body.access_token, expiresAt: Date.now() + Math.max(60, (body.expires_in || 3600) - 300) * 1000 };
+  cachedTokens.set(key, { value: body.access_token, expiresAt: Date.now() + Math.max(60, (body.expires_in || 3600) - 300) * 1000 });
   return body.access_token;
 }
 
@@ -69,4 +71,16 @@ export async function getUserEmail(uid: string): Promise<string | null> {
     console.error("Artist email lookup failed:", error instanceof Error ? error.message : "unknown error");
     return null;
   }
+}
+
+/** Only server credit execution uses Datastore scope; public/identity reads retain their separate path. */
+export async function getFirestoreServerToken(): Promise<string> {
+  const project = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+  if (process.env.FIRESTORE_EMULATOR_HOST && project?.startsWith("demo-")) return "owner";
+  const email = process.env.FIREBASE_ADMIN_CLIENT_EMAIL;
+  const key = process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, "\n");
+  if (!email || !key || !project || process.env.FIREBASE_ADMIN_PROJECT_ID !== project || process.env.FIRESTORE_EMULATOR_HOST) {
+    throw new Error("credit_execution_credentials_missing");
+  }
+  return getAccessToken(email, key, "https://www.googleapis.com/auth/datastore");
 }
