@@ -138,3 +138,14 @@ export async function importSavedCall(uid: string, publicId: string) {
   }, { merge: true });
   return ref.id;
 }
+
+// Same stable private preparation format as a bookmarked opportunity; do not
+// replace an artist's edited fields, checklist, or PDF history on repeated saves.
+export async function saveGalleryCallForArtist(uid:string,galleryId:string,callId:string,fields:CallFields){
+  if(!safeCallId(uid)||!safeCallId(galleryId)||!safeCallId(callId))throw new CallPrepError("not_found");
+  const clean=validateCallFields(fields);
+  const targetId="gallery:"+galleryId+":"+callId;
+  const ref=doc(firestore(),COLLECTION,"saved-gallery-"+encodeURIComponent(uid)+"::"+encodeURIComponent(galleryId)+"::"+encodeURIComponent(callId));
+  await setDoc(ref,{ownerUid:uid,recordType:"saved_call",targetType:"opportunity",targetId,
+    sourceKind:"uau_opportunity",importedTitle:clean.title,importedSourceUrl:clean.sourceUrl,importedDeadline:clean.deadline,updatedAt:serverTimestamp()},{merge:true});
+}

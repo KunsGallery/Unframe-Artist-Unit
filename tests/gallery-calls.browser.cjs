@@ -1,0 +1,24 @@
+// Run only against the local demo Firebase stack described in docs/gallery-open-calls.md.
+const assert=require("node:assert/strict"),{chromium}=require("playwright");
+const origin="http://127.0.0.1:4098",project="demo-uau-call",auth="http://127.0.0.1:9197",fire="http://127.0.0.1:8097/v1/projects/"+project+"/databases/(default)/documents";
+const str=stringValue=>({stringValue}),bool=booleanValue=>({booleanValue});
+async function seed(path,fields){const r=await fetch(fire+"/"+path,{method:"PATCH",headers:{authorization:"Bearer owner","content-type":"application/json"},body:JSON.stringify({fields})});assert.ok(r.ok,await r.text());}
+async function make(email,role){
+ const r=await fetch(auth+"/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email,password:"example12345",returnSecureToken:true})});
+ assert.equal(r.status,200);const {localId:uid}=await r.json();
+ await seed("users/"+uid,{email:str(email),displayName:str("Demo"),accountType:str(role),accessStatus:str("approved"),onboardingCompleted:bool(true)});
+ return uid;
+}
+async function login(p,email){await p.goto(origin+"/login");await p.locator('input[type=email]').fill(email);await p.locator('input[type=password]').fill("example12345");await p.locator('button[type=submit]').click();await p.waitForURL(/\/dashboard/);}
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--no-sandbox"]});
+try{const desk=await browser.newPage({viewport:{width:390,height:844}}),guest=await browser.newPage({viewport:{width:320,height:780}}),artist=await browser.newPage();desk.on("pageerror",e=>console.error("Browser page error:",e.message));const tag=Date.now(),email="gallery"+tag+"@example.test",artistEmail="artist"+tag+"@example.test",host=await make(email,"gallery");await make(artistEmail,"artist");await seed("galleries/gallery"+tag,{ownerUid:str(host),name:str("테스트 갤러리"),published:bool(true)});
+ await login(desk,email);await desk.getByRole("link",{name:/Manage open calls|공개모집 관리/}).first().click();await desk.waitForURL("**/dashboard/open-calls");await desk.getByLabel("공고 제목").waitFor();await desk.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==="running"&&a.effect?.target?.classList.contains("page-transition")));await desk.waitForTimeout(650);await desk.getByLabel("공고 제목").fill("봄 전시 모집 "+tag);assert.equal(await desk.getByLabel("공고 제목").inputValue(),"봄 전시 모집 "+tag);
+ await desk.getByRole("button",{name:"초안 저장"}).click();await desk.getByText("초안을 저장했어요. 아직 공개되지 않았어요.").waitFor({timeout:12000}).catch(async e=>{console.log("Gallery desk:",await desk.locator("main").innerText());throw e;});await guest.goto(origin+"/open-calls");await guest.getByText("지금 모집 중인 공고가 없어요.").waitFor();
+ await desk.getByLabel("모집 대상").fill("신진 작가");await desk.getByLabel("모집 내용").fill("작품을 세 점 제안해주세요.");await desk.getByLabel("공식 접수 링크").fill("https://forms.example.test/official");await desk.getByLabel("마감 일시").fill("2099-11-30T18:00");await desk.getByRole("button",{name:"초안 저장"}).click();await desk.getByText("초안을 저장했어요. 아직 공개되지 않았어요.").waitFor();
+ await desk.getByRole("button",{name:"게시하기",exact:true}).click();await desk.getByRole("button",{name:"확인하고 게시"}).click();await desk.getByRole("link",{name:"공개 화면 보기"}).waitFor();
+ await guest.goto(origin+"/radar");await guest.getByRole("link",{name:new RegExp("봄 전시 모집 "+tag)}).click();await guest.getByRole("heading",{name:"봄 전시 모집 "+tag}).waitFor();assert.equal(await guest.getByRole("link",{name:/공식 접수처에서 지원/}).getAttribute("href"),"https://forms.example.test/official");
+ assert.equal(await guest.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);const detail=guest.url();
+ await login(artist,artistEmail);await artist.goto(detail);await artist.getByRole("button",{name:"내 공고로 저장"}).click();await artist.getByText("저장한 공고에서 확인할 수 있어요.").waitFor();await artist.getByRole("link",{name:"저장한 공고",exact:true}).click();await artist.getByRole("heading",{name:"봄 전시 모집 "+tag}).waitFor();
+ await desk.getByRole("button",{name:"공개 중지",exact:true}).click();await desk.getByRole("button",{name:"확인하고 중지"}).click();await guest.getByRole("heading",{name:"공고를 열 수 없어요."}).waitFor();await desk.getByLabel("모집 내용").fill("수정한 초안");await desk.getByRole("button",{name:"초안 저장"}).click();await desk.getByText("초안을 저장했어요. 아직 공개되지 않았어요.").waitFor();await guest.reload();await guest.getByRole("heading",{name:"공고를 열 수 없어요."}).waitFor();
+ console.log("Browser: gallery dashboard entry, title-only hidden draft, edit, publish confirmation, Radar > detail > official link, mobile width, artist saves to existing dashboard, live retract, and hidden draft edit verified.");
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
