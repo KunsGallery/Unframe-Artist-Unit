@@ -1050,6 +1050,46 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
+    // Gallery recruitment notices are not exhibition archive rows. Their path fixes
+    // the issuer; no UID, private contacts, or applicant documents are copied here.
+    match /galleries/{galleryId}/open_calls/{callId} {
+      function host() { return get(/databases/$(database)/documents/galleries/$(galleryId)).data; }
+      function owner() {
+        return signedIn() && host().ownerUid == request.auth.uid
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accountType == 'gallery'
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accessStatus == 'approved';
+      }
+      function textOkay(s, max) { return s is string && s.size() <= max; }
+      function meaningful(s) { return s.matches('(?s).*[^\\s].*'); }
+      function safeUrl(s) { return s.matches('https://[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+(:[0-9]{1,5})?([/?#][^\\s\\\\]*)?'); }
+      function valid(d) {
+        return d.keys().hasOnly(['title','category','eligibility','description','requirements','fees','applyUrl','deadlineAt','published','createdAt','updatedAt'])
+          && textOkay(d.title,120) && meaningful(d.title) && d.category in ['전시','프로젝트','레지던시','기타']
+          && textOkay(d.description,6000) && textOkay(d.eligibility,600)
+          && textOkay(d.requirements,1600) && textOkay(d.fees,500)
+          && textOkay(d.applyUrl,1000) && (d.applyUrl == '' || safeUrl(d.applyUrl))
+          && (d.deadlineAt == null || d.deadlineAt is timestamp)
+          && d.published is bool && d.updatedAt == request.time;
+      }
+      function ready(d) {
+        return host().published == true && meaningful(d.description) && meaningful(d.eligibility)
+          && safeUrl(d.applyUrl) && d.deadlineAt is timestamp && d.deadlineAt > request.time;
+      }
+      allow read: if (resource.data.published == true && host().published == true) || owner();
+      // Moderators can retract a single previously public notice after an account is suspended.
+      // They cannot draft, read a hidden draft, edit its content, or republish on its behalf.
+      allow update: if canManageContent() && resource.data.published == true
+        && request.resource.data.published == false && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['published','updatedAt']);
+      allow create: if owner() && valid(request.resource.data) && !request.resource.data.published
+        && request.resource.data.createdAt == request.time;
+      allow update: if owner() && valid(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt
+        && (resource.data.published == false && request.resource.data.published == false
+            || request.resource.data.published != resource.data.published
+               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['published','updatedAt'])
+               && (!request.resource.data.published || ready(request.resource.data)));
+    }
+
     match /collector_profiles/{collectorUid} {
       allow read, write: if isAdmin() || isOwner(collectorUid);
     }

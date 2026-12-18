@@ -1,0 +1,26 @@
+const {test,before,after}=require("node:test"),{readFileSync}=require("node:fs");
+const {initializeTestEnvironment,assertSucceeds:ok,assertFails:no}=require("@firebase/rules-unit-testing");
+const {doc,setDoc,updateDoc,getDoc,collection,getDocs,where,query,Timestamp,serverTimestamp}=require("firebase/firestore");
+let env;
+before(async()=>{const [host,port]=(process.env.FIRESTORE_EMULATOR_HOST||"127.0.0.1:8080").split(":");env=await initializeTestEnvironment({projectId:"demo-uau-gallery-calls-rules",firestore:{host,port:+port,rules:readFileSync("firestore.rules","utf8")}});await env.clearFirestore();await env.withSecurityRulesDisabled(async c=>{for(const [id,role,status] of [["a","gallery","approved"],["b","gallery","approved"],["p","gallery","pending"],["artist","artist","approved"]]){
+ const db=c.firestore();await setDoc(doc(db,"users",id),{accountType:role,accessStatus:status});
+ await setDoc(doc(db,"galleries",id),{ownerUid:id,published:true,name:id});
+}await setDoc(doc(c.firestore(),"admins","staff"),{role:"editor",active:true});});});after(()=>env?.cleanup());
+const store=u=>u?env.authenticatedContext(u).firestore():env.unauthenticatedContext().firestore();
+const ref=(d,g,id)=>doc(d,"galleries",g,"open_calls",id);
+const fields=()=>({title:"테스트",category:"전시",eligibility:"작가",description:"모집",requirements:"",fees:"",applyUrl:"https://forms.example.test/apply",deadlineAt:Timestamp.fromMillis(Date.now()+86400000),published:false,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+const patch=(r,values)=>updateDoc(r,{...values,updatedAt:serverTimestamp()});
+test("only approved owner can draft; deliberate publication, closure and host visibility",async()=>{const a=store("a"),b=store("b"),guest=store(),r=ref(a,"a","one"),pub=ref(guest,"a","one");
+ await no(setDoc(ref(b,"a","other"),fields()));for(const uid of ["p","artist"])await no(setDoc(ref(store(uid),uid,"denied"),fields()));
+ await no(setDoc(ref(a,"a","direct"),{...fields(),published:true}));await no(setDoc(ref(a,"a","extra"),{...fields(),privateEmail:"private"}));
+ await no(setDoc(ref(a,"a","untitled"),{...fields(),title:"   "}));
+ await ok(setDoc(ref(a,"a","title-only"),{...fields(),eligibility:"",description:"",applyUrl:"",deadlineAt:null}));
+ await ok(setDoc(r,fields()));await no(getDoc(pub));await no(getDoc(ref(b,"a","one")));
+ await no(patch(r,{published:true,title:"changed at publish"})); await no(patch(r,{applyUrl:"javascript:void(0)"}));await no(patch(r,{applyUrl:"https://ok.example@other.example"}));
+ await ok(patch(r,{description:""}));await no(patch(r,{published:true}));await ok(patch(r,{description:"준비 완료",deadlineAt:Timestamp.fromMillis(2000)}));await no(patch(r,{published:true}));
+ await ok(patch(r,{deadlineAt:Timestamp.fromMillis(Date.now()+86400000)}));await ok(patch(r,{published:true}));await ok(getDoc(pub));
+ await ok(getDocs(query(collection(guest,"galleries","a","open_calls"),where("published","==",true))));await no(getDocs(collection(guest,"galleries","a","open_calls")));await no(patch(r,{title:"no implicit edit"}));await no(patch(ref(b,"a","one"),{published:false}));
+ await ok(patch(r,{published:false}));await no(getDoc(pub));await ok(patch(r,{title:"변경"}));await ok(patch(r,{published:true}));
+ await ok(patch(ref(store("staff"),"a","one"),{published:false}));await no(patch(ref(store("staff"),"a","one"),{published:true}));await ok(patch(r,{published:true}));
+ await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),"galleries","a"),{published:false}));await no(getDoc(pub));await ok(patch(r,{published:false}));await no(patch(r,{published:true}));
+});

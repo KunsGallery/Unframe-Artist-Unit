@@ -66,6 +66,7 @@ export function DashboardSidebar({ active }: { active: DashboardSection }) {
         </div>
         <div className="dashboard-nav-group">
           <span className="dashboard-nav-group-label">{tx(locale, "Make", "만들기")}</span>
+          {profile?.accountType === "gallery" && profile?.accessStatus === "approved" && <Link href="/dashboard/open-calls"><Plus size={16}/>{tx(locale, "Manage open calls", "공개모집 관리")}</Link>}
           {canBriefRole && profile?.accessStatus === "approved" && <Link href="/dashboard/organizations"><FolderKanban size={16}/>{tx(locale, "Galleries · projects · open calls", "갤러리 · 프로젝트 · 오픈콜")}</Link>}
           <Link className={active === "threads" ? "active" : ""} href="/dashboard/threads">
             <Boxes size={16} /> {tx(locale, "Thread rooms", "스레드 룸")}
@@ -80,6 +81,7 @@ export function DashboardSidebar({ active }: { active: DashboardSection }) {
           <Link className={active === "recommendations" ? "active" : ""} href="/dashboard/recommendations">
             <WandSparkles size={16} /> {tx(locale, "For you", "당신을 위한 추천")}
           </Link>
+          <Link href="/open-calls"><BookOpen size={16}/>{tx(locale, "Gallery open calls", "갤러리 공개모집")}</Link>
           <Link className={active === "calls" ? "active" : ""} href="/dashboard/calls" aria-current={active === "calls" ? "page" : undefined}>
             <Bookmark size={16} /> {tx(locale, "Saved calls", "저장한 공고")}
           </Link>
