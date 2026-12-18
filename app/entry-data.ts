@@ -33,7 +33,7 @@ export const entryContent: Record<EntryRole, { titleEn: string; titleKo: string;
   collector: {
     titleEn: "A way back to what kept your attention.", titleKo: "마음을 붙잡은 작품으로 돌아가는 방법.",
     bodyEn: "Save artists and works, tell us what you notice, and receive thoughtful recommendations with a reason to return.", bodyKo: "아티스트와 작품을 저장하고, 무엇을 오래 바라보는지 알려주세요. 다시 돌아올 이유가 있는 추천을 받아보세요.",
-    featuresEn: ["Saved works and artist follows", "Recommendations shaped by your attention", "Real-time and digest alerts for new work and exhibitions"], featuresKo: ["저장한 작품과 팔로우한 아티스트", "당신의 관심에서 시작하는 추천", "새 작품과 전시를 위한 실시간·다이제스트 알림"],
+    featuresEn: ["Saved works and artist follows", "Recommendations shaped by your attention", "Save notification preferences for new works and exhibitions; delivery is not available yet."], featuresKo: ["저장한 작품과 팔로우한 아티스트", "당신의 관심에서 시작하는 추천", "새 작품·전시 알림의 선호 설정 저장 (실제 발송은 아직 제공하지 않아요)"],
     noteEn: "Not a feed that shouts. A constellation that remembers.", noteKo: "소리치는 피드가 아니라, 기억하는 별자리입니다.",
   },
   curator: {

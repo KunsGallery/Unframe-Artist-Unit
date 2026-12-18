@@ -1,0 +1,49 @@
+import { expect, test } from "@playwright/test";
+
+for (const viewport of [{width:1440,height:960}, {width:390,height:844}, {width:320,height:720}]) {
+  test(`About is reachable from home and each guide is usable at ${viewport.width}px`, async ({page}) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion:"reduce" });
+    await page.goto("/");
+    const menu = page.getByRole("button", {name:"메뉴 열기"});
+    if (await menu.isVisible()) await menu.click();
+    const about = page.locator("#main-navigation").getByRole("link",{name:"About",exact:true});
+    await expect(about).toBeVisible();
+    await about.click();
+    await expect(page).toHaveURL(/\/about$/);
+    await expect(page.getByRole("heading",{level:1})).toContainText("작품 한 점에서");
+    const index = page.getByRole("navigation", {name:"관심별 이용 안내"});
+    for (const slug of ["artist","gallery","collector","art-lover"]) {
+      const target = page.locator(`section#${slug}`);
+      await index.locator(`a[href="#${slug}"]`).click();
+      await expect(page).toHaveURL(new RegExp(`/about#${slug}$`));
+      await expect(target.getByRole("heading",{level:3})).toBeInViewport();
+      const box = await target.getByRole("heading",{level:3}).boundingBox();
+      expect(box!.y).toBeGreaterThan(0);
+    }
+    await expect(page.locator("#art-lover")).toContainText("별도로 만들거나 승인받는 계정이 아니라");
+    await expect(page.locator("#artist-membership")).toContainText("69,000");
+    await expect(page.locator("#artist-membership")).toContainText("49,000");
+    await expect(page.locator("#on-the-table")).toContainText("아직 확정되거나 제공되는 혜택이 아니에요");
+    const faq = page.locator(".ag-faq details").first();
+    await faq.locator("summary").click();
+    await expect(faq.locator("p")).toBeVisible();
+    const overflow = await page.evaluate(()=>document.documentElement.scrollWidth - innerWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+    await page.locator("#art-lover").getByRole("link",{name:"가입 없이 작품 보기"}).click();
+    await expect(page).toHaveURL(/\/works$/);
+  });
+}
+
+test("English locale, pass disclosure and real article link", async ({page}) => {
+  await page.goto("/about");
+  await page.getByRole("button",{name:"EN",exact:true}).click();
+  await expect(page.locator("html")).toHaveAttribute("lang","en");
+  await expect(page.getByRole("navigation",{name:"Choose your guide"}).getByRole("link")).toHaveCount(4);
+  await expect(page.locator("#on-the-table")).toContainText("not currently included benefits");
+  await expect(page.locator("#art-lover")).toContainText("not a separate account");
+  await expect(page.getByRole("link",{name:"Read U# 026"})).toHaveAttribute("href","https://magazine.unframe.kr/article/026");
+  await page.getByRole("link",{name:"Membership details and availability"}).click();
+  await expect(page).toHaveURL(/\/membership$/);
+  await expect(page.getByRole("heading",{level:1})).toBeVisible();
+});
