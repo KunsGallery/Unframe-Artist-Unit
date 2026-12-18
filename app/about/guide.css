@@ -82,3 +82,24 @@
 }
 @media(max-width:420px){.ag-prices{grid-template-columns:1fr}.ag-prices>section+section{border-left:0;border-top:1px solid var(--line);padding-left:0}.ag-kicker{letter-spacing:.07em}.ag-side .ag-kicker{display:none}}
 @media(prefers-reduced-motion:reduce){html:has(.about-guide){scroll-behavior:auto}}
+
+
+/* Frame an existing public artist-template illustration. No new character art. */
+.ag-meet-pring{margin-top:14px}
+.ag-pring-intro{display:grid;grid-template-columns:1.45fr minmax(0,1fr);align-items:center;gap:clamp(20px,5vw,70px)}
+.ag-pring-intro h2{font-family:var(--serif);font-weight:450;letter-spacing:-.052em;font-size:clamp(29px,4.25vw,57px);line-height:1.16;margin:12px 0 17px}
+.ag-pring-figure{width:min(100%,370px);margin:0 0 0 auto}
+.ag-pring-portrait{position:relative;aspect-ratio:500/310;overflow:hidden;background:var(--paper-deep)}
+.ag-pring-portrait img{position:absolute;max-width:none;width:163.8%;height:auto;inset:-87.1% auto auto -56%}
+.ag-pring-figure figcaption{font-size:12px;color:var(--muted);line-height:1.5;margin-top:8px}
+.ag-pring-roles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(15px,3vw,40px);list-style:none;padding:0;margin:30px 0 17px}
+.ag-pring-roles li{display:flex;flex-direction:column;align-items:flex-start;border-top:1px solid var(--line);padding:16px 0 0}
+.ag-pring-folio{font-size:11px;letter-spacing:.085em;font-weight:650;color:var(--blue)}
+.ag-pring-roles h3{font-size:clamp(17px,1.55vw,23px);letter-spacing:-.04em;margin:7px 0 12px}
+.ag-pring-line{font-family:var(--serif);font-size:clamp(16px,1.5vw,21px);line-height:1.55}
+.ag-pring-action{color:var(--muted);font-size:14px;line-height:1.7;padding:7px 0 10px}
+.ag-pring-roles .ag-link{margin-top:auto}
+.ag-pring-disclosure{color:var(--muted);font-size:13px;line-height:1.7}
+@media(max-width:810px){.ag-pring-roles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.ag-pring-intro{grid-template-columns:1fr}.ag-pring-figure{margin:0;width:100%}.ag-pring-roles{gap:20px 16px}.ag-pring-roles h3{margin-bottom:8px}}
+@media(max-width:365px){.ag-pring-roles{grid-template-columns:1fr}}

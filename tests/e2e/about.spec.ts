@@ -13,6 +13,17 @@ for (const viewport of [{width:1440,height:960}, {width:390,height:844}, {width:
     await expect(page).toHaveURL(/\/about$/);
     await expect(page.getByRole("heading",{level:1})).toContainText("작품 한 점에서");
     const index = page.getByRole("navigation", {name:"관심별 이용 안내"});
+    await page.getByRole("link",{name:"프링이 만나기"}).click();
+    await expect(page).toHaveURL(/\/about#pring$/);
+    const pring = page.getByRole("region",{name:"프링이를 소개해요."});
+    const titles = ["작가의 어시스트","갤러리의 인턴","컬렉터의 개인 비서","아트러버의 도슨트"];
+    for (const title of titles) await expect(pring.getByRole("heading",{name:title})).toBeVisible();
+    await expect(pring).toContainText("언프레임의 마스코트");
+    await expect(pring).toContainText("어떻게 도울 수 있는지 보여주는 예시");
+    const portrait = pring.getByRole("img",{name:/마스코트 프링이$/});
+    await expect.poll(() => portrait.evaluate(im => (im as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await pring.locator('a[href="#gallery"]').click();
+    await expect(page).toHaveURL(/\/about#gallery$/);
     for (const slug of ["artist","gallery","collector","art-lover"]) {
       const target = page.locator(`section#${slug}`);
       await index.locator(`a[href="#${slug}"]`).click();
@@ -49,6 +60,11 @@ test("English locale, pass disclosure and real article link", async ({page}) => 
   await page.getByRole("button",{name:"EN",exact:true}).click();
   await expect(page.locator("html")).toHaveAttribute("lang","en");
   await expect(page.getByRole("navigation",{name:"Choose your guide"}).getByRole("link")).toHaveCount(4);
+  const pring = page.getByRole("region",{name:"Meet Pring."});
+  for (const title of ["The artist’s assistant","The gallery’s intern","The collector’s personal assistant","The art lover’s docent"]) {
+    await expect(pring.getByRole("heading",{name:title})).toBeVisible();
+  }
+  await expect(pring).toContainText("These sample lines illustrate");
   await expect(page.locator("#on-the-table")).toContainText("not currently included benefits");
   await expect(page.locator("#art-lover")).toContainText("don’t need an account");
   await expect(page.locator("#gallery")).toContainText("Gallery & institution membership");
