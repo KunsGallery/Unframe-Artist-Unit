@@ -22,6 +22,20 @@ export default function AboutPage() {
         <div><p>{tx(locale, "Publish your work, biography and exhibition history on a page you can share. Crew applications are reviewed separately by UNFRAME.", "작품과 소개, 전시 이력을 한 페이지에 담아 공유할 수 있습니다. 크루 지원은 UNFRAME이 별도로 검토합니다.")}</p>
           <Link className="text-link" href="/join">{tx(locale, "Portfolio and crew participation", "포트폴리오와 크루 참여 안내")} <ArrowUpRight size={16} /></Link></div>
       </section>
+      <section className="uau-editorial-row">
+        <h2>{tx(locale, "Preparing an exhibition", "전시를 준비하는 작가에게")}</h2>
+        <div>
+          <p>{tx(locale, "Choose works from your portfolio to make an exhibition checklist, printable labels and a vertical video. The basic edit is free, and you can preview the other styles.", "포트폴리오에 올려둔 작품을 골라 반입 목록과 인쇄용 캡션을 만들어요. 같은 작품으로 세로 영상도 만들 수 있어요. 기본 편집은 무료이고, 다른 편집도 미리 볼 수 있어요.")}</p>
+          <Link className="text-link" href="/dashboard/exhibitions">{tx(locale, "Prepare an exhibition", "전시 준비하기")} <ArrowUpRight size={16} /></Link>
+        </div>
+      </section>
+      <section className="uau-editorial-row">
+        <h2>{tx(locale, "Talk through your work", "작품을 두고 이야기하는 자리")}</h2>
+        <div>
+          <p>{tx(locale, "Paid artist members can ask for gallery feedback once every six months, with a written option. Guest Open Tables are separate: when a date is announced, artists can apply without a fee by telling us what they are working on and what they want to ask.", "유료 작가 회원은 6개월에 한 번, 작업을 보여주고 갤러리의 의견을 들을 수 있어요. 직접 오기 어렵다면 글로 받을 수 있어요. 초청 오픈테이블은 별도로 열어요. 일정이 잡히면 작업 이야기와 질문을 적어 무료로 신청할 수 있어요.")}</p>
+          <Link className="text-link" href="/open-table">{tx(locale, "Guest Open Table", "초청 오픈테이블 안내")} <ArrowUpRight size={16} /></Link>
+        </div>
+      </section>
       <ConnectionExample locale={locale} />
     </main>
   );

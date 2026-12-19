@@ -10,7 +10,7 @@ import "./membership.css";
 
 export const metadata: Metadata = {
   title: "Membership",
-  description: "U.A.U artist membership from about ₩134 a day: a one-year pass at ₩49,000 for the first 50 founding members or ₩69,000 for members. A seal beside your name and a turn in the home Member Spotlight.",
+  description: "U.A.U artist membership from about ₩134 a day: a one-year pass at ₩49,000 for the first 50 founding members or ₩69,000 for members. Gallery feedback once every six months, a seal and a turn in Member Spotlight.",
   alternates: { canonical: "/membership" },
 };
 
@@ -71,7 +71,7 @@ export default function MembershipPage() {
   return <main><div className="page-wrap membership-page">
     <section className="membership-hero">
       <div className="membership-hero-copy">
-        <h1>{tx(locale, <>About {formatDaily(member.yearly, locale)} a day<br />for a seal by your name.</>, <>하루 {formatDaily(member.yearly, locale)}으로,<br />이름 옆에 크레스트를.</>)}</h1>
+        <h1>{tx(locale, <>Gallery feedback<br />for your work.</>, <>지금 작업에 대해,<br />갤러리에 물어보세요.</>)}</h1>
         <div className="membership-hero-prices">
           <div><span>{tx(locale, "Member", "멤버")}</span><strong>{tx(locale, `About ${formatDaily(member.yearly, locale)} a day`, `하루 ${formatDaily(member.yearly, locale)}`)}</strong><small>{tx(locale, `${formatWon(member.yearly, locale)} a year`, `1년 ${member.yearly.toLocaleString("en-US")}원`)}</small></div>
           <div className="is-founding"><span>{tx(locale, `Founding member · first ${foundingSeats}`, `창립 멤버 · 선착순 ${foundingSeats}명`)}</span><strong>{tx(locale, `About ${formatDaily(founding.yearly, locale)} a day`, `하루 ${formatDaily(founding.yearly, locale)}`)}</strong><small>{tx(locale, `${formatWon(founding.yearly, locale)} a year · ${formatWon(member.yearly - founding.yearly, locale)} less than members`, `1년 ${won(founding.yearly)}원 · 멤버보다 ${won(member.yearly - founding.yearly)}원 적게`)}</small></div>
@@ -80,6 +80,12 @@ export default function MembershipPage() {
         <div className="membership-hero-actions"><BuyAction locale={locale} /><a className="underlined-link" href="#compare">{tx(locale, "Compare plans", "구성 비교")}</a></div>
       </div>
       <SealPreview locale={locale} />
+    </section>
+
+    <section className="membership-compare" aria-labelledby="feedback-title">
+      <div className="membership-section-head"><h2 id="feedback-title">{tx(locale, "Gallery feedback, twice per annual pass", "6개월마다 받는 갤러리 피드백")}</h2><p>{tx(locale, "Send up to three works and one question. An active artist pass includes one request during each six-month period, at no Orb cost. You can ask for a written reply if you cannot come to Insadong.", "작품 세 점 이내와 질문 하나를 보내 주세요. 작가 1년권은 멤버십 시작일부터 6개월마다 한 번, 총 두 번 신청할 수 있어요. 오브는 쓰지 않아요. 인사동에 오기 어려우면 글로 답변을 받을 수 있어요.")}</p></div>
+      <div className="membership-actions"><Link className="button button-blue" href="/dashboard/feedback">{tx(locale, "Request gallery feedback", "갤러리 피드백 신청")}</Link><Link className="underlined-link" href="/open-table">{tx(locale, "Guest Open Table schedule", "초청 오픈테이블 일정")}</Link></div>
+      <p>{tx(locale, "Guest Open Tables happen on announced dates. Artists apply for free with a short story and a question. These sessions do not use your feedback allowance.", "초청 오픈테이블은 일정이 잡힐 때만 열어요. 작가 계정으로 짧은 사연과 질문을 보내 무료로 신청할 수 있어요. 정기 피드백 횟수는 그대로예요.")}</p>
     </section>
 
     <section className="membership-plans" aria-labelledby="plans-title">
@@ -108,7 +114,7 @@ export default function MembershipPage() {
     <section className="membership-split" aria-labelledby="split-title">
       <h2 id="split-title">{tx(locale, "What money buys, and what it does not", "돈으로 사는 것과 살 수 없는 것")}</h2>
       <div className="membership-split-cols">
-        <div><h3>{tx(locale, "Membership buys", "멤버십으로 사는 것")}</h3><p>{tx(locale, "Exposure and tools: the seal, the spotlight turn, statistics and export.", "노출과 도구입니다. 크레스트, 스포트라이트 차례, 통계와 내보내기.")}</p></div>
+        <div><h3>{tx(locale, "Membership buys", "멤버십으로 사는 것")}</h3><p>{tx(locale, "Gallery feedback, the seal, the spotlight turn and member tools.", "갤러리 피드백, 크레스트, 스포트라이트 차례와 멤버 도구가 포함됩니다.")}</p></div>
         <div><h3>{tx(locale, "Activity earns", "활동으로만 얻는 것")}</h3><p>{tx(locale, "Growth rewards such as the audio docent and moving cover stay open to every artist who records their practice. They are never for sale.", "오디오 도슨트, 무빙 커버 같은 성장 보상은 활동을 기록하는 모든 작가에게 열려 있습니다. 돈으로 팔지 않습니다.")}</p></div>
         <div><h3>{tx(locale, "Nobody buys", "누구도 살 수 없는 것")}</h3><p>{tx(locale, "Review and approval. Every artist is verified the same way, member or not.", "심사와 승인입니다. 멤버든 아니든 모든 작가는 같은 기준으로 인증됩니다.")}</p></div>
       </div>

@@ -1,0 +1,16 @@
+.support-layout { display: grid; gap: 22px; align-content: start; }
+.support-public { padding-bottom: 78px; }
+.support-block { display: grid; gap: 15px; padding: 24px 0; border-top: 1px solid rgba(46,41,35,.22); min-width: 0; }
+.support-block h2,.support-block h3,.support-block p { margin: 0; overflow-wrap: anywhere; }
+.support-block form,.support-form { display: grid; gap: 15px; max-width: 640px; }
+.support-block label { display: grid; gap: 6px; font-size: .92rem; min-width: 0; }
+.support-block input,.support-block select,.support-block textarea { width: 100%; min-width: 0; border: 1px solid rgba(46,41,35,.28); background: rgba(255,255,255,.55); color: inherit; font: inherit; padding: 10px 12px; border-radius: 0; }
+.support-block textarea { resize: vertical; }
+.support-block :is(button,a) { align-self: start; justify-self: start; }
+.support-block .support-metadata { color: var(--muted, #5d5950); }
+.support-record { display: grid; gap: 8px; border-left: 2px solid #1438ee; padding: 12px 16px; background: rgba(255,255,255,.42); }
+.support-record p,.support-answer { white-space: pre-wrap; }
+.support-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.support-columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.support-top p { max-width: 684px; }
+@media (max-width: 520px) { .support-columns { grid-template-columns: 1fr; } }

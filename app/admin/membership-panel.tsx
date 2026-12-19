@@ -7,6 +7,7 @@ import { MetaLine } from "../components";
 import { UauSeal } from "../components/uau-seal";
 import { db } from "../firebase-client";
 import { tx, type Locale } from "../i18n-shared";
+import { validDay } from "../artist-support/model";
 import { activeSealTier, normalizeMembership, sealTiers, type PaidMembership } from "../membership-seal";
 
 // Phase 1: an administrator confirms the Imweb order, then turns the seal on here.
@@ -25,6 +26,9 @@ export function MembershipPanel({ slug, membership, locale }: { slug: string; me
     setSaving(true); setMessage(""); setError("");
     try {
       const next = normalizeMembership(form);
+      if (next && (!validDay(next.startedAt) || !validDay(next.expiresAt))) {
+        throw new Error(tx(locale, "Enter the start and end dates so the artist can use gallery feedback.", "갤러리 피드백을 신청할 수 있도록 멤버십 시작일과 종료일을 입력해 주세요."));
+      }
       await updateDoc(doc(db, "public_profiles", slug), { membership: next ?? deleteField(), membershipUpdatedAt: serverTimestamp() });
       setMessage(next ? tx(locale, "Membership saved.", "멤버십을 저장했습니다.") : tx(locale, "Membership removed.", "멤버십을 해제했습니다."));
     } catch (saveError) {

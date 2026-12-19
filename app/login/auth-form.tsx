@@ -8,6 +8,7 @@ import { firebaseConfigured, auth, db } from "../firebase-client";
 import { tx, type Locale } from "../i18n-shared";
 import { SocialLoginButtons } from "./social-login-buttons";
 import { useRouter } from "next/navigation";
+import { loginDestination, onboardingDestination } from "./login-destination";
 
 export function AuthForm({ locale, intent }: { locale: Locale; intent?: string }) {
   const router = useRouter();
@@ -18,8 +19,8 @@ export function AuthForm({ locale, intent }: { locale: Locale; intent?: string }
   const [notice, setNotice] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const destination = intent === "portfolio" ? "/dashboard/profile" : intent === "crew" ? "/dashboard#crew" : "/dashboard";
-  const onboarding = intent === "portfolio" || intent === "crew" ? `/onboarding?intent=${intent}` : "/onboarding";
+  const destination = loginDestination(intent);
+  const onboarding = onboardingDestination(intent);
 
   async function routeAfterAuth(uid: string, isNewUser = false) {
     if (isNewUser || !db) {
@@ -79,7 +80,7 @@ export function AuthForm({ locale, intent }: { locale: Locale; intent?: string }
     {mode === "signin" && <button type="button" className="text-link" disabled={pending} onClick={resetPassword}>{tx(locale, "Forgot password?", "비밀번호를 잊으셨나요?")}</button>}
     {notice && <p role="status">{notice}</p>}
     <div className="auth-divider"><span>{tx(locale, "or", "또는")}</span></div>
-    <SocialLoginButtons locale={locale} />
+    <SocialLoginButtons locale={locale} intent={intent} />
     {error && <p className="auth-error" role="alert">{error}</p>}
   </form>;
 }

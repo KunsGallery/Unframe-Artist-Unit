@@ -117,6 +117,8 @@ export const reasonLabel = (reason: string) => ({
   challenge_draw: "테마 챌린지 당첨",
   studio_draw: "오픈 스튜디오 당첨",
   admin_grant: "UNFRAME 지급",
+  reel_detail: "릴스 · 디테일 컷",
+  reel_beat: "릴스 · 비트 컷",
 } as Record<string, string>)[reason] ?? reason;
 
 const ground = [

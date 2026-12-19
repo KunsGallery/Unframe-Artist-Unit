@@ -34,6 +34,7 @@ export const benefitRows: BenefitRow[] = [
   { ...c("Inquiries with email alerts", "문의 받기와 이메일 알림"), ready: true, cells: all },
   { ...c("Fair listing order, reshuffled at 10:00 and 18:00", "공정 순서 목록 노출 (10시·18시 교체)"), ready: true, cells: all },
   { ...c("Growth rewards earned by activity", "활동으로 여는 성장 보상"), ready: true, cells: all },
+  { ...c("Gallery feedback once every six months · no Orbs", "6개월마다 갤러리 피드백 1회 · 오브 차감 없음"), ready: true, cells: paid },
   { ...c("Seal beside your name", "이름 옆 크레스트"), ready: true, cells: { verified: false, member: c("Blue", "블루"), founding: c("Ink", "먹") } },
   { ...c("Home Member Spotlight", "홈 멤버 스포트라이트"), ready: true, cells: paid },
   { ...c("CV in 5 typefaces, with or without the U.A.U footer", "CV 글꼴 5종 선택·U.A.U 푸터 빼기"), ready: true, cells: paid },

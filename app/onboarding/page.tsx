@@ -7,6 +7,7 @@ import { updateProfile } from "firebase/auth";
 import { Timestamp } from "firebase/firestore";
 import { accountTypes, roleRequiresApproval, saveUserProfile, useUserProfile, type UauAccountType } from "../profile";
 import { collectorPreferenceGroups, intentWords } from "../entry-data";
+import { loginDestination } from "../login/login-destination";
 import { useAuth } from "../auth-provider";
 import { useLanguage } from "../i18n-provider";
 import { tx } from "../i18n-shared";
@@ -54,7 +55,7 @@ export default function OnboardingPage() {
 
   function nextDestination() {
     const intent = new URLSearchParams(window.location.search).get("intent");
-    return intent === "crew" ? "/dashboard#crew" : intent === "portfolio" ? "/dashboard/profile" : "/dashboard";
+    return loginDestination(intent);
   }
 
   function updateField(field: keyof OnboardingForm, value: string) { setForm((current) => ({ ...current, [field]: value })); setError(null); }

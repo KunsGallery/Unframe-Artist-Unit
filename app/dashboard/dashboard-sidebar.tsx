@@ -2,7 +2,7 @@
 
 import { useUserProfile } from "../profile";
 import Link from "next/link";
-import { ArrowUpRight, ListChecks, Bell, BookOpen, Bookmark, Boxes, FolderKanban, LogOut, Mail, Plus, ShieldCheck, UserRound, FileText, WandSparkles, Sparkles, Eye } from "lucide-react";
+import { ArrowUpRight, ListChecks, Bell, BookOpen, Bookmark, Boxes, FolderKanban, LogOut, Mail, Plus, ShieldCheck, UserRound, FileText, WandSparkles, Sparkles, Eye, Film, MessageCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { useRouter } from "next/navigation";
@@ -12,7 +12,7 @@ import { tx } from "../i18n-shared";
 import { useNotifications } from "../notifications";
 import { db } from "../firebase-client";
 
-type DashboardSection = "overview" | "start" | "profile" | "cv" | "progress" | "threads" | "space" | "notifications" | "recommendations" | "calls" | "brief" | "inquiries" | "viewing" | "credits";
+type DashboardSection = "overview" | "start" | "profile" | "cv" | "progress" | "threads" | "space" | "notifications" | "recommendations" | "calls" | "brief" | "inquiries" | "viewing" | "credits" | "exhibitions" | "feedback";
 const adminRoles = ["super_admin", "editor", "curator", "support", "finance", "moderator"];
 
 export function DashboardSidebar({ active }: { active: DashboardSection }) {
@@ -70,6 +70,12 @@ export function DashboardSidebar({ active }: { active: DashboardSection }) {
           <Link className={active === "threads" ? "active" : ""} href="/dashboard/threads">
             <Boxes size={16} /> {tx(locale, "Thread rooms", "스레드 룸")}
           </Link>
+          {isArtist && <Link className={active === "exhibitions" ? "active" : ""} href="/dashboard/exhibitions" aria-current={active === "exhibitions" ? "page" : undefined}>
+            <Film size={16} /> {tx(locale, "Exhibition prep & reels", "전시 준비 · 릴스")}
+          </Link>}
+          {isArtist && <Link className={active === "feedback" ? "active" : ""} href="/dashboard/feedback" aria-current={active === "feedback" ? "page" : undefined}>
+            <MessageCircle size={16} /> {tx(locale, "Gallery feedback", "갤러리 피드백")}
+          </Link>}
           {isArtist && <><Link className={active === "space" ? "active" : ""} href="/dashboard/virtual-gallery">
             <BookOpen size={16} /> {tx(locale, "Virtual gallery", "가상 갤러리")}
           </Link>
