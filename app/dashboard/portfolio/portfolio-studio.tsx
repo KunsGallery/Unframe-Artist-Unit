@@ -18,7 +18,7 @@ export function PortfolioStudio({callId,invalidCallLink}:CallLink) {
   const { locale } = useLanguage();
   const ko = locale === "ko";
   if (loading || (user && profileLoading)) return <main className="page-wrap"><p role="status">{ko ? "포트폴리오를 여는 중…" : "Opening portfolio…"}</p></main>;
-  if (!user) return <main className="page-wrap"><Link href="/login">{ko ? "로그인하고 내 포트폴리오 열기" : "Sign in to open your portfolio"}</Link></main>;
+  if (!user) return <main className="page-wrap"><Link href="/login?intent=portfolio-studio">{ko ? "로그인하고 내 포트폴리오 열기" : "Sign in to open your portfolio"}</Link></main>;
   if (profile?.uid !== user.uid || profile.accountType !== "artist") return <main className="page-wrap"><p>{ko ? "작가 계정에서 이용할 수 있어요." : "Available for artist accounts."}</p></main>;
   return <Workspace key={JSON.stringify([user.uid,callId,invalidCallLink])} uid={user.uid} profile={profile} ko={ko} callId={callId} invalidCallLink={invalidCallLink} />;
 }
