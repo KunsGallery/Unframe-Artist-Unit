@@ -1,9 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import Anthropic from "@anthropic-ai/sdk";
 import { verifyFirebaseIdToken } from "../../../app/server/firebase-token";
-import { chargeWallet, creditLedgerId, hasCreditReceipt, lockWallet, readWallet, unlockWallet } from "../../../app/server/credit-store";
-import { creditLimits, makeCreditExecutor, validCreditRequestId, type CreditOutcome } from "../../../app/server/credit-execution";
-import { openCreditExecutionStore } from "../../../app/server/credit-execution-store";
+import { chargeWallet, creditLedgerId, hasCreditReceipt, lockWallet, readWallet, unlockWallet, validCreditRequestId } from "../../../app/server/credit-store";
 import { buildPrompt, priceFor } from "../../../app/credits/credit-model";
 
 const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "unframe-uau";
@@ -15,15 +13,13 @@ type Priced = ReturnType<typeof priceFor>;
 const responses = {
   balance: [402, "Not enough credits."],
   refusal: [422, "The tool couldn't write this one. No credits were used."],
-  expired: [409, "The writing request expired without charging."],
   busy: [409, "Another request is still running."],
   pending: [503, "The previous request is not yet confirmed. Retry the same request to check its result."],
-  request_mismatch: [409, "This request cannot be reused for different text."],
   result_expired: [409, "This request was already charged. The earlier result is unavailable. Change your text only if you want a new request."],
-  account_limit: [429, "Today's writing limit has been reached."],
-  global_limit: [429, "Writing tools have reached today's shared limit."],
   failed: [503, "The tool is busy. No credits were used. Please try again shortly."],
 } as const;
+type CreditOutcome = { kind: "success"; text: string; balance: number; cost: number } |
+  { kind: "error"; code: keyof typeof responses; balance?: number; cost?: number };
 
 function sendOutcome(response: NextApiResponse<Body>, outcome: CreditOutcome) {
   if (outcome.kind === "success") return response.status(200).json({ text: outcome.text, balance: outcome.balance, cost: outcome.cost });
@@ -74,23 +70,6 @@ export default async function handler(request: NextApiRequest, response: NextApi
   catch (error) { return response.status(400).json({ code: error instanceof Error ? error.message : "input", error: "Please check the form." }); }
 
 
-  if (process.env.CREDITS_HARDENED_EXECUTION === "1") {
-    if (!requestId) return response.status(400).json({ code: "request_id", error: "Reload the page and try again." });
-    const limits = creditLimits(process.env);
-    try {
-      if (!limits) throw new Error("invalid_limits");
-      const result = await makeCreditExecutor({
-        store: await openCreditExecutionStore(), limits,
-        onThreshold: event => console.warn(JSON.stringify({ event: "credit_daily_attempt_threshold", ...event })),
-        onFailure: stage => console.warn(JSON.stringify({ event: "credit_execution_not_confirmed", stage })),
-      })({ uid, requestId, tool: priced.tool.id, values: priced.values, cost: priced.cost, reason: priced.reason }, () => generate(priced, 15000));
-      return sendOutcome(response, result);
-    } catch {
-      console.error(JSON.stringify({ event: "credit_execution_unavailable" }));
-      return response.status(503).json({ code: "unavailable", error: "Writing tools are temporarily unavailable." });
-    }
-  }
-
   let heldVersion: string | null = null;
   let stage: "preflight" | "generation" | "settlement" = "preflight";
   const operation = requestId ? creditLedgerId(uid, requestId) : undefined;
@@ -128,7 +107,7 @@ export default async function handler(request: NextApiRequest, response: NextApi
   } catch {
     if (heldVersion) await unlockWallet(idToken, uid, heldVersion);
     if (stage !== "generation") return sendOutcome(response, { kind: "error", code: "pending" });
-    console.warn(JSON.stringify({ event: "credit_tool_not_confirmed", stage: "legacy" }));
+    console.warn(JSON.stringify({ event: "credit_tool_not_confirmed" }));
     return sendOutcome(response, { kind: "error", code: "failed" });
   }
 }

@@ -831,6 +831,14 @@ service cloud.firestore {
       return {'note_polish': 2, 'note_feedback': 2, 'work_caption': 1, 'application_answer': 1, 'translate_short': 1, 'translate_long': 3, 'portfolio_intro': 3};
     }
 
+    // Paid reel downloads. Empty until the prices are approved: while a style is
+    // missing here nobody can be charged for it. To switch one on, add its Orb
+    // price (1-50), e.g. {'reel_detail': 2, 'reel_beat': 3}, deploy these rules,
+    // then set the same number in UAU_REEL_DETAIL_ORBS / UAU_REEL_BEAT_ORBS.
+    function reelPrices() {
+      return {};
+    }
+
     function creditWallet(uid) {
       return /databases/$(database)/documents/credit_wallets/$(uid);
     }
@@ -905,9 +913,208 @@ service cloud.firestore {
           || (isOwner(request.resource.data.uid)
             && request.resource.data.keys().hasOnly(['uid', 'delta', 'reason', 'chars', 'createdAt'])
             && request.resource.data.reason in spendPrices()
-            && request.resource.data.delta == -spendPrices()[request.resource.data.reason]));
+            && request.resource.data.delta == -spendPrices()[request.resource.data.reason])
+          || (isOwner(request.resource.data.uid)
+            && request.resource.data.keys().hasOnly(['uid', 'delta', 'reason', 'chars', 'renderDigest', 'createdAt'])
+            && request.resource.data.renderDigest is string
+            && request.resource.data.renderDigest.size() == 64
+            && request.resource.data.reason in reelPrices()
+            && request.resource.data.delta == -reelPrices()[request.resource.data.reason]));
 
       allow update, delete: if false;
+    }
+
+    // Gallery feedback and guest Open Tables. The browser writes these directly,
+    // so every condition (membership half, deadline, capacity) is decided here
+    // against request.time. Keep the limits and the calendar in step with
+    // app/artist-support/model.ts. Program staff are canManageContent().
+    function supportText(value, max) {
+      return value is string && value.size() > 0 && value.size() <= max;
+    }
+
+    // 'YYYY-MM-DD' as midnight. Compared only with supportNow(), never request.time.
+    function supportDay(text) {
+      let part = text.split('-');
+      return timestamp.date(int(part[0]), int(part[1].replace('^0', '')), int(part[2].replace('^0', '')));
+    }
+
+    // The Korean wall clock, so that membership days change at midnight KST.
+    function supportNow() {
+      return request.time + duration.value(9, 'h');
+    }
+
+    // Calendar months later, held to the last day of a shorter month.
+    function supportMonthsAfter(day, months) {
+      let first = day.year() * 12 + day.month() - 1 + months;
+      let last = (timestamp.date((first + 1) / 12, (first + 1) % 12 + 1, 1) - duration.value(1, 'd')).day();
+      return timestamp.date(first / 12, first % 12 + 1, day.day() < last ? day.day() : last);
+    }
+
+    function supportSlot(start) {
+      return supportNow() < supportMonthsAfter(start, 6) ? 1 : 2;
+    }
+
+    // The membership sits on the artist's public page, where only reviewers can set it.
+    function hasFeedbackTurn(term, slot) {
+      let page = get(/databases/$(database)/documents/public_profiles/$(myUser().publicSlug)).data;
+      let start = supportDay(page.membership.startedAt);
+      return page.ownerUid == request.auth.uid
+        && page.membership.tier in ['member', 'founding']
+        && term == page.membership.startedAt
+        && supportNow() >= start
+        && supportNow() < supportMonthsAfter(start, 12)
+        && supportNow() < supportDay(page.membership.expiresAt) + duration.value(1, 'd')
+        && slot == supportSlot(start);
+    }
+
+    function supportOwnName(name) {
+      return name in ['', myUser().get('artistName', ''), myUser().get('displayName', '')];
+    }
+
+    function guestTable(eventId) {
+      return /databases/$(database)/documents/guest_open_tables/$(eventId);
+    }
+
+    function supportStaffNote(targetId) {
+      return /databases/$(database)/documents/artist_support_staff/$(targetId);
+    }
+
+    // Every staff change is signed in the staff-only note written with it.
+    function signedByStaff(targetId) {
+      return canManageContent()
+        && getAfter(supportStaffNote(targetId)).data.by == request.auth.uid
+        && getAfter(supportStaffNote(targetId)).data.at == request.time;
+    }
+
+    // One request per artist per membership half, id "{uid}__{term}__{slot}".
+    match /artist_feedback_requests/{requestId} {
+      allow get: if signedIn()
+        && (requestId.split('__')[0] == request.auth.uid || canManageContent());
+      allow list: if signedIn()
+        && (resource.data.uid == request.auth.uid || canManageContent());
+
+      allow create: if isArtistAccount()
+        && request.resource.data.keys().hasOnly([
+          'uid', 'artistName', 'term', 'slot', 'mode', 'question', 'works', 'status', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && supportOwnName(request.resource.data.artistName)
+        && request.resource.data.mode in ['written', 'in_person']
+        && supportText(request.resource.data.question, 500)
+        && supportText(request.resource.data.works, 400)
+        && request.resource.data.status == 'received'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && requestId == request.auth.uid + '__' + request.resource.data.term + '__' + string(request.resource.data.slot)
+        && hasFeedbackTurn(request.resource.data.term, request.resource.data.slot);
+
+      allow update: if signedByStaff(requestId)
+        && resource.data.status == 'received'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply', 'status', 'updatedAt'])
+        && request.resource.data.status == 'answered'
+        && supportText(request.resource.data.reply, 3000)
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    function validGuestTable(data) {
+      return data.keys().hasOnly([
+          'title', 'guest', 'intro', 'place', 'opensAt', 'closesAt', 'startsAt',
+          'seats', 'published', 'closed', 'createdAt', 'updatedAt'
+        ])
+        && supportText(data.title, 120)
+        && supportText(data.guest, 120)
+        && supportText(data.place, 160)
+        && data.intro is string && data.intro.size() <= 1200
+        && data.opensAt is timestamp && data.closesAt is timestamp && data.startsAt is timestamp
+        && data.opensAt < data.closesAt && data.closesAt < data.startsAt
+        && data.seats is int && data.seats >= 1 && data.seats <= 50
+        && data.published is bool && data.closed is bool
+        && data.updatedAt == request.time;
+    }
+
+    // Anyone may read a published session, so staff ids and counts stay in the staff note.
+    match /guest_open_tables/{eventId} {
+      allow read: if resource.data.published == true || canManageContent();
+
+      allow create: if signedByStaff(eventId)
+        && eventId.matches('^[a-z0-9]{7,40}$')
+        && validGuestTable(request.resource.data)
+        && request.resource.data.published == false
+        && request.resource.data.closed == false
+        && request.resource.data.createdAt == request.time
+        && getAfter(supportStaffNote(eventId)).data.selectedCount == 0;
+
+      allow update: if signedByStaff(eventId)
+        && validGuestTable(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.seats >= getAfter(supportStaffNote(eventId)).data.selectedCount
+        // Publishing or reopening needs a deadline that is still ahead.
+        && (!(request.resource.data.published && !request.resource.data.closed)
+          || (resource.data.published && !resource.data.closed)
+          || request.resource.data.closesAt > request.time);
+
+      allow delete: if false;
+    }
+
+    // One application per artist per session, id "{eventId}__{uid}".
+    match /guest_open_table_applications/{applicationId} {
+      allow get: if signedIn()
+        && (applicationId.split('__')[1] == request.auth.uid || canManageContent());
+      allow list: if signedIn()
+        && (resource.data.uid == request.auth.uid || canManageContent());
+
+      allow create: if isArtistAccount()
+        && request.resource.data.keys().hasOnly([
+          'uid', 'artistName', 'eventId', 'eventTitle', 'story', 'question', 'status', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && supportOwnName(request.resource.data.artistName)
+        && applicationId == request.resource.data.eventId + '__' + request.auth.uid
+        && supportText(request.resource.data.story, 800)
+        && supportText(request.resource.data.question, 500)
+        && request.resource.data.status == 'received'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && get(guestTable(request.resource.data.eventId)).data.published == true
+        && get(guestTable(request.resource.data.eventId)).data.closed == false
+        && get(guestTable(request.resource.data.eventId)).data.opensAt <= request.time
+        && get(guestTable(request.resource.data.eventId)).data.closesAt > request.time
+        && request.resource.data.eventTitle == get(guestTable(request.resource.data.eventId)).data.title;
+
+      // A decision moves the session's selected count in the same commit.
+      allow update: if signedByStaff(applicationId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'updatedAt'])
+        && request.resource.data.status in ['selected', 'not_selected']
+        && request.resource.data.reply is string
+        && request.resource.data.reply.size() <= 700
+        && request.resource.data.updatedAt == request.time
+        && getAfter(supportStaffNote(resource.data.eventId)).data.selectedCount
+          == get(supportStaffNote(resource.data.eventId)).data.selectedCount
+            + (request.resource.data.status == 'selected' ? 1 : 0)
+            - (resource.data.status == 'selected' ? 1 : 0);
+
+      allow delete: if false;
+    }
+
+    // Who handled a request, application or session; for sessions also how many
+    // artists are selected, which can never pass the number of seats.
+    match /artist_support_staff/{targetId} {
+      allow read: if canManageContent();
+
+      allow create, update: if canManageContent()
+        && request.resource.data.keys().hasOnly(['by', 'at', 'selectedCount'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time
+        && (resource == null
+          || ('selectedCount' in resource.data) == ('selectedCount' in request.resource.data))
+        && (!('selectedCount' in request.resource.data)
+          || (request.resource.data.selectedCount is int
+            && request.resource.data.selectedCount >= 0
+            && request.resource.data.selectedCount <= getAfter(guestTable(targetId)).data.seats));
+
+      allow delete: if false;
     }
 
     match /applications/{applicationId} {

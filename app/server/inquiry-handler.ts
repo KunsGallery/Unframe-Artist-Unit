@@ -11,12 +11,11 @@ export type InquiryDeps = {
   verifyToken(token: string): Promise<{ uid: string; email?: string; name?: string; emailVerified?: boolean }>;
   readProfile(slug: string): Promise<Record<string, unknown> | null>;
   saveInquiry(token: string, data: Record<string, unknown>): Promise<{ id: string } | { status: 403 }>;
-  lookupEmail(uid: string): Promise<string | null>;
   send(message: MailMessage): Promise<boolean>;
-  buildArtistMail(input: InquiryMailInput, opts: { from: string; to: string; copyTo?: string; siteUrl: string }): MailMessage;
+  buildTeamMail(input: InquiryMailInput, opts: { from: string; to: string; siteUrl: string }): MailMessage;
   buildRequesterMail(input: InquiryMailInput, opts: { from: string; siteUrl: string }): MailMessage;
   purposes: readonly Purpose[];
-  config: { from?: string; copyTo?: string; siteUrl: string; mailEnabled: boolean };
+  config: { from?: string; teamTo?: string; siteUrl: string; mailEnabled: boolean };
 };
 
 export type InquiryResult = { status: number; body: { ok?: true; id?: string; emailed?: boolean; error?: string } };
@@ -69,23 +68,24 @@ export async function handleInquiry(token: string | undefined, body: unknown, de
   if (!("id" in saved)) return fail(403, "This inquiry could not be sent.");
 
   // Mail is best-effort: the inquiry is already in the artist's dashboard.
+  // Artist addresses are private to each account and this server holds no key to
+  // read them, so the notice goes to the UNFRAME team, who can tell the artist.
   let emailed = false;
-  const { from, copyTo, siteUrl, mailEnabled } = deps.config;
+  const { from, teamTo, siteUrl, mailEnabled } = deps.config;
   if (mailEnabled && from) {
     const input: InquiryMailInput = { artistName, artistSlug: request.artistSlug, subjectLabel: fields.workTitle, ...mailWork, message: request.message, requesterName, requesterEmail: requester.email };
-    let artistSent = false;
+    let teamSent = false;
     let requesterSent = false;
     try {
-      const artistEmail = await deps.lookupEmail(profile.ownerUid);
-      if (artistEmail) artistSent = await deps.send(deps.buildArtistMail(input, { from, to: artistEmail, copyTo, siteUrl }));
-    } catch (error) { console.error("Inquiry artist email failed:", error instanceof Error ? error.message : "unknown error"); }
+      if (teamTo) teamSent = await deps.send(deps.buildTeamMail(input, { from, to: teamTo, siteUrl }));
+    } catch (error) { console.error("Inquiry team email failed:", error instanceof Error ? error.message : "unknown error"); }
     // Receipts go only to verified addresses so the form cannot mail strangers.
     if (requester.emailVerified) {
       try {
         requesterSent = await deps.send(deps.buildRequesterMail(input, { from, siteUrl }));
       } catch (error) { console.error("Inquiry receipt email failed:", error instanceof Error ? error.message : "unknown error"); }
     }
-    emailed = artistSent && (requesterSent || !requester.emailVerified);
+    emailed = teamSent && (requesterSent || !requester.emailVerified);
   }
   return { status: 200, body: { ok: true, id: saved.id, emailed } };
 }

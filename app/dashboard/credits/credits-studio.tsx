@@ -27,11 +27,7 @@ const failures: Record<string, string> = {
   failed: "도구가 바빠요. 크레딧은 쓰지 않았어요. 잠시 뒤 다시 해 주세요.",
   pending: "이전 요청의 결과를 아직 확인하지 못했어요. 내용을 바꾸지 말고 잠시 뒤 다시 눌러 주세요.",
   result_expired: "이 요청의 크레딧 사용은 이미 기록됐어요. 이전 문구는 다시 열 수 없어요. 새 글이 필요하면 내용을 바꿔 요청해 주세요.",
-  expired: "이전 요청 시간이 끝났어요. 그 요청에는 크레딧이 쓰이지 않았어요.",
-  account_limit: "오늘은 글쓰기 횟수를 모두 사용했어요. 내일 오전 9시부터 다시 쓸 수 있어요.",
-  global_limit: "오늘의 전체 글쓰기 한도에 도달했어요. 내일 오전 9시부터 다시 쓸 수 있어요.",
   request_id: "글쓰기 화면을 새로고침한 뒤 다시 해 주세요.",
-  request_mismatch: "원문을 확인하고 다시 요청해 주세요.",
 };
 
 export function CreditsStudio() {

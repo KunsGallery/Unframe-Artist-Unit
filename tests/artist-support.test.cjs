@@ -10,13 +10,16 @@ function load(path, loader = require) {
   return mod.exports;
 }
 const model = load("app/artist-support/model.ts");
-const { readArtistSupport, writeArtistSupport } = load("app/server/artist-support.ts", name => name === "../artist-support/model" ? model : require(name));
-const { feedbackAccess, addCalendarMonths, kstTime, supportCollections: c } = model;
+const { readArtistSupport, writeArtistSupport } = load("app/artist-support/service.ts", name => name === "./model" ? model : require(name));
+const { feedbackAccess, addCalendarMonths, kstTime, serverTime } = model;
 const start = new Date("2026-12-19T12:00:00.000Z");
 const artist = { accountType: "artist", publicSlug: "real", artistName: "Private Artist Name" };
 const paid = { tier: "member", startedAt: "2026-12-19", expiresAt: "2027-12-18" };
 const text = { question: "Private question", works: "One work", mode: "written" };
 const draft = { title: "Test session", guest: "Test guest", intro: "", place: "Insadong", seats: 1, opensAt: "2026-12-19T00:00", closesAt: "2026-12-21T18:00", startsAt: "2026-12-22T14:00" };
+
+// What the Firestore store reads back: dates and server times as ISO strings.
+const stored = values => Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value === serverTime ? start.toISOString() : value instanceof Date ? value.toISOString() : value]));
 
 function fixture() {
   const rows = new Map(Object.entries({
@@ -35,7 +38,7 @@ function fixture() {
       const next = queue.then(async () => {
         const writes = [];
         const value = await work({read, write: w => writes.push(w)});
-        for (const w of writes) rows.set(w.path, {...(w.merge ? rows.get(w.path) : {}), ...w.values});
+        for (const w of writes) rows.set(w.path, {...(w.merge ? rows.get(w.path) : {}), ...stored(w.values)});
         return value;
       });
       queue = next.catch(() => undefined);
@@ -68,7 +71,7 @@ test("paid feedback is once per half, owner-scoped and never touches Orbs", asyn
   assert.equal(rows.get("credit_wallets/member").balance,7);
   await expectCode(writeArtistSupport(store,"answer","finance",{id:second.id,reply:"private"}), "staff");
   await writeArtistSupport(store,"answer","curator",{id:second.id,reply:"private"});
-  assert.equal((await readArtistSupport(store,"feedback","member")).requests[0].reply,"private");
+  assert.equal((await readArtistSupport(store,"feedback","member")).requests.find(item => item.id === second.id).reply,"private");
   await expectCode(writeArtistSupport(store,"answer","curator",{id:second.id,reply:"other"}), "not_pending");
 });
 test("Open Table is deliberately published, free for artist accounts, and decisions stay private", async () => {
@@ -92,7 +95,7 @@ test("Open Table is deliberately published, free for artist accounts, and decisi
   await choose(chosen.id);
   await expectCode(choose(unchosen.id),"capacity");
   const publicList = JSON.stringify(await readArtistSupport(store,"tables","",undefined,start));
-  assert.doesNotMatch(publicList,/private|selectedCount|respondedBy|artistName|published/);
+  assert.doesNotMatch(publicList,/private|selectedCount|curator|artistName|published/);
   const mine = await readArtistSupport(store,"applications","member",undefined,start);
   assert.equal(mine.applications.length,1);
   assert.equal(mine.applications[0].reply,"");

@@ -3,7 +3,7 @@
 import type { User } from "firebase/auth";
 import type { InquiryRequest } from "./server/inquiry-handler";
 
-// Inquiries go through the server so the artist and requester can be emailed.
+// Inquiries go through the server so the team and the requester can be emailed.
 export async function submitInquiry(user: User, payload: InquiryRequest): Promise<{ id: string; emailed: boolean }> {
   const response = await fetch("/api/inquiries", {
     method: "POST",

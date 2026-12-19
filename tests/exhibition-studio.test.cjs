@@ -39,7 +39,7 @@ test("orb server settlement is atomic, replays the same MP4, and cannot reuse a 
   const docs=new Map([["credit_wallets/u",{updateTime:"v1",fields:{balance:{integerValue:"6"}}}]]);
   let charges=0;
   const reply=(value,status=200)=>new Response(JSON.stringify(value),{status});
-  const load=loader({"/firebase-admin":{getFirestoreServerToken:async()=>"test"}, "/public-firestore":{documentsUrl:()=>base}},async(url,o={})=>{
+  const load=loader({"/public-firestore":{documentsUrl:()=>base}},async(url,o={})=>{
     assert.ok(url.startsWith(base));
     if(o.method!=="POST"){
       const result=docs.get(url.slice(base.length+1));return reply(result||{},result?200:404);
@@ -53,7 +53,7 @@ test("orb server settlement is atomic, replays the same MP4, and cannot reuse a 
     return reply({});
   });
   const {settleReel}=load("app/server/reel-orbs.ts");
-  const data={uid:"u",id:"retry-1",style:"detail",digest:"d",cost:3};
+  const data={idToken:"test",uid:"u",id:"retry-1",style:"detail",digest:"d",cost:3};
   const result=await Promise.all([settleReel(data),settleReel(data)]);
   assert.equal(charges,1);
   for(const r of result){assert.equal(r.kind,"done");assert.equal(r.cost,3);}

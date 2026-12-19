@@ -2,10 +2,26 @@ export const supportCollections = {
   feedback: "artist_feedback_requests",
   tables: "guest_open_tables",
   applications: "guest_open_table_applications",
+  // Staff-only notes keyed by the id of the request, application or session.
+  staff: "artist_support_staff",
 } as const;
 export const supportRoles = ["super_admin", "editor", "curator"] as const;
+// The same limits are enforced in firestore.rules.
 export const supportLimits = { question: 500, works: 400, reply: 3000, story: 800, guest: 120, title: 120, place: 160, intro: 1200, decision: 700 };
 export type Data = Record<string, unknown>;
+
+export class SupportError extends Error {
+  constructor(public readonly code: string) { super(code); }
+}
+/** Stands for the server's clock in a write; the rules accept nothing else. */
+export const serverTime = Symbol("serverTime");
+export type Flat = Record<string, string | boolean | number | Date | typeof serverTime>;
+type Reader = { read(path: string): Promise<Data | null> };
+export type SupportTx = Reader & { write(write: { path: string; values: Flat; merge?: boolean }): void };
+export interface SupportStore extends Reader {
+  list(collection: string, options: { limit: number; equal?: { field: string; value: string | boolean }; recent?: boolean }): Promise<{ id: string; data: Data }[]>;
+  transaction<T>(work: (tx: SupportTx) => Promise<T>): Promise<T>;
+}
 export type ProfileAccess =
   | { state: "eligible"; start: string; end: string; term: string; slot: 1 | 2 }
   | { state: "free" | "dates" | "inactive" | "not_artist" };

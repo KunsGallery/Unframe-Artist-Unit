@@ -1,19 +1,16 @@
 import type { User } from "firebase/auth";
+import { db } from "../firebase-client";
+import { firestoreSupportStore } from "./firestore-store";
+import { SupportError } from "./model";
+import { readArtistSupport, writeArtistSupport } from "./service";
 
-export class SupportError extends Error {
-  constructor(public readonly code: string) { super(code); }
-}
+export { SupportError };
 type Input = Record<string, string | boolean | number>;
 export async function supportApi<T>(view: string, user?: User | null, input?: Input, eventId?: string): Promise<T> {
-  const query = new URLSearchParams({ view, ...(eventId ? { eventId } : {}) });
-  const token = user ? await user.getIdToken() : "";
-  const response = await fetch("/api/artist-support?" + query, {
-    cache: "no-store", headers: { ...(token ? { authorization: "Bearer " + token } : {}), ...(input ? { "content-type": "application/json" } : {}) },
-    ...(input ? { method: "POST", body: JSON.stringify(input) } : {}),
-  });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new SupportError(body.code || "unavailable");
-  return body as T;
+  if (!db) throw new SupportError("unavailable");
+  const store = firestoreSupportStore(db);
+  const uid = user?.uid ?? "";
+  return (input ? await writeArtistSupport(store, String(input.action), uid, input) : await readArtistSupport(store, view, uid, eventId)) as T;
 }
 
 type T = (ko: string, en: string) => string;
@@ -33,6 +30,7 @@ export function supportError(error: unknown, t: T) {
     capacity: ["정원보다 더 많은 참가자를 선정할 수 없어요.", "This decision would exceed capacity."],
     not_pending: ["이 요청은 이미 처리됐거나 더 이상 열리지 않아요.", "This request was already handled or is no longer available."],
     missing: ["항목을 찾지 못했어요. 목록을 새로 열어 주세요.", "This item no longer exists. Reload the list."],
+    denied: ["지금 상태로는 처리할 수 없어요. 기기의 날짜와 시간을 확인하고 화면을 새로 열어 주세요.", "This isn't allowed right now. Check your device's date and time, then reload the page."],
     unavailable: ["지금은 연결이 되지 않아요. 잠시 뒤 다시 확인해 주세요.", "We couldn't connect. Check again in a moment."],
   };
   return t(...(messages[code] ?? messages.unavailable));

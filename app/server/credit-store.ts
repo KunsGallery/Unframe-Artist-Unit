@@ -6,6 +6,10 @@ import { documentsUrl } from "./public-firestore";
 
 const idAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 export const creditLedgerId = (uid: string, requestId: string) => createHash("sha256").update(uid + "\0" + requestId).digest("hex");
+
+export function validCreditRequestId(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
+}
 const newId = () => Array.from(randomBytes(20), (byte) => idAlphabet[byte % idAlphabet.length]).join("");
 
 type Wallet = { balance: number; lockedAt: Date | null; updateTime: string };

@@ -19,7 +19,6 @@ export type MailMessage = {
   html: string;
   text: string;
   reply_to?: string;
-  bcc?: string[];
 };
 
 const paper = "#F4F0E8";
@@ -49,16 +48,16 @@ function button(href: string, label: string) {
   return `<a href="${escapeHtml(href)}" style="display:inline-block;padding:12px 20px;background:${blue};color:#ffffff;text-decoration:none;font-size:14px;">${label}</a>`;
 }
 
-export function buildArtistMail(input: InquiryMailInput, opts: { from: string; to: string; copyTo?: string; siteUrl: string }): MailMessage {
-  const dashboard = `${opts.siteUrl}/dashboard/inquiries`;
-  const html = layout(`<tr><td style="padding-top:24px;font-family:Baskerville,'Times New Roman',serif;font-size:26px;line-height:1.3;">새 문의가 도착했습니다.</td></tr>
-<tr><td style="color:${muted};font-size:13px;">A new inquiry has arrived on u.a.u.</td></tr>
+export function buildTeamMail(input: InquiryMailInput, opts: { from: string; to: string; siteUrl: string }): MailMessage {
+  const artistPage = `${opts.siteUrl}/artist/${encodeURIComponent(input.artistSlug)}`;
+  const html = layout(`<tr><td style="padding-top:24px;font-family:Baskerville,'Times New Roman',serif;font-size:26px;line-height:1.3;">${escapeHtml(input.artistName)} 작가에게 새 문의가 도착했습니다.</td></tr>
+<tr><td style="color:${muted};font-size:13px;">작가의 문의함에 저장됐습니다. 작가에게 확인을 부탁해 주세요.</td></tr>
 ${workBlock(input)}
 <tr><td style="padding:16px;background:#ffffff;border:1px solid ${ink};">${multiline(input.message)}</td></tr>
 <tr><td style="padding:16px 0;font-size:14px;">보낸 사람: ${escapeHtml(input.requesterName)} &lt;${escapeHtml(input.requesterEmail)}&gt;<br><span style="color:${muted};">이 메일에 답장하면 문의자에게 바로 전달됩니다. Reply to this email to answer directly.</span></td></tr>
-<tr><td style="padding-bottom:24px;">${button(dashboard, "문의함에서 보기")}</td></tr>`);
-  const text = [`새 문의가 도착했습니다. / A new inquiry has arrived on u.a.u.`, "", input.workTitle || input.subjectLabel, input.workMeta || "", "", input.message, "", `보낸 사람: ${input.requesterName} <${input.requesterEmail}>`, "이 메일에 답장하면 문의자에게 바로 전달됩니다.", "", `문의함: ${dashboard}`].join("\n");
-  return { from: opts.from, to: [opts.to], subject: `[u.a.u] 새 문의 — ${input.subjectLabel}`, html, text, reply_to: input.requesterEmail, bcc: opts.copyTo ? [opts.copyTo] : undefined };
+<tr><td style="padding-bottom:24px;">${button(artistPage, "작가 페이지 보기")}</td></tr>`);
+  const text = [`${input.artistName} 작가에게 새 문의가 도착했습니다.`, "작가의 문의함에 저장됐습니다. 작가에게 확인을 부탁해 주세요.", "", input.workTitle || input.subjectLabel, input.workMeta || "", "", input.message, "", `보낸 사람: ${input.requesterName} <${input.requesterEmail}>`, "이 메일에 답장하면 문의자에게 바로 전달됩니다.", "", `작가 페이지: ${artistPage}`].join("\n");
+  return { from: opts.from, to: [opts.to], subject: `[u.a.u] ${input.artistName} 작가 새 문의 — ${input.subjectLabel}`, html, text, reply_to: input.requesterEmail };
 }
 
 export function buildRequesterMail(input: InquiryMailInput, opts: { from: string; siteUrl: string }): MailMessage {

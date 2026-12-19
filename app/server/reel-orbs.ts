@@ -1,5 +1,4 @@
 import {creditLedgerId} from "./credit-store";
-import {getFirestoreServerToken} from "./firebase-admin";
 import {documentsUrl} from "./public-firestore";
 import {paidReason,type PaidReelStyle} from "../dashboard/exhibitions/model";
 
@@ -8,28 +7,31 @@ type Result={kind:"done";cost:number;balance?:number}|{kind:"mismatch"|"busy"|"p
 type Document={fields?:Fields;updateTime?:string};
 const integer=(n:number)=>({integerValue:String(n)});
 const str=(s:string)=>({stringValue:s});
-export async function settleReel({uid,id,style,digest,cost,expectedCost=cost}:{uid:string;id:string;style:PaidReelStyle;digest:string;cost:number|null;expectedCost?:number|null}):Promise<Result>{
+// Uses the artist's own ID token. firestore.rules hold the price list and refuse any
+// other amount; a style missing from that list cannot be charged.
+export async function settleReel({idToken,uid,id,style,digest,cost,expectedCost=cost}:{idToken:string;uid:string;id:string;style:PaidReelStyle;digest:string;cost:number|null;expectedCost?:number|null}):Promise<Result>{
   const base=documentsUrl();
   if(!base)throw new Error("no_project");
-  const token=await getFirestoreServerToken();
-  const headers={authorization:"Bearer "+token,"content-type":"application/json"};
+  const headers={authorization:"Bearer "+idToken,"content-type":"application/json"};
   const entryId=creditLedgerId(uid,"reel:"+id);
   const walletPath="credit_wallets/"+encodeURIComponent(uid);
   const receiptPath="credit_ledger/"+entryId;
   const name=(path:string)=>base.slice(base.indexOf("projects/"))+"/"+path;
-  const read=async(path:string):Promise<Document|null>=>{
+  const read=async(path:string,hidden=false):Promise<Document|null>=>{
     const res=await fetch(base+"/"+path,{headers,cache:"no-store",signal:AbortSignal.timeout(4900)});
-    if(res.status===404)return null;
+    // Rules answer 403, not 404, for a ledger entry that does not exist yet.
+    if(res.status===404||(hidden&&res.status===403))return null;
     if(!res.ok)throw new Error("firestore_read");
     return res.json();
   };
   const receipt=async():Promise<Result|null>=>{
-    const fields=(await read(receiptPath))?.fields;
+    const fields=(await read(receiptPath,true))?.fields;
     if(!fields)return null;
     const price=-Number(fields.delta?.integerValue);
     return fields.uid?.stringValue===uid&&fields.reason?.stringValue===paidReason(style)&&fields.renderDigest?.stringValue===digest&&Number.isSafeInteger(price)&&price>0
       ?{kind:"done",cost:price}:{kind:"mismatch"};
   };
+  let refused=false;
   for(let round=0;round<2;round++){
     const existing=await receipt();
     if(existing)return existing;
@@ -48,8 +50,10 @@ export async function settleReel({uid,id,style,digest,cost,expectedCost=cost}:{u
     try{
       const res=await fetch(base+":commit",{method:"POST",headers,body:JSON.stringify({writes}),cache:"no-store",signal:AbortSignal.timeout(4900)});
       if(res.ok)return {kind:"done",cost,balance:balance-cost};
-      if(![400,409,412,429,500,503].includes(res.status))return {kind:"pending"};
+      // Either the balance moved after it was read, or the rules have no such price.
+      refused=res.status===403;
+      if(![400,403,409,412,429,500,503].includes(res.status))return {kind:"pending"};
     } catch { return await receipt().catch(()=>null) || {kind:"pending"}; }
   }
-  return await receipt().catch(()=>null) || {kind:"pending"};
+  return await receipt().catch(()=>null) || {kind:refused?"disabled":"pending"};
 }

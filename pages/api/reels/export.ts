@@ -25,7 +25,7 @@ export default async function handler(req:NextApiRequest,res:NextApiResponse){
     if(!r.ok)throw new Error("account_check");
     const artist=await r.json();
     if(artist?.fields?.accountType?.stringValue!=="artist")return res.status(403).json({code:"artist"});
-    const result=await settleReel({uid,id,style,digest,cost,expectedCost});
+    const result=await settleReel({idToken:token,uid,id,style,digest,cost,expectedCost});
     if(result.kind==="done")return res.status(200).json(result);
     if(result.kind==="balance")return res.status(402).json({code:"balance",balance:result.balance});
     return res.status(["pending","disabled"].includes(result.kind)?503:409).json({code:result.kind});

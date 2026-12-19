@@ -10,7 +10,7 @@ function loadSource(path) {
 }
 const { handleInquiry } = loadSource("app/server/inquiry-handler.ts");
 const { inquiryPurposes } = loadSource("app/inquiry-purposes.ts");
-const { buildArtistMail, buildRequesterMail } = loadSource("app/server/inquiry-email.ts");
+const { buildTeamMail, buildRequesterMail } = loadSource("app/server/inquiry-email.ts");
 
 const profile = { ownerUid: "artist-uid", artistName: "프링", published: true, siteWorks: [{ id: "w1", title: "Blue Room", imageUrl: "https://a/w1.jpg", year: "2026", medium: "Oil", dimensions: "10x10" }, { id: "w2", title: "", imageUrl: "https://a/w2.jpg" }] };
 const message = "Is this work still available?";
@@ -21,10 +21,9 @@ function deps(overrides = {}) {
     verifyToken: async () => ({ uid: "requester-uid", email: "req@x.com", name: "Kim", emailVerified: true }),
     readProfile: async () => profile,
     saveInquiry: async (_token, data) => { calls.saved.push(data); return { id: "inq1" }; },
-    lookupEmail: async () => "artist@x.com",
     send: async (mail) => { calls.sent.push(mail); return true; },
-    buildArtistMail, buildRequesterMail, purposes: inquiryPurposes,
-    config: { from: "u.a.u <hello@uau.unframe.kr>", siteUrl: "https://uau.unframe.kr", mailEnabled: true },
+    buildTeamMail, buildRequesterMail, purposes: inquiryPurposes,
+    config: { from: "u.a.u <hello@uau.unframe.kr>", teamTo: "team@x.com", siteUrl: "https://uau.unframe.kr", mailEnabled: true },
     ...overrides,
   };
   return { value, calls };
@@ -95,18 +94,18 @@ test("rules rejection returns 403 and sends nothing", async () => {
   assert.equal(calls.sent.length, 0);
 });
 
-test("happy path emails artist then requester", async () => {
+test("happy path emails the team then the requester", async () => {
   const { value, calls } = deps();
   const result = await handleInquiry("t", { artistSlug: "pring", workId: "w1", message }, value);
   assert.deepEqual(result, { status: 200, body: { ok: true, id: "inq1", emailed: true } });
   assert.equal(calls.sent.length, 2);
-  assert.deepEqual(calls.sent[0].to, ["artist@x.com"]);
+  assert.deepEqual(calls.sent[0].to, ["team@x.com"]);
   assert.equal(calls.sent[0].reply_to, "req@x.com");
   assert.deepEqual(calls.sent[1].to, ["req@x.com"]);
 });
 
-test("unknown artist email skips only the artist mail", async () => {
-  const { value, calls } = deps({ lookupEmail: async () => null });
+test("without a team address only the receipt is sent", async () => {
+  const { value, calls } = deps({ config: { from: "u.a.u <hello@uau.unframe.kr>", siteUrl: "https://uau.unframe.kr", mailEnabled: true } });
   const result = await handleInquiry("t", { artistSlug: "pring", workId: "w1", message }, value);
   assert.equal(result.status, 200);
   assert.equal(result.body.emailed, false);
@@ -115,7 +114,7 @@ test("unknown artist email skips only the artist mail", async () => {
 });
 
 test("mail failure still saves the inquiry", async () => {
-  const { value } = deps({ send: async () => { throw new Error("resend down"); }, lookupEmail: async () => { throw new Error("admin down"); } });
+  const { value } = deps({ send: async () => { throw new Error("resend down"); } });
   const result = await handleInquiry("t", { artistSlug: "pring", workId: "w1", message }, value);
   assert.deepEqual(result, { status: 200, body: { ok: true, id: "inq1", emailed: false } });
 });
@@ -127,11 +126,11 @@ test("disabled mail sends nothing", async () => {
   assert.equal(calls.sent.length, 0);
 });
 
-test("unverified requester email gets no receipt but the artist is still told", async () => {
+test("unverified requester email gets no receipt but the team is still told", async () => {
   const { value, calls } = deps({ verifyToken: async () => ({ uid: "u", email: "someone@else.com", name: "Kim", emailVerified: false }) });
   const result = await handleInquiry("t", { artistSlug: "pring", workId: "w1", message }, value);
   assert.equal(result.status, 200);
   assert.equal(result.body.emailed, true);
   assert.equal(calls.sent.length, 1);
-  assert.deepEqual(calls.sent[0].to, ["artist@x.com"]);
+  assert.deepEqual(calls.sent[0].to, ["team@x.com"]);
 });

@@ -6,6 +6,18 @@
 
 ## Firebase
 
-Uses the existing Firebase production server account and its Datastore scope. Deployment must have a matching `NEXT_PUBLIC_FIREBASE_PROJECT_ID` and `FIREBASE_ADMIN_PROJECT_ID`, plus `FIREBASE_ADMIN_CLIENT_EMAIL` and `FIREBASE_ADMIN_PRIVATE_KEY`. Leave the private key in the hosting service settings. No new secrets or Firestore rule deployment are required. The three collections `artist_feedback_requests`, `guest_open_tables`, and `guest_open_table_applications` remain denied to direct clients by default; only the application server reads/writes them after the checks above. Public schedule responses contain only event fields and never private applications. Any missing server credential returns a temporary-unavailable response, not an empty calendar.
+No service account key is involved. The browser reads and writes with the Firebase client SDK as the signed-in user, and `firestore.rules` decide everything against the server clock: the paid membership half, the application window, one request per artist, staff roles and capacity. The checks in `app/artist-support/service.ts` only choose the message to show.
 
-Local API uses Firestore and Auth emulators only with a `demo-` project; production uses the existing Firebase ID token verification. The artist support unit suite runs through `npm test`. For launch, load the public schedule and confirm it shows the real empty state unless a session was published. Verify member entitlement with an existing paid account if one can be used without creating a real request.
+- `artist_feedback_requests`, `guest_open_table_applications`: readable by that artist and by active super admins, editors and curators.
+- `guest_open_tables`: a published session is readable by anyone, as a raw document. Never add staff or applicant data to it.
+- `artist_support_staff`: staff only. Who handled each item, and the selected count per session.
+
+The membership calendar exists twice, in `app/artist-support/model.ts` and in `firestore.rules`. Change both together; `npm run test:firestore-rules` compares them day by day.
+
+Deploy the rules before the site (`firestore.rules` replaces everything that is live, so compare it with the rules in the Firebase console first):
+
+    npx firebase-tools deploy --only firestore:rules --project unframe-uau
+
+After release, load `/open-table` signed out and confirm it shows the real empty state rather than a connection message. Verify member entitlement with an existing paid account if one can be used without creating a real request.
+
+Rules tests need a Firestore emulator on 127.0.0.1:8080. On a Korean macOS start it with `JAVA_TOOL_OPTIONS="-Duser.language=en"`; under a Korean locale the emulator loops on a missing message file.
