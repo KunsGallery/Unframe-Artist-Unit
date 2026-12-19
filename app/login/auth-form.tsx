@@ -1,5 +1,6 @@
 "use client";
 
+import { entryRoutes } from "./entry-intent";
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { createUserWithEmailAndPassword, getAdditionalUserInfo, signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
@@ -18,8 +19,7 @@ export function AuthForm({ locale, intent }: { locale: Locale; intent?: string }
   const [notice, setNotice] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const destination = intent === "portfolio" ? "/dashboard/profile" : intent === "crew" ? "/dashboard#crew" : "/dashboard";
-  const onboarding = intent === "portfolio" || intent === "crew" ? `/onboarding?intent=${intent}` : "/onboarding";
+  const {destination, onboarding} = entryRoutes(intent);
 
   async function routeAfterAuth(uid: string, isNewUser = false) {
     if (isNewUser || !db) {
@@ -79,7 +79,7 @@ export function AuthForm({ locale, intent }: { locale: Locale; intent?: string }
     {mode === "signin" && <button type="button" className="text-link" disabled={pending} onClick={resetPassword}>{tx(locale, "Forgot password?", "비밀번호를 잊으셨나요?")}</button>}
     {notice && <p role="status">{notice}</p>}
     <div className="auth-divider"><span>{tx(locale, "or", "또는")}</span></div>
-    <SocialLoginButtons locale={locale} />
+    <SocialLoginButtons locale={locale} intent={intent} />
     {error && <p className="auth-error" role="alert">{error}</p>}
   </form>;
 }

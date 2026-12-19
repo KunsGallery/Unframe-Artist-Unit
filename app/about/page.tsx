@@ -14,7 +14,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
 };
 
-export default function AboutPage() {
+export default function AboutPage({ searchParams }: { searchParams?: { for?: string | string[] } }) {
+  // Fixed audience IDs only. A role link neither changes an account nor confers access.
+  const selected = audiences.find(a => a.id === searchParams?.for);
   const locale = getServerLocale();
   const t = (ko: string, en: string) => locale === "ko" ? ko : en;
   const faq = [
@@ -26,13 +28,23 @@ export default function AboutPage() {
   ];
   return <main className="page-wrap about-guide">
     <header className="ag-hero" id="guide-top">
-      <div><p className="ag-kicker">ABOUT / UNFRAME ART UNION</p>
+      {selected ? <div className="ag-first-step" aria-labelledby="first-step-heading">
+        <p className="ag-kicker">{selected.label} / {t("첫걸음", "FIRST STEP")}</p>
+        <h1 id="first-step-heading">{selected.first.headline[locale]}</h1>
+        <p className="ag-intro">{selected.first.prompt[locale]}</p>
+        <div className="ag-first-links">
+          <span className="ag-access">{selected.first.access[locale]}</span>
+          <Link className="ag-first-cta" href={selected.first.href}>{selected.first.action[locale]} <ArrowUpRight size={18} aria-hidden="true"/></Link>
+          {selected.id === "artist" && <Link className="ag-link" href="/portfolio-example">{t("로그인 없이 예시 보기", "View a sample without signing in")} <ArrowUpRight size={15} aria-hidden="true"/></Link>}
+          <a className="ag-link" href={`#${selected.id}`}>{t("이 역할의 무료·유료 안내", "Free and paid guide for this role")} <ArrowDown size={15} aria-hidden="true"/></a>
+        </div>
+      </div> : <div><p className="ag-kicker">ABOUT / UNFRAME ART UNION</p>
         <h1>{t("작품 한 점에서,", "One work,")}<br/>{t("다음 만남으로.", "many ways in.")}</h1>
         <p className="ag-intro">{t("어떤 작가는 전시 제안에 보낼 세 점을 고르고, 어떤 관람객은 어제 본 작품의 제목을 다시 찾아요. U.A.U는 인사동 전시 현장에서 시작해 작품과 사람, 그다음 이야기를 이어주는 곳이에요.", "An artist picks three pieces for an exhibition proposal. A visitor looks up a work they saw yesterday. U.A.U grew out of exhibitions in Insadong to help those encounters continue.")}</p>
         <a className="ag-link ag-meet-pring" href="#pring">{t("프링이 만나기", "Meet Pring")} <ArrowDown size={15} aria-hidden="true"/></a>
-      </div>
+      </div>}
       <nav className="ag-index" aria-label={t("관심별 이용 안내", "Choose your guide")}><p className="ag-kicker">{t("어떻게 이용하고 싶으세요?", "WHAT BRINGS YOU HERE?")}</p>
-        {audiences.map((a,i)=><a key={a.id} href={`#${a.id}`}><span className="ag-number">0{i+1}</span><div><strong>{a.name[locale]}</strong><small>{a.task[locale]}</small></div><ArrowDown size={19} aria-hidden="true"/></a>)}
+        {audiences.map((a,i)=><Link key={a.id} prefetch={false} href={`/about?for=${a.id}#guide-top`} aria-current={selected?.id === a.id ? "page" : undefined}><span className="ag-number">0{i+1}</span><div><strong>{a.name[locale]}</strong><small>{a.task[locale]}</small></div><ArrowUpRight size={19} aria-hidden="true"/></Link>)}
       </nav>
     </header>
     <section className="ag-band" aria-labelledby="quick"><p className="ag-kicker">01 / QUICK GUIDE</p><h2 id="quick">{t("무료로 어디까지 가능할까요?", "What can I do for free?")}</h2>

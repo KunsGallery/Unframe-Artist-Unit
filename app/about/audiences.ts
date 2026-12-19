@@ -16,11 +16,15 @@ export const friendsMembership: PaidPlan = {
   status: w("컬렉터와 아트러버에게 같은 멤버십이에요. 가격·혜택·신청 일정은 아직 확정되지 않았어요.", "Collectors and art lovers share the same membership. Pricing, benefits and sign-up dates are not final."),
 };
 type Audience = { id: string; name: Words; label: string; task: Words; free: Words; paid: Words; paidPlan?: PaidPlan;
+  first: { headline: Words; prompt: Words; access: Words; href: string; action: Words };
   headline: Words; story: Words; actions: Words[]; example: Words; links: { href: string; label: Words }[] };
 
 export const audiences: Audience[] = [
   {
     id: "artist", name: w("작가", "Artist"), label: "ARTIST",
+    first: { headline: w("보낼 곳을 떠올리고, 작품을 고르세요.", "Choose the works for one reader."),
+      prompt: w("같은 연작이라도 공모 심사자와 처음 만나는 갤러리에게 보여주고 싶은 순서는 다를 수 있어요. 내 작업에서 이번에 보낼 작품만 골라 순서를 바꿔보세요.", "An open-call jury and a gallery meeting you for the first time may need different introductions. Choose the works you want to send this time and arrange them in your own order."),
+      access: w("무료 · 작가 계정으로 로그인", "Free · artist sign-in required"), href: "/dashboard/portfolio", action: w("내 작품으로 포트폴리오 만들기", "Make a portfolio with my works") },
     task: w("작업을 소개하고 싶어요", "I want to show my practice"),
     free: w("작품 등록, 이력 정리, 작품을 골라 만드는 포트폴리오", "Archive works, keep a CV and select pieces for a portfolio"),
     paid: w("선택 사항. 작가 멤버십의 구성과 판매 상태는 아래에 따로 안내해요.", "Optional artist pass. See benefits and availability below."),
@@ -36,6 +40,9 @@ export const audiences: Audience[] = [
   },
   {
     id: "gallery", name: w("갤러리", "Gallery"), label: "GALLERY",
+    first: { headline: w("다음 전시에 초대하고 싶은 작가를 만나세요.", "Find an artist for your next show."),
+      prompt: w("기획 중인 전시에 어울리는 매체 하나를 골라보세요. 눈길이 가는 작가의 이름을 누르면 대표작 한 점 너머로 어떤 작업을 이어왔는지 살펴볼 수 있어요.", "Start with a medium that fits a show you have in mind. Open an artist’s name to see the body of work behind the image that first caught your eye."),
+      access: w("무료 · 로그인 없이 열람", "Free · no sign-in to browse"), href: "/artists", action: w("매체별로 작가 찾기", "Find artists by medium") },
     task: w("다음 전시에 함께할 작가를 찾고 싶어요", "I’m looking for artists to exhibit"),
     free: w("공개 작품 탐색, 갤러리 권한 승인 후 내 공간과 전시 기록 관리", "Browse works; manage your space and exhibitions after gallery approval"),
     paid: galleryMembership.summary, paidPlan: galleryMembership,
@@ -51,6 +58,9 @@ export const audiences: Audience[] = [
   },
   {
     id: "collector", name: w("컬렉터", "Collector"), label: "COLLECTOR",
+    first: { headline: w("한 번 더 보고 싶은 작품부터.", "Start with a work you would look at twice."),
+      prompt: w("작품을 열어 재료와 크기를 살펴보세요. 마음이 더 간다면 ‘같은 연작에 작은 작품도 있나요?’처럼 그 작품에서 시작된 질문을 남길 수 있어요. 문의가 구매 약속은 아니에요.", "Open a work to see its medium and size. If you’re still curious, ask a question about that particular piece, like whether the artist made smaller works in the series. An inquiry isn’t a purchase."),
+      access: w("무료 · 열람은 비회원, 문의는 로그인", "Free · browse as a guest, sign in to inquire"), href: "/works", action: w("마음에 남는 작품 찾기", "Find a work to revisit") },
     task: w("마음에 남은 작품을 다시 찾고 싶어요", "I want to find a work again"),
     free: w("로그인 후 작품 저장, 작가 팔로우, 작품 문의", "Sign in to save works, follow artists and send work inquiries"),
     paid: friendsMembership.summary, paidPlan: friendsMembership,
@@ -65,6 +75,9 @@ export const audiences: Audience[] = [
   },
   {
     id: "art-lover", name: w("아트러버 · 일반 관람", "Art lover · visitor"), label: "ART LOVER",
+    first: { headline: w("전시 하나를 골라, 작가를 따라가 보세요.", "Pick an exhibition and follow a name."),
+      prompt: w("미술 용어를 몰라도 괜찮아요. 전시 기록에서 기획한 갤러리와 참여 작가의 이름을 보고, 낯선 이름 하나를 골라 다음 작품으로 건너가 보세요.", "You don’t need the vocabulary first. Look at the gallery and participating artists in an exhibition record, then follow an unfamiliar name to see another work."),
+      access: w("무료 · 계정 없이 관람", "Free · no account needed"), href: "/projects", action: w("전시 기록에서 시작하기", "Start with the exhibition archive") },
     task: w("가입하지 않고 구경부터 할래요", "I’d like to look around first"),
     free: w("가입 없이 공개 작가·작품·전시 보기", "Browse public artists, works and exhibitions without an account"),
     paid: friendsMembership.summary, paidPlan: friendsMembership,

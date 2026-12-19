@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { entryRoutes } from "./entry-intent";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   getAdditionalUserInfo,
@@ -18,27 +19,28 @@ const providers = [
   { id: "google", name: "Google" },
 ] as const;
 
-export function SocialLoginButtons({ locale }: { locale: Locale }) {
+export function SocialLoginButtons({ locale, intent }: { locale: Locale; intent?: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function routeAfterAuth(user: User, isNewUser = false) {
+  const { destination, onboarding } = entryRoutes(intent);
+  const routeAfterAuth = useCallback(async (user: User, isNewUser = false) => {
     if (isNewUser) {
-      router.replace("/onboarding");
+      router.replace(onboarding);
       return;
     }
     if (!db) {
-      router.replace("/dashboard");
+      router.replace(destination);
       return;
     }
     try {
       const profile = await getDoc(doc(db, "users", user.uid));
-      router.replace(profile.data()?.onboardingCompleted === true ? "/dashboard" : "/onboarding");
+      router.replace(profile.data()?.onboardingCompleted === true ? destination : onboarding);
     } catch {
-      router.replace("/dashboard");
+      router.replace(destination);
     }
-  }
+  }, [destination, onboarding, router]);
 
   useEffect(() => {
     if (!auth || !firebaseConfigured) return;
@@ -56,7 +58,7 @@ export function SocialLoginButtons({ locale }: { locale: Locale }) {
           ),
         );
       });
-  }, [locale, router]);
+  }, [locale, routeAfterAuth]);
 
   async function signInWithGoogle() {
     if (!auth || !firebaseConfigured) {

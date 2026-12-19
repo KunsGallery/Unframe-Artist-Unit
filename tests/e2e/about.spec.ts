@@ -26,8 +26,10 @@ for (const viewport of [{width:1440,height:960}, {width:390,height:844}, {width:
     await expect(page).toHaveURL(/\/about#gallery$/);
     for (const slug of ["artist","gallery","collector","art-lover"]) {
       const target = page.locator(`section#${slug}`);
-      await index.locator(`a[href="#${slug}"]`).click();
-      await expect(page).toHaveURL(new RegExp(`/about#${slug}$`));
+      await index.locator(`a[href="/about?for=${slug}#guide-top"]`).click();
+      await expect(index.locator('[aria-current="page"]')).toHaveAttribute("href", `/about?for=${slug}#guide-top`);
+      await page.getByRole("link",{name:"이 역할의 무료·유료 안내"}).click();
+      await expect(page).toHaveURL(new RegExp(`for=${slug}#${slug}$`));
       await expect(target.getByRole("heading",{level:3})).toBeInViewport();
       const box = await target.getByRole("heading",{level:3}).boundingBox();
       expect(box!.y).toBeGreaterThan(0);
@@ -78,4 +80,48 @@ test("English locale, pass disclosure and real article link", async ({page}) => 
   await page.getByRole("link",{name:"Membership details and availability"}).click();
   await expect(page).toHaveURL(/\/membership$/);
   await expect(page.getByRole("heading",{level:1})).toBeVisible();
+});
+
+const firstSteps = [
+  { role:"artist", label:"내 작품으로 포트폴리오 만들기", url:"/dashboard/portfolio" },
+  { role:"gallery", label:"매체별로 작가 찾기", url:"/artists" },
+  { role:"collector", label:"마음에 남는 작품 찾기", url:"/works" },
+  { role:"art-lover", label:"전시 기록에서 시작하기", url:"/projects" },
+];
+test("a shared first-step link takes each reader to a real destination and survives Back", async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  for (const step of firstSteps) {
+    await page.goto(`/about?for=${step.role}`); // QR or shared link, no fragment required
+    const card = page.locator(".ag-first-step");
+    await expect(card.getByRole("heading",{level:1})).toBeInViewport();
+    await expect(card).toContainText("무료");
+    await card.getByRole("link",{name:step.label}).click();
+    await expect(page).toHaveURL(new RegExp(step.url + "$"));
+    if (step.role === "artist") {
+      const signIn = page.getByRole("link",{name:"로그인하고 내 포트폴리오 열기"});
+      await expect(signIn).toHaveAttribute("href", "/login?intent=portfolio-studio");
+      await signIn.click();
+      await expect(page.getByRole("heading",{level:1})).toHaveText("U.A.U 로그인");
+      await page.goBack();
+    } else {
+      await expect(page.locator("main h1")).toBeVisible();
+    }
+    await page.goBack();
+    await expect(card.getByRole("link",{name:step.label})).toBeVisible();
+  }
+});
+
+test("old anchors, unknown and duplicate roles do not select a wrong guide", async ({page})=>{
+  for (const url of ["/about#gallery","/about?for=unknown","/about?for=artist&for=gallery"]) {
+    await page.goto(url);
+    await expect(page.locator("main h1")).toContainText("작품 한 점에서");
+    await expect(page.locator(".ag-index [aria-current]")).toHaveCount(0);
+    if (url.includes("#gallery")) await expect(page.locator("#gallery-title")).toBeInViewport();
+  }
+  await page.goto("/about?for=artist");
+  await page.getByRole("button",{name:"EN",exact:true}).click();
+  await expect(page.locator(".ag-first-step h1")).toContainText("Choose the works");
+  await page.getByRole("link",{name:"View a sample without signing in"}).click();
+  await expect(page).toHaveURL(/\/portfolio-example$/);
+  await expect(page.getByRole("heading",{level:1})).toHaveText("Artist A");
 });
