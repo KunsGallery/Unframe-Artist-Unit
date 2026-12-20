@@ -44,3 +44,15 @@ test("non-https images are left out", () => {
   const mail = buildTeamMail({ ...input, imageUrl: "javascript:alert(1)" }, { from: "f@x.com", to: "team@x.com", siteUrl });
   assert.ok(!mail.html.includes("javascript:"));
 });
+
+test("the hero image address cannot break out of the style", () => {
+  const { html } = buildTeamMail({ ...input, imageUrl: "https://a.example/x');color:red;('.jpg?a=1&b=\"2" }, { from: "f@x.com", to: "team@x.com", siteUrl });
+  assert.ok(!html.includes("');color:red"));
+  assert.ok(html.includes("https://a.example/x%27%29;color:red;%28%27.jpg"));
+});
+
+test("mail without an image still has its heading", () => {
+  const { html } = buildRequesterMail({ ...input, imageUrl: undefined }, { from: "f@x.com", siteUrl });
+  assert.ok(html.includes("프링 작가에게 문의가 전달되었습니다."));
+  assert.ok(!html.includes("url("));
+});

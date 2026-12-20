@@ -5,7 +5,7 @@ import type { InquiryMailInput, MailMessage } from "./inquiry-email";
 export type InquiryRequest = { artistSlug: string; message: string; workId?: string; purpose?: string; locale?: "en" | "ko" };
 
 type Purpose = { readonly id: string; readonly en: string; readonly ko: string };
-type Work = { id?: string; title?: string; imageUrl?: string; year?: string; medium?: string; dimensions?: string };
+type Work = { id?: string; title?: string; imageUrl?: string; displayImageUrl?: string; year?: string; medium?: string; dimensions?: string };
 
 export type InquiryDeps = {
   verifyToken(token: string): Promise<{ uid: string; email?: string; name?: string; emailVerified?: boolean }>;
@@ -50,17 +50,21 @@ export async function handleInquiry(token: string | undefined, body: unknown, de
   const artistName = String(profile.artistName || profile.displayName || "U.A.U");
 
   let fields: { workId: string; workTitle: string; artworkImageUrl?: string; artworkYear?: string; artworkMedium?: string; artworkDimensions?: string };
-  let mailWork: Pick<InquiryMailInput, "workTitle" | "workMeta" | "imageUrl">;
+  let mailWork: Pick<InquiryMailInput, "workTitle" | "workMeta" | "imageUrl" | "aboutWork">;
+  const works = (profile.siteWorks as Work[] | undefined) || [];
   if (request.workId) {
-    const work = ((profile.siteWorks as Work[] | undefined) || []).find((item) => item.id === request.workId);
+    const work = works.find((item) => item.id === request.workId);
     if (!work || !work.title?.trim() || !work.imageUrl?.trim()) return fail(404, "This work is no longer available.");
     fields = { workId: request.workId, workTitle: work.title, artworkImageUrl: work.imageUrl, artworkYear: work.year || "", artworkMedium: work.medium || "", artworkDimensions: work.dimensions || "" };
-    mailWork = { workTitle: work.title, workMeta: [work.year, work.medium, work.dimensions].filter(Boolean).join(" · "), imageUrl: work.imageUrl };
+    mailWork = { workTitle: work.title, workMeta: [work.year, work.medium, work.dimensions].filter(Boolean).join(" · "), imageUrl: work.displayImageUrl || work.imageUrl, aboutWork: true };
   } else {
     const purpose = deps.purposes.find((item) => item.id === (request.purpose || deps.purposes[0]?.id));
     if (!purpose) return fail(400, "Choose a purpose for this inquiry.");
     fields = { workId: "artist-profile", workTitle: request.locale === "en" ? purpose.en : purpose.ko };
-    mailWork = { workTitle: fields.workTitle };
+    // The artist's first complete work leads the mail, as it does in the artist directory.
+    const lead = works.find((item) => item.title?.trim() && item.imageUrl?.trim());
+    const cover = typeof profile.siteCoverImageUrl === "string" ? profile.siteCoverImageUrl : undefined;
+    mailWork = { workTitle: fields.workTitle, imageUrl: lead?.displayImageUrl || lead?.imageUrl || cover };
   }
 
   const requesterName = requester.name || requester.email;

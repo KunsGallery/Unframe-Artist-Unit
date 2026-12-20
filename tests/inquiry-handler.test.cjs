@@ -134,3 +134,20 @@ test("unverified requester email gets no receipt but the team is still told", as
   assert.equal(calls.sent.length, 1);
   assert.deepEqual(calls.sent[0].to, ["team@x.com"]);
 });
+
+test("work mail shows the work, contact mail the artist's first complete work, then the cover", async () => {
+  const hero = async (request, artist = profile) => {
+    const { value, calls } = deps({ readProfile: async () => artist });
+    await handleInquiry("t", { artistSlug: "pring", message, ...request }, value);
+    return { html: calls.sent[0].html, saved: calls.saved[0] };
+  };
+  assert.ok((await hero({ workId: "w1" })).html.includes("https://a/w1.jpg"));
+  const contact = await hero({ purpose: "curation" });
+  assert.ok(contact.html.includes("https://a/w1.jpg"));
+  assert.ok(contact.html.includes("문의 목적"));
+  assert.equal(contact.saved.artworkImageUrl, undefined);
+  const display = { ...profile, siteWorks: [{ ...profile.siteWorks[0], displayImageUrl: "https://a/w1-display.webp" }] };
+  assert.ok((await hero({ purpose: "other" }, display)).html.includes("https://a/w1-display.webp"));
+  assert.ok((await hero({ purpose: "other" }, { ...profile, siteWorks: [], siteCoverImageUrl: "https://a/cover.jpg" })).html.includes("https://a/cover.jpg"));
+  assert.ok(!(await hero({ purpose: "other" }, { ...profile, siteWorks: undefined })).html.includes("url("));
+});

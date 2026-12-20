@@ -6,7 +6,10 @@ export type InquiryMailInput = {
   subjectLabel: string;
   workTitle?: string;
   workMeta?: string;
+  /** Large image at the top: the work asked about, or the artist's lead work. */
   imageUrl?: string;
+  /** True when the inquiry is about one work rather than the artist. */
+  aboutWork?: boolean;
   message: string;
   requesterName: string;
   requesterEmail: string;
@@ -37,20 +40,13 @@ function multiline(value: string) {
   return escapeHtml(value).replace(/\r?\n/g, "<br>");
 }
 
-// The team notice is painted blue with a paper panel; the receipt is paper with a
-// blue panel. Text a person typed always sits on paper, because mail apps turn
-// addresses in it into blue links.
-type Theme = { page: string; text: string; panel: string; panelText: string; highlight: string; highlightText: string };
-const teamTheme: Theme = { page: blue, text: paper, panel: paper, panelText: ink, highlight: blueSoft, highlightText: ink };
-const receiptTheme: Theme = { page: paper, text: ink, panel: blue, panelText: paper, highlight: blueSoft, highlightText: ink };
-
-function layout(theme: Theme, preview: string, body: string) {
-  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>:root{color-scheme:light only;}@media (max-width:480px){.px{padding-left:22px !important;padding-right:22px !important;}.title{font-size:30px !important;}}</style></head>
-<body style="margin:0;padding:0;background:${theme.page};" bgcolor="${theme.page}"><div style="display:none;max-height:0;overflow:hidden;">${escapeHtml(preview.slice(0, 90))}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${theme.page}" style="background:${theme.page};"><tr><td align="center">
+// Artwork leads. Brand blue is kept for the button; larger areas use its pastel.
+function layout(preview: string, body: string) {
+  return `<!doctype html><html lang="ko" xmlns:v="urn:schemas-microsoft-com:vml"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>:root{color-scheme:light only;}@media (max-width:480px){.px{padding-left:22px !important;padding-right:22px !important;}.title{font-size:30px !important;}.hero{height:440px !important;}.gap{width:28px !important;}}</style></head>
+<body style="margin:0;padding:0;background:${paper};" bgcolor="${paper}"><div style="display:none;max-height:0;overflow:hidden;">${escapeHtml(preview.slice(0, 90))}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${paper}" style="background:${paper};"><tr><td align="center">
 <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;color:${theme.text};font-family:${sans};font-size:15px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere;">
-<tr><td class="px" style="padding:28px 36px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding-bottom:14px;border-bottom:1px solid ${theme.text};font-family:${serif};font-size:26px;line-height:1;letter-spacing:-1px;color:${theme.text};">u.a.u</td><td align="right" valign="bottom" style="padding-bottom:14px;border-bottom:1px solid ${theme.text};font-size:11px;line-height:1.3;letter-spacing:1.5px;color:${theme.text};">UNFRAME ARTIST UNIT</td></tr></table></td></tr>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;color:${ink};font-family:${sans};font-size:15px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere;">
 ${body}
 <tr><td class="px" bgcolor="${ink}" style="padding:26px 36px;background:${ink};font-size:12px;color:${paper};">u.a.u — A gallery that stays connected.</td></tr>
 </table>
@@ -58,57 +54,70 @@ ${body}
 </td></tr></table></body></html>`;
 }
 
-function heading(title: string, note: string) {
-  return `<tr><td class="px title" style="padding:34px 36px 0;font-family:${serif};font-size:38px;line-height:1.18;letter-spacing:-0.045em;">${title}</td></tr>
-<tr><td class="px" style="padding:14px 36px 30px;font-size:14px;">${note}</td></tr>`;
+// Only https, with every character that could end a CSS url() or attribute encoded.
+function safeImageUrl(value?: string) {
+  if (!/^https:\/\//.test(value || "")) return "";
+  try { return new URL(value!).href.replace(/['"()<>\\\s]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`); } catch { return ""; }
 }
 
-function workImage(input: InquiryMailInput) {
-  return /^https:\/\//.test(input.imageUrl || "") ? `<tr><td><img src="${escapeHtml(input.imageUrl!)}" alt="${escapeHtml(input.workTitle || input.subjectLabel)}" width="600" style="display:block;width:100%;height:auto;border:0;"></td></tr>` : "";
+// The artwork fills the top as a background, with the name on a small label and the
+// heading on a solid panel so both stay readable over any work. Outlook on Windows
+// needs VML for background images. Without an image the panel stands alone.
+function hero(input: InquiryMailInput, title: string, note: string) {
+  const brand = `<span style="font-family:${serif};font-size:24px;line-height:1;letter-spacing:-1px;">u.a.u</span>`;
+  const unit = `<span style="font-size:10px;letter-spacing:1.5px;">UNFRAME ARTIST UNIT</span>`;
+  const words = `<div class="title" style="font-family:${serif};font-size:38px;line-height:1.16;letter-spacing:-0.05em;">${title}</div><div style="padding-top:12px;font-size:14px;">${note}</div>`;
+  const image = safeImageUrl(input.imageUrl);
+  if (!image) return `<tr><td class="px" bgcolor="${blueSoft}" style="padding:26px 36px 34px;background:${blueSoft};">${brand}&nbsp;&nbsp; ${unit}<div style="height:64px;line-height:64px;">&nbsp;</div>${words}</td></tr>`;
+  const url = escapeHtml(image);
+  return `<tr><td class="hero" height="540" valign="top" background="${url}" bgcolor="${blueSoft}" style="height:540px;background-color:${blueSoft};background-image:url('${url}');background-position:center;background-size:cover;background-repeat:no-repeat;">
+<!--[if mso]><v:rect fill="true" stroke="false" style="width:600px;height:540px;"><v:fill type="frame" src="${url}" color="${blueSoft}"/><v:textbox inset="0,0,0,0"><![endif]-->
+<table class="hero" role="presentation" width="100%" height="540" cellpadding="0" cellspacing="0" border="0" style="height:540px;"><tr><td valign="top" colspan="2"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${paper}" style="padding:14px 20px;background:${paper};color:${ink};">${brand}&nbsp;&nbsp; ${unit}</td></tr></table></td></tr>
+<tr><td valign="bottom" style="vertical-align:bottom;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="px" bgcolor="${paper}" style="padding:28px 36px 24px;background:${paper};color:${ink};">${words}</td></tr></table></td><td class="gap" width="72" style="width:72px;font-size:0;">&nbsp;</td></tr></table>
+<!--[if mso]></v:textbox></v:rect><![endif]-->
+</td></tr>`;
 }
 
-function details(rows: Array<[string, string]>, color: string) {
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="color:${color};">${rows.map(([label, value], index) => {
-    const line = index ? `border-top:1px dashed ${color};` : "";
+function details(rows: Array<[string, string]>) {
+  return `<tr><td class="px" bgcolor="${blueSoft}" style="padding:16px 36px;background:${blueSoft};"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="color:${ink};">${rows.map(([label, value], index) => {
+    const line = index ? `border-top:1px dashed ${ink};` : "";
     return `<tr><td width="84" valign="top" style="padding:12px 12px 12px 0;${line}font-size:12px;line-height:1.8;">${label}</td><td valign="top" style="padding:12px 0;${line}font-size:15px;">${value}</td></tr>`;
-  }).join("")}</table>`;
+  }).join("")}</table></td></tr>`;
 }
 
 function inquiryRows(input: InquiryMailInput): Array<[string, string]> {
-  const isWork = Boolean(input.imageUrl || input.workMeta);
   const title = `<span style="font-family:${serif};font-size:22px;line-height:1.3;letter-spacing:-0.02em;">${escapeHtml(input.workTitle || input.subjectLabel)}</span>${input.workMeta ? `<br><span style="font-size:13px;">${escapeHtml(input.workMeta)}</span>` : ""}`;
-  return [[isWork ? "작품" : "문의 목적", title], ["작가", escapeHtml(input.artistName)]];
+  return [[input.aboutWork ? "작품" : "문의 목적", title], ["작가", escapeHtml(input.artistName)]];
 }
 
-function messageBlock(theme: Theme, message: string) {
-  return `<span style="background:${theme.highlight};color:${theme.highlightText};padding:2px 6px;font-family:${serif};font-size:20px;line-height:1.5;letter-spacing:-0.03em;">문의 내용</span><div style="padding-top:12px;color:${ink};">${multiline(message)}</div>`;
+function messageBlock(message: string) {
+  return `<tr><td class="px" style="padding:30px 36px 0;"><span style="background:${blueSoft};padding:2px 6px;font-family:${serif};font-size:20px;line-height:1.5;letter-spacing:-0.03em;">문의 내용</span><div style="padding-top:12px;color:${ink};">${multiline(message)}</div></td></tr>`;
 }
 
 // Outlook on Windows ignores rounded corners, so it gets the same pill as VML.
-function button(href: string, label: string, background: string, color: string) {
+function button(href: string, label: string) {
   const url = escapeHtml(href);
-  return `<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${url}" style="height:48px;v-text-anchor:middle;width:200px;" arcsize="50%" stroke="f" fillcolor="${background}"><w:anchorlock/><center style="color:${color};font-family:Arial,sans-serif;font-size:15px;font-weight:bold;">${label}</center></v:roundrect><![endif]--><!--[if !mso]><!--><a href="${url}" style="display:inline-block;padding:13px 30px;border-radius:100px;background:${background};color:${color};text-decoration:none;font-size:15px;line-height:22px;font-weight:bold;">${label}</a><!--<![endif]-->`;
+  return `<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${url}" style="height:48px;v-text-anchor:middle;width:200px;" arcsize="50%" stroke="f" fillcolor="${blue}"><w:anchorlock/><center style="color:#FFFFFF;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;">${label}</center></v:roundrect><![endif]--><!--[if !mso]><!--><a href="${url}" style="display:inline-block;padding:13px 30px;border-radius:100px;background:${blue};color:#FFFFFF;text-decoration:none;font-size:15px;line-height:22px;font-weight:bold;">${label}</a><!--<![endif]-->`;
 }
 
 export function buildTeamMail(input: InquiryMailInput, opts: { from: string; to: string; siteUrl: string }): MailMessage {
   const artistPage = `${opts.siteUrl}/artist/${encodeURIComponent(input.artistSlug)}`;
-  const html = layout(teamTheme, input.message, `${heading(`${escapeHtml(input.artistName)} 작가에게 새 문의가 도착했습니다.`, "작가의 문의함에 저장됐습니다. 작가에게 확인을 부탁해 주세요.")}
-${workImage(input)}
-<tr><td class="px" bgcolor="${teamTheme.panel}" style="padding:20px 36px 30px;background:${teamTheme.panel};color:${teamTheme.panelText};">${details([...inquiryRows(input), ["보낸 사람", `${escapeHtml(input.requesterName)} &lt;${escapeHtml(input.requesterEmail)}&gt;`]], teamTheme.panelText)}<div style="padding-top:22px;">${messageBlock(teamTheme, input.message)}</div></td></tr>
-<tr><td class="px" style="padding:26px 36px 0;font-size:14px;">이 메일에 답장하면 문의자에게 바로 전달됩니다.<br>Reply to this email to answer directly.</td></tr>
-<tr><td class="px" style="padding:22px 36px 40px;">${button(artistPage, "작가 페이지 보기", paper, blue)}</td></tr>`);
+  const html = layout(input.message, `${hero(input, `${escapeHtml(input.artistName)} 작가에게 새 문의가 도착했습니다.`, "작가의 문의함에 저장됐습니다. 작가에게 확인을 부탁해 주세요.")}
+${details([...inquiryRows(input), ["보낸 사람", `${escapeHtml(input.requesterName)} &lt;${escapeHtml(input.requesterEmail)}&gt;`]])}
+${messageBlock(input.message)}
+<tr><td class="px" style="padding:24px 36px 0;font-size:14px;color:${muted};">이 메일에 답장하면 문의자에게 바로 전달됩니다.<br>Reply to this email to answer directly.</td></tr>
+<tr><td class="px" style="padding:24px 36px 44px;">${button(artistPage, "작가 페이지 보기")}</td></tr>`);
   const text = [`${input.artistName} 작가에게 새 문의가 도착했습니다.`, "작가의 문의함에 저장됐습니다. 작가에게 확인을 부탁해 주세요.", "", input.workTitle || input.subjectLabel, input.workMeta || "", "", input.message, "", `보낸 사람: ${input.requesterName} <${input.requesterEmail}>`, "이 메일에 답장하면 문의자에게 바로 전달됩니다.", "", `작가 페이지: ${artistPage}`].join("\n");
   return { from: opts.from, to: [opts.to], subject: `[u.a.u] ${input.artistName} 작가 새 문의 — ${input.subjectLabel}`, html, text, reply_to: input.requesterEmail };
 }
 
 export function buildRequesterMail(input: InquiryMailInput, opts: { from: string; siteUrl: string }): MailMessage {
   const artistPage = `${opts.siteUrl}/artist/${encodeURIComponent(input.artistSlug)}`;
-  const html = layout(receiptTheme, input.message, `${heading(`${escapeHtml(input.artistName)} 작가에게 문의가 전달되었습니다.`, "Your inquiry has been delivered to the artist.")}
-${workImage(input)}
-<tr><td class="px" bgcolor="${receiptTheme.panel}" style="padding:20px 36px;background:${receiptTheme.panel};color:${receiptTheme.panelText};">${details(inquiryRows(input), receiptTheme.panelText)}</td></tr>
-<tr><td class="px" style="padding:28px 36px 0;">${messageBlock(receiptTheme, input.message)}</td></tr>
-<tr><td class="px" style="padding:22px 36px 0;font-size:14px;color:${muted};">작가가 답장하면 이 이메일 주소로 연락이 갑니다.</td></tr>
-<tr><td class="px" style="padding:22px 36px 40px;">${button(artistPage, "작가 페이지 보기", blue, "#FFFFFF")}</td></tr>`);
+  const html = layout(input.message, `${hero(input, `${escapeHtml(input.artistName)} 작가에게 문의가 전달되었습니다.`, "Your inquiry has been delivered to the artist.")}
+${details(inquiryRows(input))}
+${messageBlock(input.message)}
+<tr><td class="px" style="padding:24px 36px 0;font-size:14px;color:${muted};">작가가 답장하면 이 이메일 주소로 연락이 갑니다.</td></tr>
+<tr><td class="px" style="padding:24px 36px 44px;">${button(artistPage, "작가 페이지 보기")}</td></tr>`);
   const text = [`${input.artistName} 작가에게 문의가 전달되었습니다. / Your inquiry has been delivered to the artist.`, "", input.workTitle || input.subjectLabel, "", input.message, "", "작가가 답장하면 이 이메일 주소로 연락이 갑니다.", "", `작가 페이지: ${artistPage}`].join("\n");
   return { from: opts.from, to: [input.requesterEmail], subject: `[u.a.u] ${input.artistName} 작가에게 문의가 전달되었습니다`, html, text };
 }
