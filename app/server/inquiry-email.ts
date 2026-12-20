@@ -16,7 +16,7 @@ export type InquiryMailInput = {
 };
 
 /** Something running on U.A.U now, shown at the end of receipts. */
-export type NowShowing = { id: string; kind: "exhibition" | "project"; title: string; startDate: string; endDate?: string; imageUrl?: string };
+export type NowShowing = { id: string; kind: "exhibition" | "project" | "challenge"; title: string; startDate: string; endDate?: string; imageUrl?: string };
 
 export type MailMessage = {
   from: string;
@@ -105,11 +105,17 @@ function showingPeriod(item: NowShowing) {
   return `${item.startDate.replace(/-/g, ".")} – ${(item.endDate || "").replace(/-/g, ".")}`.trim();
 }
 
+const showingLabels = { exhibition: "전시 보기", project: "프로젝트 보기", challenge: "챌린지 보기" };
+
+function showingUrl(item: NowShowing, siteUrl: string) {
+  return item.kind === "challenge" ? `${siteUrl}/challenge` : `${siteUrl}/exhibitions/${encodeURIComponent(item.id)}`;
+}
+
 function nowShowingBlock(item: NowShowing, siteUrl: string) {
   const image = safeImageUrl(item.imageUrl);
   const picture = image ? `<td width="132" valign="top" style="width:132px;padding-right:20px;"><img src="${escapeHtml(image)}" alt="" width="132" style="display:block;width:132px;height:auto;border:0;"></td>` : "";
   return `<tr><td class="px" style="padding:0 36px 40px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td colspan="2" style="padding:26px 0 18px;border-top:1px dashed ${ink};font-family:${serif};font-size:20px;line-height:1.5;letter-spacing:-0.03em;">지금 U.A.U에서</td></tr>
-<tr>${picture}<td valign="top"><div style="font-family:${serif};font-size:20px;line-height:1.3;letter-spacing:-0.02em;">${escapeHtml(item.title)}</div><div style="padding:6px 0 16px;font-size:13px;color:${muted};">${escapeHtml(showingPeriod(item))}</div>${outlineButton(`${siteUrl}/exhibitions/${encodeURIComponent(item.id)}`, item.kind === "project" ? "프로젝트 보기" : "전시 보기")}</td></tr></table></td></tr>`;
+<tr>${picture}<td valign="top"><div style="font-family:${serif};font-size:20px;line-height:1.3;letter-spacing:-0.02em;">${escapeHtml(item.title)}</div><div style="padding:6px 0 16px;font-size:13px;color:${muted};">${escapeHtml(showingPeriod(item))}</div>${outlineButton(showingUrl(item, siteUrl), showingLabels[item.kind])}</td></tr></table></td></tr>`;
 }
 
 // Outlook on Windows ignores rounded corners, so it gets the same pill as VML.
@@ -137,6 +143,6 @@ ${messageBlock(input.message)}
 <tr><td class="px" style="padding:24px 36px 0;font-size:14px;color:${muted};">작가가 답장하면 이 이메일 주소로 연락이 갑니다.</td></tr>
 <tr><td class="px" style="padding:24px 36px 44px;">${button(artistPage, "작가 페이지 보기")}</td></tr>
 ${opts.nowShowing ? nowShowingBlock(opts.nowShowing, opts.siteUrl) : ""}`);
-  const text = [`${input.artistName} 작가에게 문의가 전달되었습니다. / Your inquiry has been delivered to the artist.`, "", input.workTitle || input.subjectLabel, "", input.message, "", "작가가 답장하면 이 이메일 주소로 연락이 갑니다.", "", `작가 페이지: ${artistPage}`, ...(opts.nowShowing ? ["", `지금 U.A.U에서: ${opts.nowShowing.title} (${showingPeriod(opts.nowShowing)})`, `${opts.siteUrl}/exhibitions/${encodeURIComponent(opts.nowShowing.id)}`] : [])].join("\n");
+  const text = [`${input.artistName} 작가에게 문의가 전달되었습니다. / Your inquiry has been delivered to the artist.`, "", input.workTitle || input.subjectLabel, "", input.message, "", "작가가 답장하면 이 이메일 주소로 연락이 갑니다.", "", `작가 페이지: ${artistPage}`, ...(opts.nowShowing ? ["", `지금 U.A.U에서: ${opts.nowShowing.title} (${showingPeriod(opts.nowShowing)})`, showingUrl(opts.nowShowing, opts.siteUrl)] : [])].join("\n");
   return { from: opts.from, to: [input.requesterEmail], subject: `[u.a.u] ${input.artistName} 작가에게 문의가 전달되었습니다`, html, text };
 }

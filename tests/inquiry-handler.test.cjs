@@ -153,6 +153,12 @@ test("work mail shows the work, contact mail the artist's first complete work, t
   assert.ok(!(await hero({ purpose: "other" }, { ...profile, siteWorks: undefined })).html.includes("url("));
 });
 
+test("the challenge links to its own page", () => {
+  const { html, text } = buildRequesterMail({ artistName: "프링", artistSlug: "pring", subjectLabel: "x", message, requesterName: "Kim", requesterEmail: "a@b.com" }, { from: "f", siteUrl: "https://uau.unframe.kr", nowShowing: { id: "2026-12", kind: "challenge", title: "이달의 챌린지: 빛", startDate: "2026-12-01", endDate: "2026-12-31" } });
+  assert.ok(html.includes('href="https://uau.unframe.kr/challenge"') && html.includes("챌린지 보기"));
+  assert.ok(text.endsWith("https://uau.unframe.kr/challenge"));
+});
+
 test("only the receipt mentions what is on, and a failed lookup leaves it out", async () => {
   const on = { id: "ex1", kind: "exhibition", title: "Open Rooms", startDate: "2026-12-01", endDate: "2027-01-15" };
   const { value, calls } = deps({ readNowShowing: async () => on });

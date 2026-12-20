@@ -55,6 +55,16 @@ export async function readPublicDocument(collection: PublicCollection, id: strin
   } catch { return null; }
 }
 
+/** Monthly challenges are public to everyone and carry no `published` flag. */
+export async function readChallengeDocument(month: string): Promise<PublicRecord | null> {
+  const base = documentsUrl();
+  if (!base) return null;
+  try {
+    const response = await fetch(`${base}/challenges/${encodeURIComponent(month)}`, { cache: "no-store", signal: AbortSignal.timeout(4000) });
+    return response.ok ? toRecord(await response.json() as RestDocument) : null;
+  } catch { return null; }
+}
+
 // Lists published records for the sitemap. Only `fields` are transferred.
 export async function listPublicDocuments(collection: PublicCollection, fields: string[], max = 5000): Promise<PublicRecord[]> {
   const base = documentsUrl();

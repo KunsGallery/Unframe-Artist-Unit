@@ -1,5 +1,5 @@
 import { findNowShowing } from "./now-showing";
-import { listPublicDocuments, readPublicDocument } from "./public-firestore";
+import { listPublicDocuments, readChallengeDocument, readPublicDocument } from "./public-firestore";
 
 /** Never delays or blocks a mail: gives up after three seconds. */
 export async function readNowShowing() {
@@ -9,6 +9,7 @@ export async function readNowShowing() {
     return await Promise.race([findNowShowing({
       list: (fields) => listPublicDocuments("exhibitions", fields),
       readProfile: (slug) => readPublicDocument("public_profiles", slug),
+      readChallenge: readChallengeDocument,
     }), limit]);
   } catch { return null; } finally { clearTimeout(timer); }
 }
