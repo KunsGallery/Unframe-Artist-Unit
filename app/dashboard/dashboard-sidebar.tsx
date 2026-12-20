@@ -2,7 +2,7 @@
 
 import { useUserProfile } from "../profile";
 import Link from "next/link";
-import { ArrowUpRight, ListChecks, Bell, BookOpen, Bookmark, Boxes, FolderKanban, LogOut, Mail, Plus, ShieldCheck, UserRound, FileText, WandSparkles, Sparkles, Eye, Film, MessageCircle } from "lucide-react";
+import { ArrowUpRight, ListChecks, Bell, BookOpen, Bookmark, Boxes, FolderKanban, LogOut, Mail, Plus, ShieldCheck, UserRound, FileText, Image as ImageIcon, WandSparkles, Sparkles, Eye, Film, MessageCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { useRouter } from "next/navigation";
@@ -12,7 +12,7 @@ import { tx } from "../i18n-shared";
 import { useNotifications } from "../notifications";
 import { db } from "../firebase-client";
 
-type DashboardSection = "overview" | "start" | "profile" | "cv" | "progress" | "threads" | "space" | "notifications" | "recommendations" | "calls" | "brief" | "inquiries" | "viewing" | "credits" | "exhibitions" | "feedback";
+type DashboardSection = "overview" | "start" | "profile" | "works" | "cv" | "progress" | "threads" | "space" | "notifications" | "recommendations" | "calls" | "brief" | "inquiries" | "viewing" | "credits" | "exhibitions" | "feedback";
 const adminRoles = ["super_admin", "editor", "curator", "support", "finance", "moderator"];
 
 export function DashboardSidebar({ active }: { active: DashboardSection }) {
@@ -52,6 +52,7 @@ export function DashboardSidebar({ active }: { active: DashboardSection }) {
           <Link className={active === "overview" ? "active" : ""} href="/dashboard">
             <FolderKanban size={16} /> {tx(locale, "Overview", "개요")}
           </Link>
+          {isArtist && <Link className={active === "works" ? "active" : ""} href="/dashboard/works" aria-current={active === "works" ? "page" : undefined}><ImageIcon size={16} /> {tx(locale, "My works", "내 작품")}</Link>}
           <Link className={active === "profile" ? "active" : ""} href="/dashboard/profile">
             <UserRound size={16} /> {(isArtist ? tx(locale, "Portfolio", "포트폴리오") : tx(locale, "Profile", "프로필"))}
           </Link>

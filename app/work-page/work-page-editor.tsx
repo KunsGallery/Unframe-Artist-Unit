@@ -24,7 +24,7 @@ export function WorkPageEditor({ ownerUid: given, workId, admin = false }: { own
   const { locale } = useLanguage();
   const ownerUid = admin ? given || "" : user?.uid || "";
   const id = ownerUid && workId ? saleDecisionId(ownerUid, workId) : "";
-  const back = admin ? "/admin#work-sales" : "/dashboard/profile#artist-works";
+  const back = admin ? "/admin#work-sales" : "/dashboard/works";
 
   const [source, setSource] = useState<{ user?: Record<string, unknown> | null; decision?: SaleDecision | null }>({});
   const [copy, setCopy] = useState<PageCopy>(() => cleanCopy(null));
@@ -192,7 +192,7 @@ export function WorkPageEditor({ ownerUid: given, workId, admin = false }: { own
   if (!id) return shell(<h1>{tx(locale, "Choose a work first.", "작품을 먼저 골라 주세요.")}</h1>);
   if (!loaded || (confirmed && !pageLoaded)) return shell(<p role="status">{message?.text || tx(locale, "Loading…", "불러오는 중…")}</p>);
   if (!loaded.work || !confirmed) return shell(<><h1>{loaded.work?.title || tx(locale, "Work not found", "작품을 찾지 못했습니다")}</h1><p>{tx(locale, "A store page opens after UNFRAME confirms the sale. If the price, title or photo changed, it needs a new check.", "상세페이지는 UNFRAME이 판매를 확인한 뒤에 열려요. 가격·제목·사진을 바꿨다면 다시 확인이 필요해요.")}</p></>);
-  if (!facts) return shell(<><h1>{loaded.work.title}</h1><p>{tx(locale, "Add the height, width and a photo to this work first. Every scene is drawn to its real size.", "이 작품의 세로·가로 크기와 사진을 먼저 넣어 주세요. 공간 사진을 실제 크기에 맞춰 만들어요.")}</p></>);
+  if (!facts) return shell(<><h1>{loaded.work.title}</h1><p>{tx(locale, "Add the height, width and a photo to this work first. Every scene is drawn to its real size.", "이 작품의 세로·가로 크기와 사진을 먼저 넣어 주세요. 공간 사진을 실제 크기에 맞춰 만들어요.")}</p>{!admin && <Link className="button button-blue" href={`/dashboard/works?edit=${encodeURIComponent(workId)}`}>{tx(locale, "Add the size", "크기 넣으러 가기")}</Link>}</>);
 
   const working = Boolean(busy);
   const two = (label: string, value: Pair, key: "hero" | "artistHeading" | "workHeading" | "closerHeading" | "collectHeading" | "closing") => <fieldset><legend>{label}</legend>{([0, 1] as const).map((index) => <input key={index} value={value[index]} maxLength={40} aria-label={`${label} ${index + 1}`} onChange={(event) => change({ [key]: index ? [value[0], event.target.value] : [event.target.value, value[1]] })} />)}</fieldset>;

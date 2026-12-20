@@ -1,0 +1,43 @@
+.my-works h1 { margin: 0 0 8px; }
+.my-works-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+.my-works-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.my-works-head .button { flex-shrink: 0; }
+.my-works-message { margin: 0 0 16px; padding: 12px 14px; background: var(--blue-soft); font-size: 14px; }
+.my-works .is-error { color: #b3261e; }
+.my-works-empty { padding: 40px 0; border-block: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+.my-works-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.my-works-list li { display: grid; grid-template-columns: minmax(0, 1fr) 130px 220px; align-items: center; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.my-works-open { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.my-works-open > span:last-child { display: grid; gap: 3px; min-width: 0; }
+.my-works-open:hover strong { color: var(--blue); }
+.my-works-open strong { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.my-works-open small, .my-works-state small { color: var(--muted); font-size: 12px; }
+.my-works-open em { color: #b3261e; font-size: 12px; font-style: normal; }
+.my-works-open img, .my-works-thumb { flex-shrink: 0; width: 64px; height: 64px; object-fit: cover; background: var(--paper-deep); }
+.my-works-state { display: grid; gap: 2px; font-size: 13px; }
+.my-works-state.is-confirmed { color: var(--blue); }
+.my-works-state.is-returned { color: #b3261e; }
+.my-works-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.my-works-actions .button { min-height: 38px; padding: 0 14px; font-size: 13px; }
+.my-works-remove, .my-works-back { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 6px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.my-works-back { margin-bottom: 12px; padding-left: 0; }
+.my-works-form { margin-top: 24px; }
+.my-works-save { position: sticky; z-index: 10; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 28px; padding: 14px 0; border-top: 1px solid var(--ink); background: var(--paper); }
+.my-works-save span { flex: 1; color: var(--muted); font-size: 13px; }
+@media (max-width: 720px) {
+  .my-works-head { align-items: stretch; flex-direction: column; }
+  .my-works-list li { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  .my-works-open { grid-column: 1 / -1; }
+  .my-works-save { flex-wrap: wrap; }
+  .my-works-save span:not(:empty) { flex-basis: 100%; }
+}
+/* Photo beside the fields, so the form fits on one screen. */
+@media (min-width: 900px) {
+  .my-works-form { grid-template-columns: minmax(200px, 280px) minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .my-works-form > .wide { grid-column: 2 / -1; }
+  .my-works-form > .wide:first-child { grid-column: 1; grid-row: 1 / span 8; }
+}
+.my-works-save .button:disabled { opacity: .4; cursor: not-allowed; }
+/* Keeps 저장 clear of the floating help button. */
+.my-works-save { padding-right: 60px; }
+@media (max-width: 899px) { .my-works-form > .wide:first-child { max-width: 240px; } }

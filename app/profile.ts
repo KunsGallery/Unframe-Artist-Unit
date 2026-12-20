@@ -89,6 +89,8 @@ export type UauUserProfile = {
   displayName?: string;
   artistName?: string;
   accountType?: UauAccountType;
+  /** A role change the owner asked for; an admin decides in /admin/access. */
+  requestedAccountType?: UauAccountType;
   accessStatus?: UauAccessStatus;
   intentWords?: string[];
   collectorPreferences?: {

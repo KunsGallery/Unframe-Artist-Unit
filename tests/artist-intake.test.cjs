@@ -81,3 +81,14 @@ test("fair suggestions find short names, Korean initials and aliases", () => {
   assert.equal(fairs.nearArtFairs("아트부싼")[0].id, "art-busan");
   assert.deepEqual(fairs.fairPlace(fairs.builtInArtFairs[0]), { city: "서울", country: "한국" });
 });
+
+test("older free-text sizes fill the height and width, and unclear ones stay empty", () => {
+  const read = (dimensions, extra = {}) => { const { sizeHeight, sizeWidth, sizeDepth, sizeUnit } = intake.withWorkSize({ id: "w", title: "A", dimensions, ...extra }); return [sizeHeight, sizeWidth, sizeDepth, sizeUnit]; };
+  assert.deepEqual(read("116.8 × 91 cm"), ["116.8", "91", "", "cm"]);
+  assert.deepEqual(read("530x340mm"), ["530", "340", "", "mm"]);
+  assert.deepEqual(read("53 X 45.5 * 3"), ["53", "45.5", "3", "cm"]);
+  for (const text of ["", "10호", "가변 크기", "53cm x 34cm 액자 포함", "21 x 29 inch"]) assert.deepEqual(read(text), [undefined, undefined, undefined, undefined], text);
+  assert.deepEqual(read("116.8 × 91 cm", { sizeHeight: "53", sizeWidth: "34" }).slice(0, 2), ["53", "34"]);
+  assert.equal(intake.hasWorkSize({ sizeHeight: "53", sizeWidth: "" }), false);
+  assert.equal(intake.hasWorkSize({ sizeHeight: "53", sizeWidth: "34" }), true);
+});

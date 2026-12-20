@@ -74,6 +74,20 @@ export function formatWorkSize(work: Pick<ArtistSiteWork, "sizeHeight" | "sizeWi
   return parts.length ? `${parts.join(" × ")} ${work.sizeUnit || "cm"}` : "";
 }
 
+/**
+ * Older works only have free text such as "116.8 × 91 cm", height first. Reads
+ * it into the separate fields, and leaves anything unclear for the artist.
+ */
+export function withWorkSize(work: ArtistSiteWork): ArtistSiteWork {
+  if (clean(work.sizeHeight) || clean(work.sizeWidth)) return work;
+  const match = clean(work.dimensions).match(/^(\d{1,5}(?:\.\d{1,2})?)\s*[×xX*]\s*(\d{1,5}(?:\.\d{1,2})?)(?:\s*[×xX*]\s*(\d{1,5}(?:\.\d{1,2})?))?\s*(cm|mm)?$/i);
+  if (!match) return work;
+  return { ...work, sizeHeight: match[1], sizeWidth: match[2], sizeDepth: match[3] || "", sizeUnit: match[4]?.toLowerCase() === "mm" ? "mm" : "cm" };
+}
+
+/** The store page draws every scene to the real size, so it needs both numbers. */
+export const hasWorkSize = (work: Partial<ArtistSiteWork>) => isSizeNumber(work.sizeHeight) && isSizeNumber(work.sizeWidth);
+
 export const frameLabels: Record<WorkFrame, { ko: string; en: string }> = {
   framed: { ko: "액자 있음", en: "Framed" },
   unframed: { ko: "액자 없음", en: "Unframed" },

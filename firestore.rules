@@ -144,16 +144,18 @@ service cloud.firestore {
         || (isOwner(uid)
           && request.resource.data.email == request.auth.token.email
           && intakeVerificationUnchanged(resource.data.get('artistIntake', {}).get('verification', ''))
+          // The role is chosen once. Later changes go through an admin.
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['accountType', 'accessStatus'])
-            || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['accountType'])
-              && (request.resource.data.accessStatus == 'pending'
-                || (!resource.data.keys().hasAny(['accountType'])
-                  && request.resource.data.accessStatus == 'open'))))
+            || (resource.data.get('accountType', null) in [null, '']
+              && request.resource.data.accessStatus in ['open', 'pending']))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['requestedAccountType'])
+            || request.resource.data.get('requestedAccountType', null) in [null, 'artist', 'curator', 'gallery', 'collector', 'director', 'institution'])
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'email',
             'displayName',
             'accountType',
             'accessStatus',
+            'requestedAccountType',
             'intentWords',
             'collectorPreferences',
             'recommendationDigest',

@@ -52,7 +52,7 @@ export default function WorkSalePanel({ users, profiles, canReview, adminUid, lo
     }
     const done = status === "confirmed" ? tx(locale, `Confirmed “${row.work.title}”.`, `‘${row.work.title}’ 판매를 확인했습니다.`) : tx(locale, `Returned “${row.work.title}” to the artist.`, `‘${row.work.title}’을(를) 작가에게 돌려보냈습니다.`);
     try {
-      await createNotification({ recipientUid: row.ownerUid, type: "Store sale", href: status === "confirmed" ? `/dashboard/store-page?work=${encodeURIComponent(row.work.id)}` : "/dashboard/profile#artist-works", title: status === "confirmed" ? `‘${row.work.title}’ 스토어 판매가 확인됐어요` : `‘${row.work.title}’ 판매 신청을 다시 봐 주세요`, body: status === "confirmed" ? `확인한 가격은 ${formatPrice(row.work.salePrice)}원이에요. 이제 스토어 상세페이지를 만들어 주세요.` : note });
+      await createNotification({ recipientUid: row.ownerUid, type: "Store sale", href: status === "confirmed" ? `/dashboard/store-page?work=${encodeURIComponent(row.work.id)}` : `/dashboard/works?edit=${encodeURIComponent(row.work.id)}`, title: status === "confirmed" ? `‘${row.work.title}’ 스토어 판매가 확인됐어요` : `‘${row.work.title}’ 판매 신청을 다시 봐 주세요`, body: status === "confirmed" ? `확인한 가격은 ${formatPrice(row.work.salePrice)}원이에요. 이제 스토어 상세페이지를 만들어 주세요.` : note });
       setMessage({ ok: true, text: done });
     } catch {
       setMessage({ ok: false, text: `${done} ${tx(locale, "The artist's notification was not sent.", "작가에게 알림은 보내지 못했습니다.")}` });

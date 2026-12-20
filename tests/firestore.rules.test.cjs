@@ -2,7 +2,7 @@ const { readFile } = require("node:fs/promises");
 const { after, before, beforeEach, test } = require("node:test");
 const assert = require("node:assert/strict");
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require("@firebase/rules-unit-testing");
-const { collection, deleteDoc, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } = require("firebase/firestore");
+const { collection, deleteDoc, deleteField, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } = require("firebase/firestore");
 
 let testEnv;
 test("banner settings remain owner-scoped for approved gallery and project operators", async () => {
@@ -93,6 +93,26 @@ test("users can create and edit ordinary profile fields but cannot self-approve"
   await assertFails(updateDoc(doc(owner, "users", "owner"), { verificationStatus: "rejected" }));
   await assertFails(updateDoc(doc(owner, "users", "owner"), { foundingNumber: 2 }));
   await assertFails(updateDoc(doc(owner, "users", "owner"), { accessStatus: "approved" }));
+});
+
+test("a role is chosen once; later changes are only requested and an admin decides", async () => {
+  const owner = testEnv.authenticatedContext("owner", { email: "owner@example.com" }).firestore();
+  const fresh = testEnv.authenticatedContext("fresh", { email: "fresh@example.com" }).firestore();
+  const reviewer = testEnv.authenticatedContext("super").firestore();
+  const own = doc(owner, "users", "owner");
+  await assertFails(updateDoc(own, { accountType: "gallery", accessStatus: "pending" }));
+  await assertFails(updateDoc(own, { accountType: "collector", accessStatus: "open" }));
+  await assertFails(updateDoc(own, { accountType: deleteField() }));
+  await assertFails(updateDoc(own, { requestedAccountType: "super_admin" }));
+  await assertSucceeds(updateDoc(own, { requestedAccountType: "gallery" }));
+  await assertSucceeds(updateDoc(own, { accountType: "artist", displayName: "Still saves" }));
+  await assertSucceeds(updateDoc(own, { requestedAccountType: deleteField() }));
+  await assertSucceeds(updateDoc(doc(reviewer, "users", "owner"), { accountType: "gallery", accessStatus: "approved" }));
+  await assertSucceeds(updateDoc(doc(reviewer, "public_profiles", "owner-profile"), { accountType: "gallery" }));
+  await testEnv.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), "users", "fresh"), { email: "fresh@example.com" }));
+  await assertFails(updateDoc(doc(fresh, "users", "fresh"), { accountType: "gallery", accessStatus: "approved" }));
+  await assertSucceeds(updateDoc(doc(fresh, "users", "fresh"), { accountType: "gallery", accessStatus: "pending" }));
+  await assertFails(updateDoc(doc(fresh, "users", "fresh"), { accountType: "artist", accessStatus: "open" }));
 });
 
 test("artists keep private wizard details but cannot mark themselves verified", async () => {

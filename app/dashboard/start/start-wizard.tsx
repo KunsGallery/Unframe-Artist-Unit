@@ -6,7 +6,8 @@ import { collection, onSnapshot } from "firebase/firestore";
 import { ArrowLeft, ArrowRight, Check, Lock, Plus, ShieldCheck, Trash2, X } from "lucide-react";
 import { MetaLine } from "../../components";
 import { R2ImageUploader } from "../../components/r2-image-uploader";
-import { useWorkSale, WorkSaleFields, type WorkSaleContext } from "../../components/work-sale-fields";
+import { emptyWork, Field, Suggest, WorkFields, workProblemText, type T } from "../../components/work-fields";
+import { useWorkSale, type WorkSaleContext } from "../../components/work-sale-fields";
 import { useAuth } from "../../auth-provider";
 import { db } from "../../firebase-client";
 import { useLanguage } from "../../i18n-provider";
@@ -14,7 +15,7 @@ import { tx } from "../../i18n-shared";
 import { createArtistApplication, saveArtistIntake, useUserProfile, type ArtistSiteExhibition, type ArtistSiteWork, type UauUserProfile } from "../../profile";
 import { DashboardSidebar } from "../dashboard-sidebar";
 import { exactArtFair, fairPlace, mergeArtFairs, nearArtFairs, searchArtFairs, type ArtFair } from "../../artist/art-fairs";
-import { bioMinimum, cvTarget, exhibitionDays, formatWorkSize, frameLabels, intakeSteps, isInstagramHandle, isWebUrl, normalizeInstagram, previousSizes, previousValues, publicArtistNames, reachableStep, statementMinimum, workProblems, workTarget, type ArtistIntake, type IntakeStepId, type WorkFrame } from "../../artist/artist-intake";
+import { bioMinimum, cvTarget, exhibitionDays, formatWorkSize, frameLabels, intakeSteps, isInstagramHandle, isWebUrl, normalizeInstagram, publicArtistNames, reachableStep, statementMinimum, workProblems, withWorkSize, workTarget, type ArtistIntake, type IntakeStepId } from "../../artist/artist-intake";
 import { formatCvLine, toStoredEntry, validateCvEntry, type CvCategory } from "../../artist/cv-document";
 import "./start-wizard.css";
 
@@ -30,7 +31,6 @@ const stepCopy: Record<IntakeStepId, { ko: string; en: string; need: (have: numb
 };
 
 const newId = () => Math.random().toString(36).slice(2, 10);
-const emptyWork = (): ArtistSiteWork => ({ id: newId(), title: "", year: "", medium: "", series: "", sizeHeight: "", sizeWidth: "", sizeDepth: "", sizeUnit: "cm", saleStatus: "available" });
 type ExhibitionDraft = { category: "solo" | "group" | "art-fair"; invited: boolean; invitedBy: string; fairName: string; fairId: string; gallery: string; title: string; venue: string; city: string; country: string; start: string; end: string; link: string };
 const emptyExhibition = (): ExhibitionDraft => ({ category: "solo", invited: false, invitedBy: "", fairName: "", fairId: "", gallery: "", title: "", venue: "", city: "", country: "", start: "", end: "", link: "" });
 
@@ -176,8 +176,6 @@ function Wizard({ uid, initial, locale }: { uid: string; initial: UauUserProfile
   </section></div></main>;
 }
 
-type T = (ko: string, en: string) => string;
-
 function BasicStep({ t, intake, setField, photo, setPhoto, bio, setBio, city, setCity, uid }: { t: T; intake: ArtistIntake; setField: <K extends keyof ArtistIntake>(key: K, value: ArtistIntake[K]) => void; photo: string; setPhoto: (value: string) => void; bio: string; setBio: (value: string) => void; city: string; setCity: (value: string) => void; uid: string }) {
   const igTyped = Boolean((intake.instagram || "").trim());
   return <div className="start-grid">
@@ -201,23 +199,11 @@ function BasicStep({ t, intake, setField, photo, setPhoto, bio, setBio, city, se
   </div>;
 }
 
-function Field({ id, label, value, onChange, placeholder, required, inputMode, list }: { id: string; label: string; value: string; onChange: (value: string) => void; placeholder?: string; required?: boolean; inputMode?: "numeric" | "tel" | "decimal"; list?: string }) {
-  return <div className="start-field"><label htmlFor={id}>{label}{required && <em> *</em>}</label><input id={id} value={value} inputMode={inputMode} list={list} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} /></div>;
-}
-
-function Suggest({ items, onPick }: { items: { key: string; label: string; meta?: string }[]; onPick: (key: string) => void }) {
-  if (!items.length) return null;
-  return <ul className="start-suggest" role="listbox">{items.map((item) => <li key={item.key}><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => onPick(item.key)}>{item.label}{item.meta && <small>{item.meta}</small>}</button></li>)}</ul>;
-}
-
 function WorksStep({ t, works, setWorks, uid, sale, locale }: { t: T; sale: WorkSaleContext; locale: Locale; works: ArtistSiteWork[]; setWorks: (works: ArtistSiteWork[]) => void; uid: string }) {
   const [draft, setDraft] = useState<ArtistSiteWork>(emptyWork);
-  const [focus, setFocus] = useState<"" | "medium" | "series" | "size">("");
   const problems = workProblems(draft);
   const editing = works.some((work) => work.id === draft.id);
   const set = (patch: Partial<ArtistSiteWork>) => setDraft((current) => ({ ...current, ...patch }));
-  const hint = (key: "medium" | "series") => focus === key ? previousValues(works.filter((work) => work.id !== draft.id), key, draft[key] || "").map((item) => ({ key: item.value, label: item.value, meta: t(`내 작품 ${item.count}점`, `${item.count} of my works`) })) : [];
-  const sizes = focus === "size" ? previousSizes(works.filter((work) => work.id !== draft.id), draft.sizeHeight || "") : [];
 
   function saveWork() {
     if (problems.length) return;
@@ -228,24 +214,10 @@ function WorksStep({ t, works, setWorks, uid, sale, locale }: { t: T; sale: Work
 
   return <div>
     <p className="start-note">{t("고화질 사진을 권해요. 긴 변 3,000px 이상이면 확대해도 또렷해요. 두 번째 작품부터는 재료, 시리즈, 크기를 앞서 쓴 값에서 고를 수 있어요.", "High-resolution photos work best (3,000px+ on the long side). From the second work, earlier materials, series and sizes are suggested.")}</p>
-    {works.length > 0 && <ul className="start-list">{works.map((work) => <li key={work.id}>{work.thumbnailImageUrl || work.imageUrl ? <img src={work.thumbnailImageUrl || work.imageUrl} alt="" /> : <span className="start-thumb" />}<div><b>{work.title}</b><small>{[work.year, work.medium, formatWorkSize(work) || work.dimensions, work.frame ? t(frameLabels[work.frame].ko, frameLabels[work.frame].en) : ""].filter(Boolean).join(" · ")}</small></div><button type="button" className="text-button" onClick={() => setDraft({ ...emptyWork(), ...work })}>{t("고치기", "Edit")}</button><button type="button" className="icon-button" aria-label={t("지우기", "Remove")} onClick={() => setWorks(works.filter((item) => item.id !== work.id))}><Trash2 size={14} /></button></li>)}</ul>}
+    {works.length > 0 && <ul className="start-list">{works.map((work) => <li key={work.id}>{work.thumbnailImageUrl || work.imageUrl ? <img src={work.thumbnailImageUrl || work.imageUrl} alt="" /> : <span className="start-thumb" />}<div><b>{work.title}</b><small>{[work.year, work.medium, formatWorkSize(work) || work.dimensions, work.frame ? t(frameLabels[work.frame].ko, frameLabels[work.frame].en) : ""].filter(Boolean).join(" · ")}</small></div><button type="button" className="text-button" onClick={() => setDraft(withWorkSize({ ...emptyWork(), ...work }))}>{t("고치기", "Edit")}</button><button type="button" className="icon-button" aria-label={t("지우기", "Remove")} onClick={() => setWorks(works.filter((item) => item.id !== work.id))}><Trash2 size={14} /></button></li>)}</ul>}
     <div className="start-grid start-work-form">
-      <div className="wide"><R2ImageUploader value={draft.imageUrl} assetType="work" entityId={uid} label={t("작품 이미지", "Work image")} description={t("작품 전체가 보이는 고화질 사진", "A high-resolution photo of the whole work")} onChange={(url, variants) => set({ imageUrl: url, ...(variants || {}) })} /></div>
-      <Field id="w-title" label={t("작품 제목", "Title")} required value={draft.title} onChange={(value) => set({ title: value })} placeholder={t("예) 밤의 정원 4", "e.g. Night Garden 4")} />
-      <Field id="w-year" label={t("제작 연도", "Year")} required value={draft.year || ""} onChange={(value) => set({ year: value.replace(/\D/g, "").slice(0, 4) })} placeholder="2026" inputMode="numeric" />
-      <div className="start-field start-combo" onFocus={() => setFocus("medium")} onBlur={() => setFocus("")}><label htmlFor="w-medium">{t("재료", "Medium")}<em> *</em></label><input id="w-medium" value={draft.medium || ""} onChange={(event) => set({ medium: event.target.value })} placeholder={t("예) 캔버스에 유채", "e.g. Oil on canvas")} autoComplete="off" /><Suggest items={hint("medium")} onPick={(value) => set({ medium: value })} /></div>
-      <div className="start-field start-combo" onFocus={() => setFocus("series")} onBlur={() => setFocus("")}><label htmlFor="w-series">{t("시리즈", "Series")} <em>{t("선택", "optional")}</em></label><input id="w-series" value={draft.series || ""} onChange={(event) => set({ series: event.target.value })} placeholder={t("예) 밤의 정원", "e.g. Night Garden")} autoComplete="off" /><Suggest items={hint("series")} onPick={(value) => set({ series: value })} /></div>
-      <div className="wide start-sizes">
-        <div className="start-field start-combo" onFocus={() => setFocus("size")} onBlur={() => setFocus("")}><label htmlFor="w-h">{t("세로", "Height")}<em> *</em></label><input id="w-h" value={draft.sizeHeight || ""} inputMode="decimal" onChange={(event) => set({ sizeHeight: event.target.value })} placeholder="53" autoComplete="off" /><Suggest items={sizes.map((size) => ({ key: size.label, label: size.label, meta: t(`내 작품 ${size.count}점`, `${size.count} of my works`) }))} onPick={(label) => { const picked = sizes.find((size) => size.label === label); if (picked) set({ ...picked.size, sizeDepth: picked.size.sizeDepth || "" }); }} /></div>
-        <Field id="w-w" label={t("가로", "Width")} required value={draft.sizeWidth || ""} onChange={(value) => set({ sizeWidth: value })} placeholder="45.5" inputMode="decimal" />
-        <Field id="w-d" label={t("깊이 (선택)", "Depth (optional)")} value={draft.sizeDepth || ""} onChange={(value) => set({ sizeDepth: value })} placeholder="—" inputMode="decimal" />
-        <fieldset className="start-seg"><legend>{t("단위", "Unit")}</legend>{(["cm", "mm"] as const).map((unit) => <label key={unit}><input type="radio" name="w-unit" checked={(draft.sizeUnit || "cm") === unit} onChange={() => set({ sizeUnit: unit })} />{unit}</label>)}</fieldset>
-      </div>
-      {problems.includes("depth") && <small className="start-bad wide">{t("깊이는 숫자로 넣어 주세요", "Depth must be a number")}</small>}
-      <fieldset className="start-seg wide"><legend>{t("액자", "Frame")}<em> *</em></legend>{(Object.keys(frameLabels) as WorkFrame[]).map((frame) => <label key={frame}><input type="radio" name="w-frame" checked={draft.frame === frame} onChange={() => set({ frame })} />{t(frameLabels[frame].ko, frameLabels[frame].en)}</label>)}</fieldset>
-      <fieldset className="start-seg wide"><legend>{t("판매 상태", "Availability")}</legend>{([["available", "판매 가능", "Available"], ["sold", "판매됨", "Sold"], ["not-for-sale", "비매품", "Not for sale"]] as const).map(([value, ko, en]) => <label key={value}><input type="radio" name="w-sale" checked={draft.saleStatus === value} onChange={() => set({ saleStatus: value })} />{t(ko, en)}</label>)}</fieldset>
-      <div className="wide"><WorkSaleFields work={draft} sale={sale} locale={locale} onChange={set} /></div>
-      <div className="wide start-inline-actions"><button type="button" className="button button-blue" disabled={problems.length > 0} onClick={saveWork}><Plus size={14} /> {editing ? t("작품 고친 내용 담기", "Update work") : t("작품 담기", "Add work")}</button>{editing && <button type="button" className="button" onClick={() => setDraft(emptyWork())}>{t("새 작품으로", "New work")}</button>}{problems.length > 0 && <small>{t("사진, 제목, 연도, 재료, 세로·가로, 액자를 채우면 담을 수 있어요", "Add a photo, title, year, medium, height, width and frame")}</small>}</div>
+      <WorkFields t={t} draft={draft} works={works} uid={uid} sale={sale} locale={locale} onChange={set} />
+      <div className="wide start-inline-actions"><button type="button" className="button button-blue" disabled={problems.length > 0} onClick={saveWork}><Plus size={14} /> {editing ? t("작품 고친 내용 담기", "Update work") : t("작품 담기", "Add work")}</button>{editing && <button type="button" className="button" onClick={() => setDraft(emptyWork())}>{t("새 작품으로", "New work")}</button>}{problems.length > 0 && <small>{workProblemText(problems, t)}</small>}</div>
     </div>
   </div>;
 }

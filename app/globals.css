@@ -1732,8 +1732,20 @@ html:lang(ko) .connection-call h2 { font-size: clamp(36px, 5vw, 62px); line-heig
 .profile-preview-toolbar { position: sticky; top: 0; z-index: 100; background: #f4f0e8; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; }
 .profile-preview-dialog .artist-admin-preview { display: none; }
 .profile-preview-dialog .public-artist-mobile-dock { position: sticky; bottom: 0; }
-.profile-jump-nav { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 16px 0; border-block: 1px solid var(--line); margin-bottom: 24px; }
-.profile-jump-nav a { min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; }
+.profile-tabs { position: sticky; z-index: 10; top: 77px; display: flex; gap: 4px 22px; overflow-x: auto; margin-bottom: 28px; border-bottom: 1px solid var(--line); background: var(--paper); }
+@media (max-width: 900px) { .profile-tabs { position: static; } }
+.profile-tabs button, .profile-tabs a { flex-shrink: 0; min-height: 48px; display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+.profile-tabs button:hover, .profile-tabs a:hover { color: var(--ink); }
+.profile-tabs button[aria-current="page"] { border-bottom-color: var(--blue); color: var(--ink); font-weight: 600; }
+.profile-main [hidden] { display: none !important; }
+.profile-role { display: grid; gap: 8px; padding: 14px 0; border-block: 1px solid var(--line); font-size: 14px; }
+.profile-role > div:first-child { display: flex; align-items: center; gap: 14px; }
+.profile-role > div:first-child > span { color: var(--muted); font-size: 12px; }
+.profile-role .text-link { margin-left: auto; border: 0; background: none; font: inherit; font-size: 13px; cursor: pointer; }
+.profile-role small { color: var(--muted); font-size: 12px; }
+.profile-role-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.profile-role-form label { flex: 1 1 180px; }
+.profile-role-form small { flex-basis: 100%; }
 .profile-main { padding-bottom: 110px; }
 .profile-main #identity, .profile-main #artist-cv, .profile-main #artist-works, .profile-main #builder-title { scroll-margin-top: 110px; }
 .profile-save-dock { position: fixed; z-index: 80; bottom: 0; right: 0; left: 0; display: flex; align-items: center; justify-content: flex-end; gap: 20px; padding: 12px 24px calc(12px + env(safe-area-inset-bottom)); background: var(--paper, #f4f0e8); border-top: 1px solid var(--line); box-shadow: 0 -4px 20px #1718170a; }
