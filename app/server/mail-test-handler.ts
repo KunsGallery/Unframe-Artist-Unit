@@ -45,6 +45,7 @@ export async function handleMailTest(token: string | undefined, body: unknown, d
     subjectLabel: title,
     workTitle: title,
     workMeta: scenario.subject === "work" ? "2026 · Oil on canvas · 100 × 80 cm" : undefined,
+    imageUrl: scenario.subject === "work" ? `${siteUrl}/assets/portfolio-example/study-1.jpg` : undefined,
     message: "관리자 페이지에서 보낸 테스트 메일입니다.\n실제 문의가 아니므로 답하지 않아도 됩니다.",
     requesterName: "테스트 문의자",
     requesterEmail: to,
