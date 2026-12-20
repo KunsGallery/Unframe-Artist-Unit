@@ -174,6 +174,7 @@ test("invitation viewing rooms are readable by link but not listable, and only t
 });
 
 test("only reviewers can grant the paid membership seal", async () => {
+  await testEnv.withSecurityRulesDisabled((context) => updateDoc(doc(context.firestore(), "public_profiles", "owner-profile"), { slug: "owner-profile" }));
   const owner = testEnv.authenticatedContext("owner", { email: "owner@example.com" }).firestore();
   const superAdmin = testEnv.authenticatedContext("super").firestore();
   const membership = { tier: "member", startedAt: "2026-10-24", expiresAt: "2027-10-23" };
@@ -501,4 +502,31 @@ test("only a super admin reaches the store connection", async () => {
     await assertFails(setDoc(doc(other, ...path), { sealed: "y" }));
   }
   await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), ...path)));
+});
+
+test("artists write only their own store page and only a super admin records products", async () => {
+  const id = "owner__w1";
+  const page = (uid, patch = {}) => ({ ownerUid: "owner", workId: "w1", status: "draft", drafts: 0, copy: {}, settings: {}, updatedAt: serverTimestamp(), updatedBy: uid, ...patch });
+  const owner = testEnv.authenticatedContext("owner", { email: "owner@example.com" }).firestore();
+  const other = testEnv.authenticatedContext("pending-professional").firestore();
+  const reviewer = testEnv.authenticatedContext("reviewer").firestore();
+  const boss = testEnv.authenticatedContext("super").firestore();
+  await assertSucceeds(getDoc(doc(owner, "work_pages", id)));
+  await assertSucceeds(getDoc(doc(owner, "store_products", id)));
+  await assertFails(getDoc(doc(other, "work_pages", id)));
+  await assertFails(setDoc(doc(other, "work_pages", id), page("pending-professional")));
+  await assertFails(setDoc(doc(owner, "work_pages", "owner__w2"), page("owner")));
+  await assertSucceeds(setDoc(doc(owner, "work_pages", id), page("owner", { drafts: 2 })));
+  await assertFails(setDoc(doc(owner, "work_pages", id), page("owner", { drafts: 1 })));
+  await assertFails(setDoc(doc(owner, "work_pages", id), page("owner", { drafts: 6 })));
+  await assertFails(setDoc(doc(owner, "work_pages", id), page("owner", { drafts: 2, price: 1 })));
+  await assertFails(deleteDoc(doc(owner, "work_pages", id)));
+  await assertSucceeds(setDoc(doc(reviewer, "work_pages", id), page("reviewer", { drafts: 2, status: "ready" })));
+  await assertFails(setDoc(doc(testEnv.authenticatedContext("editor").firestore(), "work_pages", id), page("editor", { drafts: 2 })));
+  const product = { ownerUid: "owner", workId: "w1", status: "created", productNo: 1 };
+  for (const db of [owner, reviewer]) await assertFails(setDoc(doc(db, "store_products", id), product));
+  await assertSucceeds(setDoc(doc(boss, "store_products", id), product));
+  await assertSucceeds(getDoc(doc(owner, "store_products", id)));
+  await assertFails(getDoc(doc(other, "store_products", id)));
+  await assertSucceeds(getDocs(collection(reviewer, "store_products")));
 });

@@ -54,6 +54,52 @@ export async function readSite(accessToken: string): Promise<{ siteCode: string;
   return { siteCode: String(data?.siteCode ?? ""), name: (data?.unitList ?? []).map((unit) => unit.name).filter(Boolean).join(", ") };
 }
 
+export type ImwebCategory = { code: string; name: string };
+export async function readUnits(accessToken: string): Promise<{ unitCode: string; currency: string }[]> {
+  const data = await call("GET", "/site-info", accessToken) as { unitList?: { unitCode?: string; currency?: string }[] } | undefined;
+  return (data?.unitList ?? []).flatMap((unit) => unit.unitCode ? [{ unitCode: unit.unitCode, currency: unit.currency ?? "" }] : []);
+}
+
+type CategoryNode = { categoryCode?: string; name?: string; children?: CategoryNode[] };
+export async function readCategories(accessToken: string, unitCode: string): Promise<ImwebCategory[]> {
+  const flatten = (nodes: CategoryNode[], parent: string): ImwebCategory[] => nodes.flatMap((node) => {
+    const name = [parent, node.name].filter(Boolean).join(" › ");
+    return [...(node.categoryCode ? [{ code: node.categoryCode, name }] : []), ...flatten(node.children ?? [], name)];
+  });
+  return flatten((await call("GET", `/products/shop-categories?${new URLSearchParams({ unitCode })}`, accessToken) as CategoryNode[] | undefined) ?? [], "");
+}
+
+async function upload(path: string, accessToken: string, form: FormData, timeout: number) {
+  return read(await fetch(`${origin}${path}`, { method: "POST", headers: { authorization: `Bearer ${accessToken}` }, body: form, cache: "no-store", signal: AbortSignal.timeout(timeout) }));
+}
+const jpeg = (bytes: Buffer) => new Blob([new Uint8Array(bytes)], { type: "image/jpeg" });
+
+/** Stores one picture for use inside a description and returns its public address. */
+export async function uploadImage(accessToken: string, bytes: Buffer, name: string): Promise<string> {
+  const form = new FormData();
+  form.append("images", jpeg(bytes), name);
+  const data = await upload("/products/images", accessToken, form, 20000) as { images?: { url?: string }[] } | undefined;
+  const url = data?.images?.[0]?.url;
+  if (!url) throw new ImwebError(502, "", "Imweb returned no image address.");
+  return url;
+}
+
+/** Nested values become bracket names ("a[b][0]"), which is how Imweb reads a form. */
+export function bracketFields(value: unknown, name = ""): [string, string][] {
+  if (value === undefined || value === null) return [];
+  if (typeof value !== "object") return [[name, String(value)]];
+  return Object.entries(value).flatMap(([key, item]) => bracketFields(item, name ? `${name}[${key}]` : key));
+}
+
+export async function createProduct(accessToken: string, product: Record<string, unknown>, images: Buffer[]): Promise<{ productNo: number; productCode: string }> {
+  const form = new FormData();
+  for (const [name, value] of bracketFields(product)) form.append(name, value);
+  images.forEach((bytes, index) => form.append("productImages", jpeg(bytes), `work-${index + 1}.jpg`));
+  const data = await upload("/products", accessToken, form, 20000) as { prodNo?: number; prodCode?: string } | undefined;
+  if (!data?.prodNo) throw new ImwebError(502, "", "Imweb returned no product number.");
+  return { productNo: data.prodNo, productCode: data.prodCode ?? "" };
+}
+
 const tokenKey = (clientSecret: string) => createHash("sha256").update(`uau-imweb-tokens:${clientSecret}`).digest();
 
 /** Tokens are unreadable in the database without the Netlify client secret. */

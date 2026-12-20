@@ -1,7 +1,7 @@
 // Anonymous REST reads respect published-only Firestore rules. Never use admin
 // credentials here: server-rendered pages and metadata must not expose drafts.
 
-type Value = {
+export type Value = {
   stringValue?: string;
   booleanValue?: boolean;
   integerValue?: string;
@@ -15,7 +15,7 @@ type RestDocument = { name?: string; fields?: Record<string, Value>; updateTime?
 export type PublicCollection = "public_profiles" | "galleries" | "exhibitions";
 export type PublicRecord = Record<string, unknown> & { id: string; updateTime?: string };
 
-function decode(value: Value): unknown {
+export function decode(value: Value): unknown {
   if (value.stringValue !== undefined) return value.stringValue;
   if (value.booleanValue !== undefined) return value.booleanValue;
   if (value.integerValue !== undefined) return Number(value.integerValue);

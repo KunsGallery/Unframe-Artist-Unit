@@ -1182,6 +1182,40 @@ service cloud.firestore {
       allow delete: if isReviewer();
     }
 
+    // Store detail page of one work. The artist writes and checks it; the count of
+    // AI drafts can only go up, so it also limits what a draft costs UNFRAME.
+    match /work_pages/{pageId} {
+      function validWorkPage() {
+        let page = request.resource.data;
+        return page.keys().hasOnly(['ownerUid', 'workId', 'status', 'drafts', 'copy', 'settings', 'updatedAt', 'updatedBy'])
+          && page.ownerUid is string && page.workId is string
+          && pageId == page.ownerUid + '__' + page.workId
+          && page.status in ['draft', 'ready']
+          && page.drafts is int && page.drafts >= 0 && page.drafts <= 5
+          && page.copy is map && page.settings is map
+          && page.updatedBy == request.auth.uid
+          && (page.ownerUid == request.auth.uid || isReviewer());
+      }
+      allow get: if isAdmin()
+        || (signedIn() && pageId.matches(request.auth.uid + '__.*'));
+      allow list: if isAdmin()
+        || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if signedIn() && validWorkPage();
+      allow update: if signedIn() && validWorkPage()
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.drafts >= resource.data.drafts;
+      allow delete: if isReviewer();
+    }
+
+    // The store product made from a work. Written only while a super admin creates it.
+    match /store_products/{productId} {
+      allow get: if isAdmin()
+        || (signedIn() && productId.matches(request.auth.uid + '__.*'));
+      allow list: if isAdmin()
+        || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow write: if isSuperAdmin();
+    }
+
     match /subscriptions/{subscriptionId} {
       allow read: if isAdmin()
         || (signedIn() && resource.data.ownerUid == request.auth.uid);

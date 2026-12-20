@@ -1826,3 +1826,41 @@ html[lang="ko"] .site-footer small { font-size: 12px; color: var(--muted); }
 .admin-imweb > p.is-error { color: var(--clay); }
 .admin-imweb-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .admin-imweb-actions .button-quiet { border: 1px solid var(--ink); border-radius: 0; background: transparent; }
+
+/* Store detail page editor */
+.store-page .page-wrap { padding-block: 40px 96px; }
+.store-page h1 { margin: 20px 0 8px; font-size: clamp(30px, 4vw, 46px); overflow-wrap: anywhere; }
+.store-page-head p, .store-page-hint { color: var(--muted); }
+.store-page-warning { max-width: 720px; margin: 24px 0 0; padding: 14px 16px; border-left: 3px solid var(--clay); background: var(--paper-deep); font-size: 14px; line-height: 1.6; }
+.store-page-columns { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 48px; align-items: start; margin-top: 32px; }
+.store-page-block { display: grid; gap: 16px; padding: 24px 0 32px; border-top: 1px solid var(--line); }
+.store-page-block h2 { margin: 0; font-size: 20px; }
+.store-page-block p, .store-page-block ol { margin: 0; font-size: 14px; line-height: 1.6; }
+.store-page-block ol { padding-left: 20px; }
+.store-page-block small { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.store-page-block .button { justify-self: start; display: inline-flex; align-items: center; gap: 7px; }
+.store-page-block button.text-link { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.store-page .button:disabled { opacity: .45; cursor: not-allowed; }
+.store-page-block label, .store-page-block fieldset { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; font-size: 13px; }
+.store-page-block legend { margin-bottom: 6px; padding: 0; }
+.store-page-block input:not([type="color"], [type="range"]), .store-page-block textarea, .store-page-block select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 0; background: #fff; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.5; }
+.store-page-block textarea { resize: vertical; }
+.store-page-block input[type="range"] { width: 100%; accent-color: var(--action-blue); }
+.store-page-color { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; align-items: center; }
+.store-page-color input[type="color"] { width: 44px; height: 44px; padding: 3px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+.store-page-tabs { display: flex; gap: 8px; }
+.store-page-tabs button { width: 44px; height: 44px; border: 1px solid var(--line); background: transparent; cursor: pointer; }
+.store-page-tabs button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.store-page-picker { position: relative; justify-self: start; display: block; max-width: 100%; padding: 0; overflow: hidden; border: 0; background: none; cursor: crosshair; }
+.store-page-picker img { display: block; max-width: 100%; max-height: 420px; }
+.store-page-picker i { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid #fff; box-shadow: 0 0 0 1px #000; pointer-events: none; }
+.store-page-side { position: sticky; top: 96px; }
+.store-page-stage { position: relative; width: 100%; max-width: 640px; height: min(72vh, 820px); overflow: hidden; border: 1px solid var(--line); background: #f6f4ee; }
+.store-page-stage iframe { display: block; width: 860px; border: 0; transform-origin: 0 0; }
+.store-page-stage p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; background: #f6f4ee; color: var(--muted); text-align: center; }
+.store-page-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.store-page-actions .button { display: inline-flex; align-items: center; gap: 7px; }
+.store-page-actions .button-quiet { border: 1px solid var(--ink); border-radius: 0; background: transparent; }
+.store-page [role="status"].is-ok { color: var(--action-blue); }
+.store-page [role="status"].is-error { color: var(--clay); }
+@media (max-width: 900px) { .store-page-columns { grid-template-columns: minmax(0, 1fr); gap: 32px; }.store-page-side { position: static; } }

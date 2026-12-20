@@ -30,7 +30,23 @@ const tokenLife = 110 * 60 * 1000;
 const fail = (status: number, error: ImwebErrorCode, extra: Partial<ImwebBody> = {}): ImwebResult => ({ status, body: { error, ...extra } });
 const view = (item: ImwebConnection | null): ImwebBody => ({ connection: item && { siteCode: item.siteCode, siteName: item.siteName, status: item.status } });
 const codeOf = (error: unknown) => (error as { code?: unknown } | null)?.code;
-const isImweb = (error: unknown): error is Error & { status: number; code: string } => error instanceof Error && typeof codeOf(error) === "string" && typeof (error as { status?: unknown }).status === "number";
+export const isImweb = (error: unknown): error is Error & { status: number; code: string } => error instanceof Error && typeof codeOf(error) === "string" && typeof (error as { status?: unknown }).status === "number";
+
+type TokenDeps = Pick<ImwebDeps, "now" | "refreshTokens" | "sealTokens" | "openTokens" | "saveConnection">;
+/** Tokens ready to use, renewed and saved again when they are old. `relink` means the saved link is dead. */
+export async function freshTokens(idToken: string, connection: ImwebConnection, config: ImwebConfig, deps: TokenDeps): Promise<{ connection: ImwebConnection; tokens: ImwebTokens } | { relink: string }> {
+  const saved = deps.openTokens(connection.sealed, config.clientSecret);
+  if (!saved) return { relink: "" };
+  if (deps.now() - connection.tokenAt <= tokenLife) return { connection, tokens: saved };
+  let tokens: ImwebTokens;
+  try { tokens = await deps.refreshTokens(config, saved.refreshToken); } catch (error) {
+    if (isImweb(error) && error.status < 500 && error.status !== 429) return { relink: error.message };
+    throw error;
+  }
+  const renewed = { ...connection, sealed: deps.sealTokens(tokens, config.clientSecret), tokenAt: deps.now() };
+  await deps.saveConnection(idToken, renewed);
+  return { connection: renewed, tokens };
+}
 
 export async function handleImweb(token: string | undefined, body: unknown, pending: { state?: string; code?: string }, deps: ImwebDeps): Promise<ImwebResult> {
   if (!token) return fail(401, "sign_in");
@@ -74,21 +90,14 @@ export async function handleImweb(token: string | undefined, body: unknown, pend
       return { status: 200, body: view(await confirm(connection, tokens.accessToken)), clear: true };
     }
 
-    let connection = await deps.readConnection(token);
-    if (input.action === "status") return { status: 200, body: view(connection) };
+    const saved = await deps.readConnection(token);
+    if (input.action === "status") return { status: 200, body: view(saved) };
     if (input.action !== "check" && input.action !== "unlink") return fail(400, "bad_request");
-    if (!connection) return fail(404, "not_linked");
+    if (!saved) return fail(404, "not_linked");
 
-    let tokens = deps.openTokens(connection.sealed, clientSecret);
-    if (!tokens) return fail(409, "relink");
-    if (deps.now() - connection.tokenAt > tokenLife) {
-      try { tokens = await deps.refreshTokens(config, tokens.refreshToken); } catch (error) {
-        if (isImweb(error) && error.status < 500 && error.status !== 429) return fail(409, "relink", { detail: error.message });
-        throw error;
-      }
-      connection = { ...connection, sealed: deps.sealTokens(tokens, clientSecret), tokenAt: deps.now() };
-      await deps.saveConnection(token, connection);
-    }
+    const fresh = await freshTokens(token, saved, config, deps);
+    if ("relink" in fresh) return fail(409, "relink", fresh.relink ? { detail: fresh.relink } : {});
+    const { connection, tokens } = fresh;
     if (input.action === "check") return { status: 200, body: view(await confirm(connection, tokens.accessToken)) };
 
     // 30130: Imweb has no completed link left, so only our record remains.

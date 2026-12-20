@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { collection, doc, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../firebase-client";
@@ -44,5 +45,6 @@ export function WorkSaleFields({ work, sale, locale, onChange }: { work: ArtistS
     <small>{tx(locale, "Only you and UNFRAME see the price. It is not shown on your public page.", "가격은 나와 UNFRAME만 볼 수 있어요. 공개 페이지에는 나오지 않아요.")}</small>
     <label className="work-sale-request"><input type="checkbox" checked={Boolean(work.saleRequested)} disabled={!work.saleRequested && (!sale.paid || closed || !work.salePrice)} onChange={(event) => onChange({ saleRequested: event.target.checked })} />{tx(locale, "I want to sell this work in the UNFRAME store", "UNFRAME 스토어에서 판매하고 싶어요")}</label>
     <small className={`work-sale-state is-${state}`}>{hint}</small>
+    {state === "confirmed" && <Link className="text-link" href={`/dashboard/store-page?work=${encodeURIComponent(work.id)}`}>{tx(locale, "Make the store page", "스토어 상세페이지 만들기")}</Link>}
   </div>;
 }
