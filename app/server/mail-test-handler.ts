@@ -1,6 +1,6 @@
 // Admin-only mail tests. Uses the real templates with sample content and always
 // delivers to the team address, so nobody outside the team can receive one.
-import type { InquiryMailInput, MailMessage } from "./inquiry-email";
+import type { InquiryMailInput, MailMessage, NowShowing } from "./inquiry-email";
 import type { MailTestScenario } from "../mail-test-scenarios";
 
 const adminRoles = ["super_admin", "editor", "curator", "support", "finance", "moderator"];
@@ -10,7 +10,8 @@ export type MailTestDeps = {
   readAdmin(token: string, uid: string): Promise<{ active?: unknown; role?: unknown } | null>;
   send(message: MailMessage): Promise<boolean>;
   buildTeamMail(input: InquiryMailInput, opts: { from: string; to: string; siteUrl: string }): MailMessage;
-  buildRequesterMail(input: InquiryMailInput, opts: { from: string; siteUrl: string }): MailMessage;
+  buildRequesterMail(input: InquiryMailInput, opts: { from: string; siteUrl: string; nowShowing?: NowShowing | null }): MailMessage;
+  readNowShowing(): Promise<NowShowing | null>;
   scenarios: readonly MailTestScenario[];
   purposes: readonly { readonly id: string; readonly ko: string }[];
   config: { from?: string; to?: string; siteUrl: string; hasApiKey: boolean };
@@ -51,7 +52,11 @@ export async function handleMailTest(token: string | undefined, body: unknown, d
     requesterName: "테스트 문의자",
     requesterEmail: to,
   };
-  const mail = scenario.mail === "team" ? deps.buildTeamMail(input, { from, to, siteUrl }) : deps.buildRequesterMail(input, { from, siteUrl });
+  // With nothing on, real receipts leave this part out; the test shows a sample instead.
+  const sample: NowShowing = { id: "test", kind: "exhibition", title: "테스트 전시 (예시)", startDate: "2026-01-01", endDate: "2026-12-31", imageUrl: `${siteUrl}/assets/portfolio-example/study-2.jpg` };
+  const mail = scenario.mail === "team"
+    ? deps.buildTeamMail(input, { from, to, siteUrl })
+    : deps.buildRequesterMail(input, { from, siteUrl, nowShowing: await deps.readNowShowing().catch(() => null) ?? sample });
   try {
     if (!await deps.send({ ...mail, to: [to], subject: `[테스트] ${mail.subject}` })) return fail(502, "The mail was not sent.");
   } catch (error) {

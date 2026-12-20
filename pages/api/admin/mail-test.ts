@@ -4,6 +4,7 @@ import { readAdminRecord } from "../../../app/server/admin-record";
 import { sendEmail } from "../../../app/server/resend";
 import { buildTeamMail, buildRequesterMail } from "../../../app/server/inquiry-email";
 import { handleMailTest, type MailTestResult } from "../../../app/server/mail-test-handler";
+import { readNowShowing } from "../../../app/server/read-now-showing";
 import { mailTestScenarios } from "../../../app/mail-test-scenarios";
 import { inquiryPurposes } from "../../../app/inquiry-purposes";
 import { siteUrl } from "../../../app/site-url";
@@ -25,6 +26,7 @@ export default async function handler(request: NextApiRequest, response: NextApi
       send: sendEmail,
       buildTeamMail,
       buildRequesterMail,
+      readNowShowing,
       scenarios: mailTestScenarios,
       purposes: inquiryPurposes,
       config: { from: process.env.INQUIRY_EMAIL_FROM || undefined, to: process.env.INQUIRY_COPY_EMAIL || undefined, siteUrl, hasApiKey: Boolean(process.env.RESEND_API_KEY) },

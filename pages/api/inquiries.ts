@@ -5,6 +5,7 @@ import { saveInquiry } from "../../app/server/inquiry-store";
 import { sendEmail } from "../../app/server/resend";
 import { buildTeamMail, buildRequesterMail } from "../../app/server/inquiry-email";
 import { handleInquiry, type InquiryResult } from "../../app/server/inquiry-handler";
+import { readNowShowing } from "../../app/server/read-now-showing";
 import { inquiryPurposes } from "../../app/inquiry-purposes";
 import { siteUrl } from "../../app/site-url";
 
@@ -25,6 +26,7 @@ export default async function handler(request: NextApiRequest, response: NextApi
       send: sendEmail,
       buildTeamMail,
       buildRequesterMail,
+      readNowShowing,
       purposes: inquiryPurposes,
       config: { from: process.env.INQUIRY_EMAIL_FROM, teamTo: process.env.INQUIRY_COPY_EMAIL || undefined, siteUrl, mailEnabled: Boolean(process.env.RESEND_API_KEY && process.env.INQUIRY_EMAIL_FROM) },
     });

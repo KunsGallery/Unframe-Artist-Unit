@@ -22,6 +22,7 @@ function deps(overrides = {}) {
     verifyToken: async () => ({ uid: "admin-uid" }),
     readAdmin: async () => ({ active: true, role: "support" }),
     send: async (mail) => { sent.push(mail); return true; },
+    readNowShowing: async () => null,
     buildTeamMail, buildRequesterMail, scenarios: mailTestScenarios, purposes: inquiryPurposes,
     config: { from, to, siteUrl: "https://uau.unframe.kr", hasApiKey: true },
     ...overrides,

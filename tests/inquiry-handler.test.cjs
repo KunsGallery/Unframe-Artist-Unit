@@ -22,6 +22,7 @@ function deps(overrides = {}) {
     readProfile: async () => profile,
     saveInquiry: async (_token, data) => { calls.saved.push(data); return { id: "inq1" }; },
     send: async (mail) => { calls.sent.push(mail); return true; },
+    readNowShowing: async () => null,
     buildTeamMail, buildRequesterMail, purposes: inquiryPurposes,
     config: { from: "u.a.u <hello@uau.unframe.kr>", teamTo: "team@x.com", siteUrl: "https://uau.unframe.kr", mailEnabled: true },
     ...overrides,
@@ -150,4 +151,19 @@ test("work mail shows the work, contact mail the artist's first complete work, t
   assert.ok((await hero({ purpose: "other" }, display)).html.includes("https://a/w1-display.webp"));
   assert.ok((await hero({ purpose: "other" }, { ...profile, siteWorks: [], siteCoverImageUrl: "https://a/cover.jpg" })).html.includes("https://a/cover.jpg"));
   assert.ok(!(await hero({ purpose: "other" }, { ...profile, siteWorks: undefined })).html.includes("url("));
+});
+
+test("only the receipt mentions what is on, and a failed lookup leaves it out", async () => {
+  const on = { id: "ex1", kind: "exhibition", title: "Open Rooms", startDate: "2026-12-01", endDate: "2027-01-15" };
+  const { value, calls } = deps({ readNowShowing: async () => on });
+  await handleInquiry("t", { artistSlug: "pring", workId: "w1", message }, value);
+  assert.ok(!calls.sent[0].html.includes("지금 U.A.U에서"));
+  assert.ok(calls.sent[1].html.includes("지금 U.A.U에서"));
+  assert.ok(calls.sent[1].html.includes("https://uau.unframe.kr/exhibitions/ex1"));
+  assert.ok(calls.sent[1].text.includes("2026.12.01 – 2027.01.15"));
+  for (const readNowShowing of [async () => null, async () => { throw new Error("down"); }]) {
+    const off = deps({ readNowShowing });
+    assert.equal((await handleInquiry("t", { artistSlug: "pring", workId: "w1", message }, off.value)).body.emailed, true);
+    assert.ok(!off.calls.sent[1].html.includes("지금 U.A.U에서"));
+  }
 });

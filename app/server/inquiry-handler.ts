@@ -1,6 +1,6 @@
 // Inquiry orchestration. Dependencies are injected so every path can be tested
 // without Firebase or Resend; pages/api/inquiries.ts wires in the real ones.
-import type { InquiryMailInput, MailMessage } from "./inquiry-email";
+import type { InquiryMailInput, MailMessage, NowShowing } from "./inquiry-email";
 
 export type InquiryRequest = { artistSlug: string; message: string; workId?: string; purpose?: string; locale?: "en" | "ko" };
 
@@ -13,7 +13,8 @@ export type InquiryDeps = {
   saveInquiry(token: string, data: Record<string, unknown>): Promise<{ id: string } | { status: 403 }>;
   send(message: MailMessage): Promise<boolean>;
   buildTeamMail(input: InquiryMailInput, opts: { from: string; to: string; siteUrl: string }): MailMessage;
-  buildRequesterMail(input: InquiryMailInput, opts: { from: string; siteUrl: string }): MailMessage;
+  buildRequesterMail(input: InquiryMailInput, opts: { from: string; siteUrl: string; nowShowing?: NowShowing | null }): MailMessage;
+  readNowShowing(): Promise<NowShowing | null>;
   purposes: readonly Purpose[];
   config: { from?: string; teamTo?: string; siteUrl: string; mailEnabled: boolean };
 };
@@ -78,6 +79,8 @@ export async function handleInquiry(token: string | undefined, body: unknown, de
   const { from, teamTo, siteUrl, mailEnabled } = deps.config;
   if (mailEnabled && from) {
     const input: InquiryMailInput = { artistName, artistSlug: request.artistSlug, subjectLabel: fields.workTitle, ...mailWork, message: request.message, requesterName, requesterEmail: requester.email };
+    // Only receipts mention what is on; look it up while the team notice is sent.
+    const showing = requester.emailVerified ? deps.readNowShowing().catch(() => null) : null;
     let teamSent = false;
     let requesterSent = false;
     try {
@@ -86,7 +89,7 @@ export async function handleInquiry(token: string | undefined, body: unknown, de
     // Receipts go only to verified addresses so the form cannot mail strangers.
     if (requester.emailVerified) {
       try {
-        requesterSent = await deps.send(deps.buildRequesterMail(input, { from, siteUrl }));
+        requesterSent = await deps.send(deps.buildRequesterMail(input, { from, siteUrl, nowShowing: await showing }));
       } catch (error) { console.error("Inquiry receipt email failed:", error instanceof Error ? error.message : "unknown error"); }
     }
     emailed = teamSent && (requesterSent || !requester.emailVerified);
