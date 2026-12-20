@@ -23,6 +23,9 @@ const { confirmedWork, workPhoto } = load("app/server/work-page-source.ts");
 const { encode, RecordConflict } = load("app/server/user-firestore.ts");
 const { bracketFields, ImwebError, sealTokens, openTokens } = load("app/server/imweb.ts");
 
+const { settlement } = load("app/work-sale.ts");
+const { productFields } = load("app/server/imweb-product-handler.ts");
+
 const work = { id: "w1", title: "푸른 기둥", imageUrl: "https://assets.uau.unframe.kr/uau/u1/work/w1/a.jpg", sizeHeight: "530", sizeWidth: "340", sizeUnit: "mm", medium: "캔버스에 아크릴", year: "2026", frame: "unframed", salePrice: 1200000, saleRequested: true };
 const decision = { ownerUid: "u1", workId: "w1", status: "confirmed", price: 1200000, title: work.title, imageUrl: work.imageUrl };
 const user = { artistName: "예시 작가", artistStatement: "나는 긋고, 다시 긁어낸다.", siteWorks: [work] };
@@ -132,4 +135,16 @@ test("a refusal frees the work; an unclear answer keeps it locked", async () => 
 test("records and forms use the formats the services expect", () => {
   assert.deepEqual(encode({ a: 1, b: [0.5], c: undefined }).mapValue.fields, { a: { integerValue: "1" }, b: { arrayValue: { values: [{ doubleValue: 0.5 }] } } });
   assert.deepEqual(bracketFields({ a: { b: [{ c: 1 }], d: undefined }, e: ["x"] }), [["a[b][0][c]", "1"], ["e[0]", "x"]]);
+});
+
+test("points come out of the commission, never out of the artist's share", () => {
+  assert.deepEqual(settlement(1200000, 0, 12000), { buyerPays: 1188000, artistGets: 1020000, fee: 180000, unframeKeeps: 168000 });
+  assert.deepEqual(settlement(1200000, 30000), { buyerPays: 1230000, artistGets: 1050000, fee: 180000, unframeKeeps: 180000 });
+  assert.equal(settlement(333333).artistGets + settlement(333333).fee, 333333);
+  assert.equal(settlement(100000, 0, 20000).unframeKeeps, -5000);
+});
+
+test("new products accept points but no coupons or grade discounts", () => {
+  const [discount] = productFields(source, model.defaultSettings, "u", "c", []).productDiscountInfo;
+  assert.deepEqual([discount.point, discount.coupon, discount.shoppingGroup], ["Y", "N", "N"]);
 });

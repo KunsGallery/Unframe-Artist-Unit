@@ -1840,6 +1840,10 @@ html[lang="ko"] .site-footer small { font-size: 12px; color: var(--muted); }
 .store-page-block small { color: var(--muted); font-size: 12px; line-height: 1.5; }
 .store-page-block .button { justify-self: start; display: inline-flex; align-items: center; gap: 7px; }
 .store-page-block button.text-link { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.store-settlement { display: grid; gap: 8px; margin: 0; font-size: 14px; }
+.store-settlement div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.store-settlement dd { margin: 0; font-variant-numeric: tabular-nums; }
+.store-settlement .is-total { padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 17px; font-weight: 500; }
 .store-page .button:disabled { opacity: .45; cursor: not-allowed; }
 .store-page-block label, .store-page-block fieldset { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; font-size: 13px; }
 .store-page-block legend { margin-bottom: 6px; padding: 0; }

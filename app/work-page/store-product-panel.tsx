@@ -5,7 +5,7 @@ import { deleteDoc, doc } from "firebase/firestore";
 import { db } from "../firebase-client";
 import { tx, type Locale } from "../i18n-shared";
 import type { ProductBody } from "../server/imweb-product-handler";
-import { formatPrice } from "../work-sale";
+import { formatPrice, parsePrice, saleFeePercent, settlement } from "../work-sale";
 import { canvas, loadImage } from "./mockups";
 import { shippingLabels, type PageImages, type PageSettings, type StoreProduct } from "./model";
 import { canExport, exportSheets } from "./render";
@@ -29,6 +29,28 @@ function problem(locale: Locale, body: ProductBody) {
     case "unsure": return tx(locale, `Imweb did not answer clearly. Look in Imweb's product list before trying again.${detail}`, `아임웹의 답을 확실히 받지 못했습니다. 다시 만들기 전에 아임웹 상품 목록에 이 작품이 있는지 확인해 주세요.${detail}`);
     default: return tx(locale, `Imweb did not accept the product.${detail}`, `아임웹에서 처리하지 못했습니다.${detail}`);
   }
+}
+
+const won = (value: number, locale: Locale) => `${value.toLocaleString("en-US")}${tx(locale, " KRW", "원")}`;
+
+/** What to send the artist once the work sells. Amounts are before tax. */
+function SettlementCalculator({ price, shippingCost, locale }: { price: number; shippingCost: number; locale: Locale }) {
+  const [shipping, setShipping] = useState<number>();
+  const [points, setPoints] = useState(0);
+  const cost = shipping ?? shippingCost;
+  const sum = settlement(price, cost, points);
+  return <section className="store-page-block">
+    <h2>{tx(locale, "Payment to the artist", "작가 송금 계산")}</h2>
+    <label>{tx(locale, "Shipping the buyer paid (KRW)", "구매자가 낸 배송비 (원)")}<input inputMode="numeric" value={cost ? formatPrice(cost) : ""} placeholder="0" onChange={(event) => setShipping(parsePrice(event.target.value) ?? 0)} /></label>
+    <label>{tx(locale, "Points the buyer used (KRW)", "구매자가 쓴 적립금 (원)")}<input inputMode="numeric" value={points ? formatPrice(points) : ""} placeholder="0" onChange={(event) => setPoints(Math.min(price, parsePrice(event.target.value) ?? 0))} /></label>
+    <dl className="store-settlement">
+      <div className="is-total"><dt>{tx(locale, "Send to the artist", "작가에게 보낼 돈")}</dt><dd>{won(sum.artistGets, locale)}</dd></div>
+      <div><dt>{tx(locale, "Buyer pays", "구매자 결제")}</dt><dd>{won(sum.buyerPays, locale)}</dd></div>
+      <div><dt>{tx(locale, `Commission ${saleFeePercent}%`, `판매 수수료 ${saleFeePercent}%`)}</dt><dd>{won(sum.fee, locale)}</dd></div>
+      <div><dt>{tx(locale, "UNFRAME keeps, before payment fees", "UNFRAME 몫 (결제 수수료 내기 전)")}</dt><dd>{won(sum.unframeKeeps, locale)}</dd></div>
+    </dl>
+    <p className="store-page-hint">{tx(locale, "Work price minus commission, plus shipping. Points never reduce the artist's share. Before tax.", "작품가에서 수수료를 빼고 배송비를 더한 금액입니다. 적립금을 써도 작가 몫은 줄지 않습니다. 세금 처리 전 금액입니다.")}</p>
+  </section>;
 }
 
 /** Super admin only: turns the checked page into a hidden, not-for-sale Imweb product. */
@@ -82,7 +104,7 @@ export function StoreProductPanel({ id, ownerUid, workId, price, settings, image
   }
 
   const cost = settings.shippingCost ? `${formatPrice(settings.shippingCost)}${tx(locale, " KRW", "원")}` : tx(locale, "free", "무료");
-  return <section className="store-page-block">
+  return <><section className="store-page-block">
     <h2>{tx(locale, "Store product", "스토어 상품")}</h2>
     {product?.status === "created" ? <>
       <p>{tx(locale, `Imweb product no. ${product.productNo}.`, `아임웹 상품 번호 ${product.productNo}번으로 만들었습니다.`)}</p>
@@ -96,5 +118,6 @@ export function StoreProductPanel({ id, ownerUid, workId, price, settings, image
     </>}
     <p role="status" className={message && !message.ok ? "is-error" : "is-ok"}>{message?.text}</p>
     {product && <button type="button" className="text-link" onClick={() => void forget()}>{tx(locale, "Clear this record", "기록 지우고 다시 만들기")}</button>}
-  </section>;
+  </section>
+  <SettlementCalculator price={price} shippingCost={settings.shippingCost} locale={locale} /></>;
 }

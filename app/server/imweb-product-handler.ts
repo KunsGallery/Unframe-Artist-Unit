@@ -46,7 +46,7 @@ export function productFields(source: WorkSource, settings: PageSettings, unitCo
     },
     productClassificationInfo: { categories: [category], maker: artist || undefined, brand: "UNFRAME" },
     productPriceInfo: [{ unitCode, price: decision.price, originalPrice: decision.price }],
-    productDiscountInfo: [{ unitCode, coupon: "N", point: "N", shoppingGroup: "N", givePointType: "common" }],
+    productDiscountInfo: [{ unitCode, coupon: "N", point: "Y", shoppingGroup: "N", givePointType: "common" }],
     productShippingSettingInfo: [{ unitCode, useShippingNoticeTemplate: "N", notice: `작가가 직접 보내는 작품입니다. 배송 방법: ${shippingLabels[settings.shippingMethod].ko} · 배송비: ${cost}` }],
     productEtcInfo: { maximumPurchaseQuantity: 1, maximumPurchaseQuantityType: "order" },
     productExhibitionInfo: [{ unitCode, isDisplay: "N" }],

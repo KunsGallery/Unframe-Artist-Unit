@@ -9,7 +9,7 @@ import { MetaLine } from "../components";
 import { db } from "../firebase-client";
 import { tx, type Locale } from "../i18n-shared";
 import { createNotification } from "../notifications";
-import { formatPrice, saleDecisionId, saleRows, type SaleDecision, type SaleRow } from "../work-sale";
+import { formatPrice, saleDecisionId, saleRows, settlement, type SaleDecision, type SaleRow } from "../work-sale";
 
 type Loose = { id: string; [key: string]: unknown };
 const order = { requested: 0, returned: 1, confirmed: 2, none: 3 };
@@ -72,7 +72,7 @@ export default function WorkSalePanel({ users, profiles, canReview, adminUid, lo
       const note = notes[id] || "";
       return <article className="admin-work-sale-row" key={id}>
         {image ? <img src={image} alt="" loading="lazy" /> : <span className="admin-work-sale-blank" />}
-        <div className="admin-work-sale-copy"><small className={`is-${row.state}`}>{labels[row.state]}</small><strong>{row.work.title}</strong><span>{[row.artistName, row.work.year, row.work.medium, formatWorkSize(row.work) || row.work.dimensions].filter(Boolean).join(" · ")}</span><b>{formatPrice(row.work.salePrice)}{tx(locale, " KRW", "원")}</b>{row.state === "returned" && row.decision?.note && <span>{row.decision.note}</span>}</div>
+        <div className="admin-work-sale-copy"><small className={`is-${row.state}`}>{labels[row.state]}</small><strong>{row.work.title}</strong><span>{[row.artistName, row.work.year, row.work.medium, formatWorkSize(row.work) || row.work.dimensions].filter(Boolean).join(" · ")}</span><b>{formatPrice(row.work.salePrice)}{tx(locale, " KRW", "원")}</b>{row.state === "confirmed" && row.work.salePrice && <span>{tx(locale, `To the artist when sold: ${formatPrice(settlement(row.work.salePrice).artistGets)} KRW + shipping`, `판매되면 작가에게 ${formatPrice(settlement(row.work.salePrice).artistGets)}원 + 배송비`)}</span>}{row.state === "returned" && row.decision?.note && <span>{row.decision.note}</span>}</div>
         {canReview && <div className="admin-work-sale-actions">
           {row.state === "confirmed" && <><Link className="button button-blue" href={`/admin/store-page?owner=${encodeURIComponent(row.ownerUid)}&work=${encodeURIComponent(row.work.id)}`}>{tx(locale, "Store page", "상세페이지 · 상품")}</Link><small>{pages[`store_products/${id}`] === "created" ? tx(locale, "In the store", "스토어에 등록됨") : pages[`store_products/${id}`] ? tx(locale, "Check Imweb", "아임웹에서 확인 필요") : pages[`work_pages/${id}`] === "ready" ? tx(locale, "Page checked. Create the product.", "작가 확인 완료. 상품을 만들 차례입니다.") : pages[`work_pages/${id}`] ? tx(locale, "The artist is writing", "작가가 작성 중") : tx(locale, "No page yet", "아직 시작 전")}</small></>}
           {row.state !== "confirmed" && <button type="button" className="button button-blue" disabled={busy !== ""} onClick={() => void decide(row, "confirmed")}><Check size={14} /> {tx(locale, "Confirm sale", "판매 확인")}</button>}

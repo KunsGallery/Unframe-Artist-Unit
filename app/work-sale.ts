@@ -18,6 +18,15 @@ export function parsePrice(text: string): number | undefined {
 
 export const formatPrice = (price?: number) => price ? price.toLocaleString("en-US") : "";
 
+// UNFRAME keeps 15% of the work price, payment fees included, and pays for any
+// points the buyer used. The artist's share never depends on those points, and
+// shipping goes to the artist whole because the artist sends the work.
+export const saleFeePercent = 15;
+export function settlement(price: number, shipping = 0, points = 0) {
+  const fee = Math.round(price * saleFeePercent / 100), used = Math.min(Math.max(0, points), price);
+  return { buyerPays: price + shipping - used, artistGets: price - fee + shipping, fee, unframeKeeps: fee - used };
+}
+
 export function pricePatch(text: string): Partial<ArtistSiteWork> {
   const salePrice = parsePrice(text);
   return salePrice ? { salePrice } : { salePrice: undefined, saleRequested: false };
