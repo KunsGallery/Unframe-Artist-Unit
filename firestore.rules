@@ -1343,6 +1343,11 @@ service cloud.firestore {
       allow write: if isSuperAdmin();
     }
 
+    // Store connection. Tokens inside are encrypted with a server-only secret.
+    match /private_integrations/{integrationId} {
+      allow read, write: if isSuperAdmin();
+    }
+
     match /counters/{counterId} {
       allow read, write: if isReviewer();
     }

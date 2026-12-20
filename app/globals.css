@@ -1808,3 +1808,21 @@ html[lang="ko"] .site-footer small { font-size: 12px; color: var(--muted); }
   html[lang="ko"] main:not(.dashboard-page):not(.admin-page) :is(p, dd, li) { font-size: 16px; line-height: 1.75; }
   html[lang="ko"] .hero-lede { font-size: 17px; }
 }
+
+/* Imweb store connection */
+.admin-imweb { padding-block: 40px 96px; }
+.admin-imweb > * { max-width: 640px; }
+.admin-imweb h1 { margin: 20px 0 16px; font-size: clamp(32px, 4vw, 48px); }
+.admin-imweb > p { color: var(--muted); line-height: 1.7; }
+.admin-imweb > label { display: grid; gap: 8px; margin-top: 32px; font-size: 14px; }
+.admin-imweb input { width: 100%; padding: 12px; border: 1px solid var(--line); background: transparent; font-size: 16px; }
+.admin-imweb small { color: var(--muted); }
+.admin-imweb dl { margin: 32px 0 0; }
+.admin-imweb dl div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.admin-imweb dt { color: var(--muted); }
+.admin-imweb dd { margin: 0; overflow-wrap: anywhere; }
+.admin-imweb > [role="status"] { min-height: 1.7em; margin: 24px 0; overflow-wrap: anywhere; }
+.admin-imweb > p.is-ok { color: var(--blue); }
+.admin-imweb > p.is-error { color: var(--clay); }
+.admin-imweb-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.admin-imweb-actions .button-quiet { border: 1px solid var(--ink); border-radius: 0; background: transparent; }

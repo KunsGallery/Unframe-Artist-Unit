@@ -486,3 +486,19 @@ test("only reviewers decide work sales; the artist reads their own", async () =>
   await assertFails(getDocs(query(collection(other, "work_sales"), where("ownerUid", "==", "owner"))));
   await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), "work_sales", id)));
 });
+
+test("only a super admin reaches the store connection", async () => {
+  const path = ["private_integrations", "imweb"];
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "admins", "imweb-super"), { active: true, role: "super_admin" });
+  });
+  const boss = testEnv.authenticatedContext("imweb-super").firestore();
+  await assertSucceeds(setDoc(doc(boss, ...path), { sealed: "x" }));
+  await assertSucceeds(getDoc(doc(boss, ...path)));
+  for (const uid of ["reviewer", "editor", "owner"]) {
+    const other = testEnv.authenticatedContext(uid).firestore();
+    await assertFails(getDoc(doc(other, ...path)));
+    await assertFails(setDoc(doc(other, ...path), { sealed: "y" }));
+  }
+  await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), ...path)));
+});
