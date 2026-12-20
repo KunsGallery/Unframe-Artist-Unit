@@ -147,4 +147,5 @@ test("points come out of the commission, never out of the artist's share", () =>
 test("new products accept points but no coupons or grade discounts", () => {
   const [discount] = productFields(source, model.defaultSettings, "u", "c", []).productDiscountInfo;
   assert.deepEqual([discount.point, discount.coupon, discount.shoppingGroup], ["Y", "N", "N"]);
+  assert.deepEqual([discount.givePointType, discount.pointCriteria], ["individual", { givePointValueType: "percent", givePointValue: 1 }]);
 });

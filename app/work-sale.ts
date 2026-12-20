@@ -22,6 +22,7 @@ export const formatPrice = (price?: number) => price ? price.toLocaleString("en-
 // points the buyer used. The artist's share never depends on those points, and
 // shipping goes to the artist whole because the artist sends the work.
 export const saleFeePercent = 15;
+export const pointRewardPercent = 1;
 export function settlement(price: number, shipping = 0, points = 0) {
   const fee = Math.round(price * saleFeePercent / 100), used = Math.min(Math.max(0, points), price);
   return { buyerPays: price + shipping - used, artistGets: price - fee + shipping, fee, unframeKeeps: fee - used };

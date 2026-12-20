@@ -4,6 +4,7 @@ import { cleanSettings, shippingLabels, type PageSettings } from "../work-page/m
 import { freshTokens, isImweb, type ImwebDeps } from "./imweb-connection-handler";
 import type { ImwebCategory } from "./imweb";
 import { RecordConflict, type StoredRecord } from "./user-firestore";
+import { pointRewardPercent } from "../work-sale";
 import type { WorkSource } from "./work-page-source";
 
 export type ProductError = "sign_in" | "forbidden" | "bad_request" | "not_configured" | "not_linked" | "relink" | "not_confirmed" | "not_ready" | "exists" | "unsure" | "imweb";
@@ -46,7 +47,7 @@ export function productFields(source: WorkSource, settings: PageSettings, unitCo
     },
     productClassificationInfo: { categories: [category], maker: artist || undefined, brand: "UNFRAME" },
     productPriceInfo: [{ unitCode, price: decision.price, originalPrice: decision.price }],
-    productDiscountInfo: [{ unitCode, coupon: "N", point: "Y", shoppingGroup: "N", givePointType: "common" }],
+    productDiscountInfo: [{ unitCode, coupon: "N", point: "Y", shoppingGroup: "N", givePointType: "individual", pointCriteria: { givePointValueType: "percent", givePointValue: pointRewardPercent } }],
     productShippingSettingInfo: [{ unitCode, useShippingNoticeTemplate: "N", notice: `작가가 직접 보내는 작품입니다. 배송 방법: ${shippingLabels[settings.shippingMethod].ko} · 배송비: ${cost}` }],
     productEtcInfo: { maximumPurchaseQuantity: 1, maximumPurchaseQuantityType: "order" },
     productExhibitionInfo: [{ unitCode, isDisplay: "N" }],
