@@ -469,3 +469,20 @@ test("saved-call preparation fields remain owner-private under favorites rules",
     importedTitle: "Public title",
   }, { merge: true }));
 });
+
+test("only reviewers decide work sales; the artist reads their own", async () => {
+  const id = "owner__w1";
+  const decision = (uid) => ({ ownerUid: "owner", workId: "w1", status: "confirmed", price: 1200000, title: "Blue Room", imageUrl: "", note: "", decidedBy: uid, decidedAt: serverTimestamp() });
+  const owner = testEnv.authenticatedContext("owner", { email: "owner@example.com" }).firestore();
+  const other = testEnv.authenticatedContext("pending-professional").firestore();
+  const reviewer = testEnv.authenticatedContext("reviewer").firestore();
+  await assertFails(setDoc(doc(owner, "work_sales", id), decision("owner")));
+  await assertFails(setDoc(doc(testEnv.authenticatedContext("editor").firestore(), "work_sales", id), decision("editor")));
+  await assertFails(setDoc(doc(reviewer, "work_sales", id), { ...decision("reviewer"), price: 0 }));
+  await assertFails(setDoc(doc(reviewer, "work_sales", "wrong"), decision("reviewer")));
+  await assertSucceeds(setDoc(doc(reviewer, "work_sales", id), decision("reviewer")));
+  await assertFails(updateDoc(doc(owner, "work_sales", id), { price: 1 }));
+  await assertSucceeds(getDocs(query(collection(owner, "work_sales"), where("ownerUid", "==", "owner"))));
+  await assertFails(getDocs(query(collection(other, "work_sales"), where("ownerUid", "==", "owner"))));
+  await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), "work_sales", id)));
+});

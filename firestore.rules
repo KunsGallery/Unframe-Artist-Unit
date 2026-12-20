@@ -1168,6 +1168,20 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // UNFRAME's decision on selling an artist's work. The artist's price and
+    // request live on users/{uid}.siteWorks, so artists never write here.
+    match /work_sales/{saleId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create, update: if isReviewer()
+        && request.resource.data.status in ['confirmed', 'returned']
+        && request.resource.data.price is int
+        && request.resource.data.price > 0
+        && saleId == request.resource.data.ownerUid + '__' + request.resource.data.workId
+        && request.resource.data.decidedBy == request.auth.uid;
+      allow delete: if isReviewer();
+    }
+
     match /subscriptions/{subscriptionId} {
       allow read: if isAdmin()
         || (signedIn() && resource.data.ownerUid == request.auth.uid);

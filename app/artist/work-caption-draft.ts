@@ -52,8 +52,9 @@ export function preservePrivateWorkCaptions(next: ArtistSiteWork[], previous: Ar
   });
 }
 
+// Drops every private per-work field: caption draft, price and store request.
 export function omitPrivateWorkCaptions(works: ArtistSiteWork[] = []) {
-  return works.map(({ captionDraft: _draft, ...work }) => work);
+  return works.map(({ captionDraft: _draft, salePrice: _price, saleRequested: _requested, ...work }) => work);
 }
 
 export function captionAlternatives(text: string) {

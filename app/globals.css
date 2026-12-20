@@ -285,6 +285,32 @@ html:lang(ko) .join-intro h1 { line-height: 1.14; letter-spacing: -.035em; word-
 @media (max-width: 860px) { .admin-tool-grid { grid-template-columns: 1fr; margin-top: 50px; } }
 @media (max-width: 500px) { .notification-error { align-items: flex-start; flex-direction: column; gap: 5px; }.admin-tool { padding: 24px 0; }.admin-tool-grid { margin-top: 45px; } }
 .admin-mail-test { margin-top: 70px; padding: 28px 0 0; border-top: 1px solid var(--ink); }.admin-mail-test-copy { max-width: 560px; margin: 0 0 18px; color: var(--muted); font-size: 12px; line-height: 1.55; }.admin-mail-test-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 0; border-top: 1px solid var(--line); }.admin-mail-test-row strong, .admin-mail-test-row small { display: block; }.admin-mail-test-row strong { font-size: 14px; font-weight: 500; }.admin-mail-test-row small { margin-top: 4px; color: var(--muted); font-size: 12px; }.admin-mail-test-row p { margin: 6px 0 0; color: var(--blue); font-size: 12px; overflow-wrap: anywhere; }.admin-mail-test-row p:empty { display: none; }.admin-mail-test-row p.is-error { color: var(--clay); }.admin-mail-test-row .button { flex: none; border: 1px solid var(--ink); background: transparent; display: inline-flex; align-items: center; gap: 7px; }.admin-mail-test-row .button:disabled { cursor: wait; opacity: .52; }
+.work-sale-fields { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.work-sale-fields small { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.work-sale-fields .work-sale-price { display: grid; gap: 6px; font-size: 12px; }
+.work-sale-fields .work-sale-price input { width: 100%; max-width: 260px; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 16px; }
+.profile-form .work-sale-fields .work-sale-price input { padding: 10px 0; border-width: 0 0 1px; border-color: var(--ink); background: transparent; }
+.work-sale-fields .work-sale-request { display: flex; align-items: center; gap: 9px; min-height: 44px; font-size: 14px; cursor: pointer; }
+.work-sale-fields .work-sale-request input { width: 18px; height: 18px; flex: none; accent-color: var(--action-blue); }
+.work-sale-fields .work-sale-request:has(input:disabled) { color: var(--muted); cursor: not-allowed; }
+.work-sale-state.is-confirmed { color: var(--action-blue); }
+.work-sale-fields .work-sale-state.is-returned { color: var(--clay); }
+.admin-work-sales { margin-top: 70px; padding-top: 28px; border-top: 1px solid var(--ink); }
+.admin-work-sale-empty, .work-sale-message { margin: 0; padding: 14px 0; font-size: 13px; }
+.work-sale-message.is-error { color: var(--clay); }
+.admin-work-sale-row { display: grid; grid-template-columns: 88px minmax(0, 1fr) 250px; gap: 20px; align-items: start; padding: 18px 0; border-top: 1px solid var(--line); }
+.admin-work-sale-row img, .admin-work-sale-blank { display: block; width: 88px; height: 88px; object-fit: cover; background: var(--paper-deep); }
+.admin-work-sale-copy { display: grid; gap: 4px; font-size: 13px; overflow-wrap: anywhere; }
+.admin-work-sale-copy strong { font-size: 16px; font-weight: 500; }
+.admin-work-sale-copy span, .admin-work-sale-copy small { color: var(--muted); font-size: 12px; }
+.admin-work-sale-copy small.is-requested { color: var(--action-blue); }
+.admin-work-sale-copy b { font-size: 15px; font-weight: 500; }
+.admin-work-sale-actions { display: grid; gap: 8px; }
+.admin-work-sale-actions .button { width: 100%; justify-content: center; display: inline-flex; align-items: center; gap: 7px; }
+.admin-work-sale-actions .button-quiet { border: 1px solid var(--ink); background: transparent; }
+.admin-work-sale-actions .button:disabled { opacity: .45; cursor: not-allowed; }
+.admin-work-sale-actions input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 14px; }
+@media (max-width: 760px) { .admin-work-sale-row { grid-template-columns: 72px minmax(0, 1fr); gap: 14px; }.admin-work-sale-row img, .admin-work-sale-blank { width: 72px; height: 72px; }.admin-work-sale-actions { grid-column: 1 / -1; } }
 
 /* Profile, rooms, spatial studies, and Radar */
 .page-transition { min-height: 1px; }

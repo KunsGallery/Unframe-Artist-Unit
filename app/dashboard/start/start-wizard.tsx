@@ -6,6 +6,7 @@ import { collection, onSnapshot } from "firebase/firestore";
 import { ArrowLeft, ArrowRight, Check, Lock, Plus, ShieldCheck, Trash2, X } from "lucide-react";
 import { MetaLine } from "../../components";
 import { R2ImageUploader } from "../../components/r2-image-uploader";
+import { useWorkSale, WorkSaleFields, type WorkSaleContext } from "../../components/work-sale-fields";
 import { useAuth } from "../../auth-provider";
 import { db } from "../../firebase-client";
 import { useLanguage } from "../../i18n-provider";
@@ -63,6 +64,8 @@ function Wizard({ uid, initial, locale }: { uid: string; initial: UauUserProfile
     if (!db) return;
     return onSnapshot(collection(db, "art_fairs"), (snapshot) => setFairs(mergeArtFairs(snapshot.docs.map((item) => ({ id: item.id, ...item.data() }) as ArtFair))), () => undefined);
   }, []);
+
+  const sale = useWorkSale(uid, initial.publicSlug);
 
   const draft = { profileImageUrl: photo, bio, siteWorks: works, siteExhibitions: records, artistStatement: statement, artistIntake: intake };
   const steps = intakeSteps(draft);
@@ -142,7 +145,7 @@ function Wizard({ uid, initial, locale }: { uid: string; initial: UauUserProfile
     <section className="start-card">
       <div className="start-card-head"><span>{step + 1} / {steps.length} {t("단계", "step")}</span><h2>{t(stepCopy[current.id].ko, stepCopy[current.id].en)}</h2></div>
       {current.id === "basic" && <BasicStep t={t} intake={intake} setField={setField} photo={photo} setPhoto={setPhoto} bio={bio} setBio={setBio} city={city} setCity={setCity} uid={uid} />}
-      {current.id === "works" && <WorksStep t={t} works={works} setWorks={setWorks} uid={uid} />}
+      {current.id === "works" && <WorksStep t={t} works={works} setWorks={setWorks} uid={uid} sale={sale} locale={locale} />}
       {current.id === "exhibition" && <ExhibitionStep t={t} records={records} setRecords={setRecords} fairs={fairs} />}
       {current.id === "cv" && <CvStep t={t} records={records} setRecords={setRecords} locale={locale} />}
       {current.id === "statement" && <div className="start-field"><label htmlFor="start-statement">{t("작가노트", "Artist statement")} <em>{t(`${statementMinimum}자 이상`, `${statementMinimum}+ characters`)}</em></label><textarea id="start-statement" rows={10} value={statement} onChange={(event) => setStatement(event.target.value)} placeholder={t("무엇을, 왜, 어떻게 만드는지 내 말로 적어 보세요. 다듬기는 나중에 해도 돼요.", "What you make, why and how, in your own words. You can polish it later.")} /><small>{statement.trim().length} / {statementMinimum}</small></div>}
@@ -207,7 +210,7 @@ function Suggest({ items, onPick }: { items: { key: string; label: string; meta?
   return <ul className="start-suggest" role="listbox">{items.map((item) => <li key={item.key}><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => onPick(item.key)}>{item.label}{item.meta && <small>{item.meta}</small>}</button></li>)}</ul>;
 }
 
-function WorksStep({ t, works, setWorks, uid }: { t: T; works: ArtistSiteWork[]; setWorks: (works: ArtistSiteWork[]) => void; uid: string }) {
+function WorksStep({ t, works, setWorks, uid, sale, locale }: { t: T; sale: WorkSaleContext; locale: Locale; works: ArtistSiteWork[]; setWorks: (works: ArtistSiteWork[]) => void; uid: string }) {
   const [draft, setDraft] = useState<ArtistSiteWork>(emptyWork);
   const [focus, setFocus] = useState<"" | "medium" | "series" | "size">("");
   const problems = workProblems(draft);
@@ -241,6 +244,7 @@ function WorksStep({ t, works, setWorks, uid }: { t: T; works: ArtistSiteWork[];
       {problems.includes("depth") && <small className="start-bad wide">{t("깊이는 숫자로 넣어 주세요", "Depth must be a number")}</small>}
       <fieldset className="start-seg wide"><legend>{t("액자", "Frame")}<em> *</em></legend>{(Object.keys(frameLabels) as WorkFrame[]).map((frame) => <label key={frame}><input type="radio" name="w-frame" checked={draft.frame === frame} onChange={() => set({ frame })} />{t(frameLabels[frame].ko, frameLabels[frame].en)}</label>)}</fieldset>
       <fieldset className="start-seg wide"><legend>{t("판매 상태", "Availability")}</legend>{([["available", "판매 가능", "Available"], ["sold", "판매됨", "Sold"], ["not-for-sale", "비매품", "Not for sale"]] as const).map(([value, ko, en]) => <label key={value}><input type="radio" name="w-sale" checked={draft.saleStatus === value} onChange={() => set({ saleStatus: value })} />{t(ko, en)}</label>)}</fieldset>
+      <div className="wide"><WorkSaleFields work={draft} sale={sale} locale={locale} onChange={set} /></div>
       <div className="wide start-inline-actions"><button type="button" className="button button-blue" disabled={problems.length > 0} onClick={saveWork}><Plus size={14} /> {editing ? t("작품 고친 내용 담기", "Update work") : t("작품 담기", "Add work")}</button>{editing && <button type="button" className="button" onClick={() => setDraft(emptyWork())}>{t("새 작품으로", "New work")}</button>}{problems.length > 0 && <small>{t("사진, 제목, 연도, 재료, 세로·가로, 액자를 채우면 담을 수 있어요", "Add a photo, title, year, medium, height, width and frame")}</small>}</div>
     </div>
   </div>;

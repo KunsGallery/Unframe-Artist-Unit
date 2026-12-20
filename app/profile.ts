@@ -37,6 +37,10 @@ export type ArtistSiteWork = {
   frame?: "framed" | "unframed" | "none";
   series?: string;
   saleStatus?: "available" | "sold" | "not-for-sale";
+  /** KRW. Private: kept on users/{uid} and removed from the public copy. */
+  salePrice?: number;
+  /** The artist wants UNFRAME to sell this work. Private, like salePrice. */
+  saleRequested?: boolean;
 };
 
 export type ArtistSiteExhibition = {
