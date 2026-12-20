@@ -1,6 +1,6 @@
 # Unframe-Artist-Unit
 
-u.a.u / UNFRAME ARTIST UNIT — a relationship-first artist network prototype.
+u.a.u / UNFRAME ART UNION — a relationship-first artist network prototype.
 
 ## 운영 문서
 

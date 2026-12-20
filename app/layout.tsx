@@ -14,7 +14,7 @@ import { siteUrl } from "./site-url";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "u.a.u — UNFRAME ARTIST UNIT",
+  title: "u.a.u — UNFRAME ART UNION",
   description: "An artist crew and public portfolio platform by UNFRAME. Discover artists, browse exhibitions, and publish your own portfolio.",
 };
 

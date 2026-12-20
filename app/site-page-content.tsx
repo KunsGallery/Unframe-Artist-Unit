@@ -26,7 +26,7 @@ const copy = (en: string, ko: string): LocalizedPageCopy => ({ en, ko });
 
 export const defaultSitePageContent: Record<SitePageId, SitePageContent> = {
   home: {
-    eyebrow: copy("U.A.U / UNFRAME ARTIST UNIT", "U.A.U / UNFRAME ARTIST UNIT"),
+    eyebrow: copy("U.A.U / UNFRAME ART UNION", "U.A.U / UNFRAME ART UNION"),
     title: copy("A network", "관계가 계속되는"),
     emphasis: copy("that stays", "아티스트"),
     description: copy("A relationship that starts in an exhibition and keeps going after.", "전시에서 시작된 관계가 그 이후에도 이어집니다."),

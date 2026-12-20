@@ -29,5 +29,5 @@ export function ViewingInvitation({ token }: { token: string }) {
     <section className="private-viewing-grid">{room.works.map((work, index) => <article key={work.id}>
       <div><img src={work.privateAssetKey ? roomImageApi(room.id, work.id) : work.imageUrl} alt={work.title} referrerPolicy="no-referrer" loading={index > 1 ? "lazy" : "eager"}/></div>
       <span>{[work.year, work.medium, work.dimensions].filter(Boolean).join(" · ")}</span><h2>{work.title}</h2></article>)}</section>
-    <footer>u.a.u / UNFRAME ARTIST UNIT <span>{tx(locale, "Shared privately by the artist", "아티스트가 초대로 공유한 페이지")}</span></footer></main>;
+    <footer>u.a.u / UNFRAME ART UNION <span>{tx(locale, "Shared privately by the artist", "아티스트가 초대로 공유한 페이지")}</span></footer></main>;
 }

@@ -6,7 +6,7 @@ export async function artistMetadata(slug: string): Promise<Metadata> {
   const profile = await readPublicDocument("public_profiles", slug);
   if (!profile) return { title: "U.A.U", robots: { index: false, follow: false }, openGraph: { title: "U.A.U", images: [] } };
   const name = String(profile.artistName || profile.displayName || "U.A.U artist");
-  const description = String(profile.bio || profile.practice || "UNFRAME ARTIST UNIT").slice(0, 160);
+  const description = String(profile.bio || profile.practice || "UNFRAME ART UNION").slice(0, 160);
   // Share images come from ./opengraph-image beside the artist route.
   const url = `${siteUrl}/artist/${encodeURIComponent(slug)}`;
   return { title: name, description, alternates: { canonical: url }, openGraph: { title: name, description, url, type: "profile" }, twitter: { card: "summary_large_image", title: name, description } };
@@ -30,7 +30,7 @@ export async function organizationMetadata(collection: "galleries" | "exhibition
   const record = await readPublicDocument(collection, id);
   if (!record) return { title: "U.A.U", robots: { index: false, follow: false } };
   const title = String(record.title || record.name || "U.A.U");
-  const description = String(record.description || record.bio || "UNFRAME ARTIST UNIT").slice(0, 160);
+  const description = String(record.description || record.bio || "UNFRAME ART UNION").slice(0, 160);
   const image = String(record.coverImageUrl || record.imageUrl || "");
   const url = `${siteUrl}/${collection}/${encodeURIComponent(id)}`;
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, images: /^https:\/\//.test(image) ? [{ url: image, alt: title }] : [] } };

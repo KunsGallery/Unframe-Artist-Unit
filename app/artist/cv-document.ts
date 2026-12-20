@@ -21,7 +21,7 @@ export const cvHeadings: Record<CvCategory, { ko: string; en: string }> = {
 };
 
 export const groupSelectionLimit = 15;
-export const cvFooterText = "U.A.U | Unframe Artist Unit | https://unframe.kr";
+export const cvFooterText = "U.A.U | Unframe Art Union | https://unframe.kr";
 
 // The first font is the free default; the rest are for paid members.
 export const cvFonts: readonly { id: CvFontId; ko: string; en: string; family: string; googleFamily: string; paid: boolean }[] = [

@@ -59,7 +59,7 @@ export function Nav() {
 
 export function Footer() {
   const { locale } = useLanguage();
-  return <footer className="site-footer"><div><p>{tx(locale, <>Artist crew and portfolios<br />by UNFRAME.</>, <>UNFRAME의 아티스트 크루와<br />작가 포트폴리오.</>)}</p></div><div className="footer-links"><div><span>{tx(locale, "More", "더 보기")}</span><Link href="/connections">{tx(locale, "Connections", "연결")}</Link><Link href="/radar">U.A.U Radar</Link></div><div><span>{tx(locale, "Contact", "연락하기")}</span><a href="mailto:hello@uau.unframe.kr">hello@uau.unframe.kr</a></div></div><small>© 2026 u.a.u / UNFRAME ARTIST UNIT</small></footer>;
+  return <footer className="site-footer"><div><p>{tx(locale, <>Artist crew and portfolios<br />by UNFRAME.</>, <>UNFRAME의 아티스트 크루와<br />작가 포트폴리오.</>)}</p></div><div className="footer-links"><div><span>{tx(locale, "More", "더 보기")}</span><Link href="/connections">{tx(locale, "Connections", "연결")}</Link><Link href="/radar">U.A.U Radar</Link></div><div><span>{tx(locale, "Contact", "연락하기")}</span><a href="mailto:hello@uau.unframe.kr">hello@uau.unframe.kr</a></div></div><small>© 2026 u.a.u / UNFRAME ART UNION</small></footer>;
 }
 
 export function SectionHeading({ title, action, href = "#" }: { title: string; action?: string; href?: string }) {

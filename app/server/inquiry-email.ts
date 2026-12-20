@@ -68,7 +68,7 @@ function safeImageUrl(value?: string) {
 // needs VML for background images. Without an image the panel stands alone.
 function hero(input: InquiryMailInput, title: string, note: string) {
   const brand = `<span style="font-family:${serif};font-size:24px;line-height:1;letter-spacing:-1px;">u.a.u</span>`;
-  const unit = `<span style="font-size:10px;letter-spacing:1.5px;">UNFRAME ARTIST UNIT</span>`;
+  const unit = `<span style="font-size:10px;letter-spacing:1.5px;">UNFRAME ART UNION</span>`;
   const words = `<div class="title" style="font-family:${serif};font-size:38px;line-height:1.16;letter-spacing:-0.05em;">${title}</div><div style="padding-top:12px;font-size:14px;">${note}</div>`;
   const image = safeImageUrl(input.imageUrl);
   if (!image) return `<tr><td class="px" bgcolor="${blueSoft}" style="padding:26px 36px 34px;background:${blueSoft};">${brand}&nbsp;&nbsp; ${unit}<div style="height:64px;line-height:64px;">&nbsp;</div>${words}</td></tr>`;

@@ -96,7 +96,7 @@ test("legacy records without a category print as group shows; empty sections are
 });
 
 test("the U.A.U footer is always on for free CVs and only members may hide it or change the font", () => {
-  assert.equal(cv.cvFooterText, "U.A.U | Unframe Artist Unit | https://unframe.kr");
+  assert.equal(cv.cvFooterText, "U.A.U | Unframe Art Union | https://unframe.kr");
   assert.equal(cv.resolveCvSettings({ hideFooter: true, font: "serif" }, false).hideFooter, false);
   assert.equal(cv.resolveCvSettings({ hideFooter: true, font: "serif" }, false).font, "sans");
   assert.equal(cv.resolveCvSettings({ hideFooter: true, font: "serif" }, true).hideFooter, true);

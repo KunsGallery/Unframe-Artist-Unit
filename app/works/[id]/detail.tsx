@@ -63,5 +63,5 @@ export default function WorkDetail({ initialProfile = null }: { initialProfile?:
         <div><h3>{item.title}</h3><p>{[item.year, item.medium].filter(Boolean).join(" · ")}</p></div><ArrowUpRight size={15} />
       </Link>
     ))}</div>
-  </section>}<section className="work-detail-footer"><span>u.a.u / UNFRAME ARTIST UNIT</span><Link href={`/artist/${profile.slug}`} className="text-link">{tx(locale, "View artist portfolio", "작가 포트폴리오 보기")} <ArrowUpRight size={14} /></Link></section></div></main>;
+  </section>}<section className="work-detail-footer"><span>u.a.u / UNFRAME ART UNION</span><Link href={`/artist/${profile.slug}`} className="text-link">{tx(locale, "View artist portfolio", "작가 포트폴리오 보기")} <ArrowUpRight size={14} /></Link></section></div></main>;
 }

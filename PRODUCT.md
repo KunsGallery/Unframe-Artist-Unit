@@ -16,7 +16,7 @@ Primary users are artists who want to build a public practice profile, share wor
 
 ## Product Purpose
 
-u.a.u (UNFRAME ARTIST UNIT) is a gallery-led artist crew and public portfolio platform. It connects and records relationships that begin in exhibitions, then extends them into ongoing activity, projects, and new connections. Early success means a good artist can join, build a profile, publish works, and be found by the right people — while the network makes continuity visible.
+u.a.u (UNFRAME ART UNION) is a gallery-led artist crew and public portfolio platform. It connects and records relationships that begin in exhibitions, then extends them into ongoing activity, projects, and new connections. Early success means a good artist can join, build a profile, publish works, and be found by the right people — while the network makes continuity visible.
 
 ## Positioning
 
@@ -39,7 +39,7 @@ The public experience is editorial and image-led. The product supports a Korean 
 
 ## Brand Commitments
 
-- Name: u.a.u / UNFRAME ARTIST UNIT.
+- Name: u.a.u / UNFRAME ART UNION.
 - Core line: “전시에서 시작된 관계가 그 이후에도 이어집니다.” / “A gallery that stays connected.”
 - The supplied u.a.u logo is the primary brand asset. The transparent full lockup and symbol-only mark live in `public/assets/` and are used throughout the interface.
 - Visual direction: off-white or ivory, near black, UNFRAME blue, wide whitespace, thin rules, editorial typography, and strong single-image moments.
