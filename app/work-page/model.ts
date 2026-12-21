@@ -23,7 +23,7 @@ export type StoreProduct = { ownerUid: string; workId: string; status: "creating
 export type PageFacts = { title: string; artist: string; year: string; medium: string; frame: ArtistSiteWork["frame"]; height: number; width: number };
 export type PageImages = { art: string; crops: string[]; gallery?: string; lean?: string; hands?: string; rooms: { title: string; src: string }[] };
 
-export const maxDrafts = 5;
+export const maxDrafts = 3;
 export const defaultSettings: PageSettings = { kind: "original", country: "대한민국", shippingMethod: "parcel", shippingCost: 0 };
 export const shippingLabels: Record<ShippingMethod, { ko: string; en: string }> = {
   parcel: { ko: "택배", en: "Parcel" },

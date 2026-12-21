@@ -29,10 +29,17 @@ export async function readRecord(idToken: string, collection: string, id: string
   return { data: decode({ mapValue: { fields: body.fields } }) as Record<string, unknown>, updateTime: body.updateTime || "" };
 }
 
-/** `expected` is the version read before, or null when the record must not exist yet. */
+/**
+ * `expected` is the version read before, or null when the record must not exist yet.
+ * The condition travels in a commit body, the form the other money and receipt
+ * writes already use; the emulator ignores it when it is put in the address.
+ */
 export async function writeRecord(idToken: string, collection: string, id: string, data: Record<string, unknown>, expected?: string | null) {
-  const query = expected === undefined ? "" : `?${new URLSearchParams(expected === null ? { "currentDocument.exists": "false" } : { "currentDocument.updateTime": expected })}`;
-  const response = await fetch(address(collection, id) + query, { method: "PATCH", headers: { authorization: `Bearer ${idToken}`, "content-type": "application/json" }, body: JSON.stringify({ fields: encode(data).mapValue?.fields }), cache: "no-store", signal: AbortSignal.timeout(6000) });
+  const base = documentsUrl();
+  if (!base) throw new Error("Firestore is not configured.");
+  const name = `${base.slice(base.indexOf("projects/"))}/${collection}/${id}`;
+  const write = { update: { name, fields: encode(data).mapValue?.fields || {} }, ...(expected === undefined ? {} : { currentDocument: expected === null ? { exists: false } : { updateTime: expected } }) };
+  const response = await fetch(`${base}:commit`, { method: "POST", headers: { authorization: `Bearer ${idToken}`, "content-type": "application/json" }, body: JSON.stringify({ writes: [write] }), cache: "no-store", signal: AbortSignal.timeout(6000) });
   if (response.ok) return;
   const { error } = await response.json().catch(() => ({})) as { error?: { status?: string } };
   if (error?.status === "FAILED_PRECONDITION" || error?.status === "ALREADY_EXISTS") throw new RecordConflict();

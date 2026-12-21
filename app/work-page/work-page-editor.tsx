@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
-import { ArrowLeft, Check, Sparkles } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { useAuth } from "../auth-provider";
 import { db } from "../firebase-client";
 import { useLanguage } from "../i18n-provider";
@@ -196,7 +196,7 @@ export function WorkPageEditor({ ownerUid: given, workId, admin = false }: { own
 
   async function draft() {
     const written = copy.hero[0] || copy.workBody;
-    if (written && !window.confirm(tx(locale, "Replace the current text with a new draft?", "지금 적힌 글을 새 초안으로 바꿀까요?"))) return;
+    if (written && !window.confirm(tx(locale, "Replace the current text with a new draft?", "지금 적힌 글을 새 시안으로 바꿀까요?"))) return;
     setBusy("draft"); setMessage(null);
     edited.current = true;
     try {
@@ -206,18 +206,18 @@ export function WorkPageEditor({ ownerUid: given, workId, admin = false }: { own
       setDrafts(used);
       if (body.copy) {
         setCopy(body.copy); setDirty(true);
-        if (await save("draft", body.copy, used)) setMessage({ ok: true, text: tx(locale, "Draft ready. Check that every sentence is true.", "초안을 썼어요. 사실과 다른 문장이 없는지 꼭 읽어 주세요.") });
+        if (await save("draft", body.copy, used)) setMessage({ ok: true, text: tx(locale, "Draft ready. Check that every sentence is true.", "시안을 채웠어요. 사실과 다른 문장이 없는지 꼭 읽어 주세요.") });
       } else {
         edited.current = dirty;
         const reasons: Partial<Record<NonNullable<DraftBody["error"]>, string>> = {
-          limit: tx(locale, "All drafts for this work are used. You can still edit the text.", "이 작품의 초안을 모두 썼어요. 글은 직접 고칠 수 있어요."),
-          unavailable: tx(locale, "AI drafts are not switched on. You can write the text yourself.", "AI 초안 기능이 아직 켜져 있지 않아요. 직접 쓰실 수는 있어요."),
+          limit: tx(locale, "All drafts for this work are used. You can still edit the text.", "이 작품의 자동 채우기를 모두 썼어요. 글은 직접 고칠 수 있어요."),
+          unavailable: tx(locale, "AI drafts are not switched on. You can write the text yourself.", "자동 채우기가 아직 켜져 있지 않아요. 직접 쓰실 수는 있어요."),
           photo: tx(locale, "The photo could not be read. Upload it again.", "작품 사진을 읽지 못했어요. 사진을 다시 올려 주세요."),
           not_confirmed: tx(locale, "UNFRAME has to confirm the sale first.", "UNFRAME의 판매 확인이 먼저 필요해요."),
         };
-        setMessage({ ok: false, text: body.error && reasons[body.error] || tx(locale, "No draft this time. Please try again.", "초안을 쓰지 못했어요. 다시 시도해 주세요.") });
+        setMessage({ ok: false, text: body.error && reasons[body.error] || tx(locale, "No draft this time. Please try again.", "시안을 채우지 못했어요. 다시 시도해 주세요.") });
       }
-    } catch { edited.current = dirty; setMessage({ ok: false, text: tx(locale, "No draft this time. Please try again.", "초안을 쓰지 못했어요. 다시 시도해 주세요.") }); }
+    } catch { edited.current = dirty; setMessage({ ok: false, text: tx(locale, "No draft this time. Please try again.", "시안을 채우지 못했어요. 다시 시도해 주세요.") }); }
     setBusy("");
   }
 
@@ -299,14 +299,17 @@ export function WorkPageEditor({ ownerUid: given, workId, admin = false }: { own
   return shell(<>
     <header className="store-page-head">
       <div><h1>{facts.title}</h1><p>{tx(locale, "Store detail page", "스토어 상세페이지")} · {status === "ready" ? tx(locale, "Checked", "확인 완료") : tx(locale, "Draft", "작성 중")}{product?.status === "created" ? ` · ${tx(locale, "In the store", "스토어 등록됨")}` : ""}</p></div>
-      <div className="store-page-draft">
-        <button type="button" className="button button-blue" disabled={working || drafts >= maxDrafts} onClick={() => void draft()}><Sparkles size={14} /> {busy === "draft" ? tx(locale, "Writing… about 20 seconds", "쓰는 중… 20초쯤 걸려요") : tx(locale, "Write a draft with AI", "AI로 초안 쓰기")}</button>
-        <small>{tx(locale, `AI reads the photo and your texts. ${Math.max(0, maxDrafts - drafts)} of ${maxDrafts} left.`, `사진과 소개글을 읽고 써요 · ${maxDrafts}번 중 ${Math.max(0, maxDrafts - drafts)}번 남음`)}</small>
-      </div>
     </header>
     {art && isFlatWork(facts) && !photoMatchesSize(facts, art.naturalWidth, art.naturalHeight) && <p role="alert" className="store-page-warning">{tx(locale, `The photo's shape does not match ${facts.height} × ${facts.width} cm, so the work looks stretched. Use a photo cropped to the work, or check that height and width are not swapped.`, `사진 비율이 입력한 크기(세로 ${facts.height} × 가로 ${facts.width} cm)와 달라서 작품이 늘어나 보여요. 작품만 딱 맞게 자른 사진인지, 세로와 가로가 바뀌지 않았는지 확인해 주세요.`)}</p>}
-    <div className="store-page-parts" role="tablist" aria-label={tx(locale, "Parts of the page", "상세페이지 부분")}>
-      {tabs.map((item) => <button type="button" role="tab" key={item.key} id={`store-tab-${item.key}`} aria-selected={current.key === item.key} aria-controls="store-page-panel" onClick={() => openPart(item.key)}>{tx(locale, item.en, item.ko)}</button>)}
+    <div className="store-page-parts">
+      <button type="button" className={`store-page-orb${busy === "draft" ? " is-busy" : ""}`} disabled={working || drafts >= maxDrafts} onClick={() => void draft()} title={tx(locale, "AI reads the photo, your bio and your statement, then fills every tab.", "AI가 작품 사진과 소개글·작가 노트를 읽고 모든 탭을 채워요.")}>
+        <span className="store-page-orb-bubble" aria-hidden="true" />
+        <span>{busy === "draft" ? tx(locale, "Filling… about 20 s", "채우는 중… 20초쯤") : tx(locale, "Fill the draft", "시안 자동으로 채우기")}</span>
+        <small aria-label={tx(locale, `${Math.max(0, maxDrafts - drafts)} of ${maxDrafts} left`, `${maxDrafts}번 중 ${Math.max(0, maxDrafts - drafts)}번 남음`)}>{Math.max(0, maxDrafts - drafts)}/{maxDrafts}</small>
+      </button>
+      <div className="store-page-tablist" role="tablist" aria-label={tx(locale, "Parts of the page", "상세페이지 부분")}>
+        {tabs.map((item) => <button type="button" role="tab" key={item.key} id={`store-tab-${item.key}`} aria-selected={current.key === item.key} aria-controls="store-page-panel" onClick={() => openPart(item.key)}>{tx(locale, item.en, item.ko)}</button>)}
+      </div>
     </div>
     <div className="store-page-columns">
       <section className="store-page-form store-page-block" role="tabpanel" id="store-page-panel" aria-labelledby={`store-tab-${current.key}`}>
