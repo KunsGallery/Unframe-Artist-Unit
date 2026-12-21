@@ -25,7 +25,7 @@ export function MyWorks({ initialEdit }: { initialEdit: string }) {
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   if (authLoading || (user && loading)) return <main className="dashboard-page"><p className="page-wrap">{t("작품을 여는 중…", "Opening your works…")}</p></main>;
-  if (!user) return <main className="dashboard-page page-wrap"><Link href="/login">{t("내 작품을 보려면 로그인해 주세요", "Sign in to see your works")}</Link></main>;
+  if (!user) return <main className="dashboard-page page-wrap my-works-signin"><p>{t("내 작품을 보려면 로그인해 주세요.", "Sign in to see your works.")}</p><Link className="button button-blue" href="/login?intent=portfolio">{t("로그인", "Sign in")}</Link></main>;
   const shell = (content: React.ReactNode) => <main className="dashboard-page"><div className="dashboard-wrap"><DashboardSidebar active="works" /><section className="dashboard-main my-works">{content}</section></div></main>;
   if (profile?.accountType !== "artist") return shell(<><h1>{t("내 작품", "My works")}</h1><p>{t("작가 계정에서 쓸 수 있어요.", "This page is for artist accounts.")}</p></>);
 

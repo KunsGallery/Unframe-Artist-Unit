@@ -41,3 +41,5 @@
 /* Keeps 저장 clear of the floating help button. */
 .my-works-save { padding-right: 60px; }
 @media (max-width: 899px) { .my-works-form > .wide:first-child { max-width: 240px; } }
+
+.my-works-signin { display: grid; justify-items: start; gap: 16px; padding-block: 48px; }

@@ -62,4 +62,6 @@ export async function exportSheets(frame: HTMLIFrameElement, onStep?: (done: num
   return files;
 }
 
-export const previewDocument = (sheets: string[]) => `<!doctype html><html lang="ko"><head><meta charset="utf-8">${fontSources.map((href) => `<link rel="stylesheet" href="${href}">`).join("")}<style>${sheetCss}</style></head><body>${sheets.join("")}</body></html>`;
+// The editor's highlight lives only in the preview's own styles, never in the exported images.
+const editorCss = "html{overflow-x:hidden}[data-part]{cursor:pointer}[data-part]:hover{box-shadow:inset 0 0 0 3px rgba(20,56,238,.3)}.is-focus,.is-focus:hover{box-shadow:inset 0 0 0 5px #1438ee}";
+export const previewDocument = (sheets: string[], editing = false) => `<!doctype html><html lang="ko"><head><meta charset="utf-8">${fontSources.map((href) => `<link rel="stylesheet" href="${href}">`).join("")}<style>${sheetCss}${editing ? editorCss : ""}</style></head><body>${sheets.join("")}</body></html>`;
