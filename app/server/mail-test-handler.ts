@@ -1,6 +1,6 @@
 // Admin-only mail tests. Uses the real templates with sample content and always
 // delivers to the team address, so nobody outside the team can receive one.
-import type { InquiryMailInput, MailMessage, NowShowing } from "./inquiry-email";
+import type { InquiryMailInput, MailMessage, NowShowing, RoleRequestMailInput } from "./inquiry-email";
 import type { MailTestScenario } from "../mail-test-scenarios";
 
 const adminRoles = ["super_admin", "editor", "curator", "support", "finance", "moderator"];
@@ -12,6 +12,7 @@ export type MailTestDeps = {
   buildTeamMail(input: InquiryMailInput, opts: { from: string; to: string; siteUrl: string }): MailMessage;
   buildRequesterMail(input: InquiryMailInput, opts: { from: string; siteUrl: string; nowShowing?: NowShowing | null }): MailMessage;
   readNowShowing(): Promise<NowShowing | null>;
+  buildRoleRequestMail(input: RoleRequestMailInput, opts: { from: string; to: string; siteUrl: string }): MailMessage;
   scenarios: readonly MailTestScenario[];
   purposes: readonly { readonly id: string; readonly ko: string }[];
   config: { from?: string; to?: string; siteUrl: string; hasApiKey: boolean };
@@ -54,7 +55,9 @@ export async function handleMailTest(token: string | undefined, body: unknown, d
   };
   // With nothing on, real receipts leave this part out; the test shows a sample instead.
   const sample: NowShowing = { id: "test", kind: "exhibition", title: "테스트 전시 (예시)", startDate: "2026-01-01", endDate: "2026-12-31", imageUrl: `${siteUrl}/assets/portfolio-example/study-2.jpg` };
-  const mail = scenario.mail === "team"
+  const mail = scenario.subject === "role"
+    ? deps.buildRoleRequestMail({ name: "테스트 회원", email: to, current: "아티스트", requested: "갤러리 / 프로젝트 스페이스", note: "관리자 페이지에서 보낸 테스트 메일입니다.\n실제 문의가 아니므로 처리하지 않아도 됩니다." }, { from, to, siteUrl })
+    : scenario.mail === "team"
     ? deps.buildTeamMail(input, { from, to, siteUrl })
     : deps.buildRequesterMail(input, { from, siteUrl, nowShowing: await deps.readNowShowing().catch(() => null) ?? sample });
   try {

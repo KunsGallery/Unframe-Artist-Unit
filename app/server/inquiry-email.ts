@@ -146,3 +146,15 @@ ${opts.nowShowing ? nowShowingBlock(opts.nowShowing, opts.siteUrl) : ""}`);
   const text = [`${input.artistName} 작가에게 문의가 전달되었습니다. / Your inquiry has been delivered to the artist.`, "", input.workTitle || input.subjectLabel, "", input.message, "", "작가가 답장하면 이 이메일 주소로 연락이 갑니다.", "", `작가 페이지: ${artistPage}`, ...(opts.nowShowing ? ["", `지금 U.A.U에서: ${opts.nowShowing.title} (${showingPeriod(opts.nowShowing)})`, showingUrl(opts.nowShowing, opts.siteUrl)] : [])].join("\n");
   return { from: opts.from, to: [input.requesterEmail], subject: `[u.a.u] ${input.artistName} 작가에게 문의가 전달되었습니다`, html, text };
 }
+
+export type RoleRequestMailInput = { name: string; email: string; current: string; requested: string; note: string };
+
+/** Tells the team that someone asked to change the role they chose at sign-up. */
+export function buildRoleRequestMail(input: RoleRequestMailInput, opts: { from: string; to: string; siteUrl: string }): MailMessage {
+  const html = layout(input.note, `${hero({ artistName: "", artistSlug: "", subjectLabel: "", message: "", requesterName: "", requesterEmail: "" }, "역할 변경 문의가 도착했습니다.", "관리자 페이지에서 승인하거나 보류해 주세요. 그 전까지 지금 역할이 유지됩니다.")}
+${details([["보낸 사람", `${escapeHtml(input.name)}${input.email ? ` &lt;${escapeHtml(input.email)}&gt;` : ""}`], ["지금 역할", escapeHtml(input.current)], ["바꿀 역할", `<span style="font-family:${serif};font-size:22px;line-height:1.3;letter-spacing:-0.02em;">${escapeHtml(input.requested)}</span>`]])}
+${messageBlock(input.note)}
+<tr><td class="px" style="padding:24px 36px 44px;">${button(`${opts.siteUrl}/admin/access`, "역할 승인 화면 열기")}</td></tr>`);
+  const text = ["역할 변경 문의가 도착했습니다.", "", `보낸 사람: ${input.name}${input.email ? ` <${input.email}>` : ""}`, `지금 역할: ${input.current}`, `바꿀 역할: ${input.requested}`, "", input.note, "", `${opts.siteUrl}/admin/access`].join("\n");
+  return { from: opts.from, to: [opts.to], subject: `[u.a.u] 역할 변경 문의 — ${input.name} (${input.current} → ${input.requested})`, html, text, ...(input.email ? { reply_to: input.email } : {}) };
+}

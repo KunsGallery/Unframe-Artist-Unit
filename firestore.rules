@@ -150,12 +150,21 @@ service cloud.firestore {
               && request.resource.data.accessStatus in ['open', 'pending']))
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['requestedAccountType'])
             || request.resource.data.get('requestedAccountType', null) in [null, 'artist', 'curator', 'gallery', 'collector', 'director', 'institution'])
+          // A role question carries a short reason and the moment it was sent.
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['roleRequestNote'])
+            || request.resource.data.get('roleRequestNote', null) == null
+            || (request.resource.data.roleRequestNote is string && request.resource.data.roleRequestNote.size() <= 600))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['roleRequestedAt'])
+            || request.resource.data.get('roleRequestedAt', null) == null
+            || request.resource.data.roleRequestedAt == request.time)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'email',
             'displayName',
             'accountType',
             'accessStatus',
             'requestedAccountType',
+            'roleRequestNote',
+            'roleRequestedAt',
             'intentWords',
             'collectorPreferences',
             'recommendationDigest',

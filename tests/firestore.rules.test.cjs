@@ -107,6 +107,11 @@ test("a role is chosen once; later changes are only requested and an admin decid
   await assertSucceeds(updateDoc(own, { requestedAccountType: "gallery" }));
   await assertSucceeds(updateDoc(own, { accountType: "artist", displayName: "Still saves" }));
   await assertSucceeds(updateDoc(own, { requestedAccountType: deleteField() }));
+  await assertSucceeds(updateDoc(own, { requestedAccountType: "gallery", roleRequestNote: "갤러리를 열었어요.", roleRequestedAt: serverTimestamp() }));
+  await assertFails(updateDoc(own, { roleRequestedAt: new Date("2020-01-01") }));
+  await assertFails(updateDoc(own, { roleRequestNote: "가".repeat(601) }));
+  await assertFails(updateDoc(own, { roleRequestNote: 12 }));
+  await assertSucceeds(updateDoc(own, { requestedAccountType: deleteField(), roleRequestNote: deleteField(), roleRequestedAt: deleteField() }));
   await assertSucceeds(updateDoc(doc(reviewer, "users", "owner"), { accountType: "gallery", accessStatus: "approved" }));
   await assertSucceeds(updateDoc(doc(reviewer, "public_profiles", "owner-profile"), { accountType: "gallery" }));
   await testEnv.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), "users", "fresh"), { email: "fresh@example.com" }));

@@ -11,7 +11,7 @@ function loadSource(path) {
 const { handleMailTest } = loadSource("app/server/mail-test-handler.ts");
 const { mailTestScenarios } = loadSource("app/mail-test-scenarios.ts");
 const { inquiryPurposes } = loadSource("app/inquiry-purposes.ts");
-const { buildTeamMail, buildRequesterMail } = loadSource("app/server/inquiry-email.ts");
+const { buildTeamMail, buildRequesterMail, buildRoleRequestMail } = loadSource("app/server/inquiry-email.ts");
 
 const from = "no-reply@uau.unframe.kr";
 const to = "support@unframe.kr";
@@ -23,7 +23,7 @@ function deps(overrides = {}) {
     readAdmin: async () => ({ active: true, role: "support" }),
     send: async (mail) => { sent.push(mail); return true; },
     readNowShowing: async () => null,
-    buildTeamMail, buildRequesterMail, scenarios: mailTestScenarios, purposes: inquiryPurposes,
+    buildTeamMail, buildRequesterMail, buildRoleRequestMail, scenarios: mailTestScenarios, purposes: inquiryPurposes,
     config: { from, to, siteUrl: "https://uau.unframe.kr", hasApiKey: true },
     ...overrides,
   };
@@ -48,6 +48,7 @@ test("scenarios use the real templates", async () => {
   assert.match(await subject("contact-team"), /새 문의 — 전시·기획 제안$/);
   assert.match(await subject("work-receipt"), /문의가 전달되었습니다$/);
   assert.match(await subject("contact-receipt"), /문의가 전달되었습니다$/);
+  assert.match(await subject("role-team"), /역할 변경 문의 — 테스트 회원 \(아티스트 → 갤러리 \/ 프로젝트 스페이스\)$/);
 });
 
 test("the caller cannot choose the recipient", async () => {
