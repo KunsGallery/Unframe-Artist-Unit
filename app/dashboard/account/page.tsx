@@ -61,7 +61,7 @@ export default function AccountPage() {
       <ul>
         <li>{tx(locale, "Your public page and sign-in are deleted right away. This cannot be undone.", "공개 페이지와 로그인 계정이 바로 삭제되고, 되돌릴 수 없어요.")}</li>
         <li>{tx(locale, "Any remaining membership time and credits are lost.", "남은 멤버십 기간과 크레딧은 사라져요.")}</li>
-        <li>{tx(locale, "The UNFRAME team clears remaining records such as inquiries, comments and uploaded files. Payment records are kept for as long as the law requires.", "문의, 댓글, 올린 파일 같은 남은 기록은 UNFRAME 운영팀이 지워요. 결제 기록은 법에서 정한 기간 동안 보관해요.")}</li>
+        <li>{tx(locale, "The UNFRAME team clears remaining records such as comments and uploaded files within 5 days. Inquiries are kept for 3 years, and payment records for as long as the law requires.", "댓글, 올린 파일 같은 남은 기록은 UNFRAME 운영팀이 5일 안에 지워요. 작품 문의는 3년, 결제 기록은 법에서 정한 기간 동안 보관해요.")}</li>
       </ul>
       {usesPassword && <label>{tx(locale, "Password", "비밀번호")}<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>}
       <label className="account-agree"><input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} /> {tx(locale, "I understand, and I want to close my account.", "내용을 확인했고, 탈퇴할게요.")}</label>

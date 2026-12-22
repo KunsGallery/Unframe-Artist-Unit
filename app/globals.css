@@ -998,6 +998,8 @@ html:lang(ko) .invitation-copy h1, html:lang(ko) .identity-accepted h1 { font-si
 .builder-slug-field span { padding-bottom: 10px; white-space: nowrap; }
 .builder-settings input:not([type="checkbox"]) { width: 100%; border: 0; border-bottom: 1px solid var(--ink); outline: 0; background: transparent; padding: 8px 0 10px; font-size: 14px; }
 .builder-settings input:focus { border-color: var(--blue); }
+.showcase-notice { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.showcase-notice a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .builder-controls > .meta-line { margin-bottom: 2px; }
 .builder-check, .builder-sections label { display: flex !important; align-items: flex-start; gap: 9px; color: var(--ink) !important; font-size: 12px !important; }
 .builder-check input, .builder-sections input { accent-color: var(--blue); margin-top: 3px; }
