@@ -13,7 +13,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { firebaseConfigured, auth, db } from "../firebase-client";
 import { tx, type Locale } from "../i18n-shared";
 import { emailStep, loginDestination, onboardingDestination } from "./login-destination";
-import { authProvider, lastLogin, rememberLogin, socialProvider, socialProviders, type SocialProvider } from "./providers";
+import { authProvider, lastLogin, loginProviders, rememberLogin, socialProvider, socialProviders, type SocialProvider } from "./providers";
 
 const errorCode = (error: unknown) => (error as { code?: string } | null)?.code || (error instanceof Error ? error.message : "");
 
@@ -22,6 +22,7 @@ export function SocialLoginButtons({ locale, intent, role }: { locale: Locale; i
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [last, setLast] = useState("");
+  const [items, setItems] = useState<readonly SocialProvider[]>(socialProviders);
 
   async function routeAfterAuth(credential: UserCredential) {
     const { user } = credential;
@@ -54,6 +55,7 @@ export function SocialLoginButtons({ locale, intent, role }: { locale: Locale; i
 
   useEffect(() => {
     setLast(lastLogin());
+    setItems(loginProviders(window.location.search));
     if (!auth || !firebaseConfigured) return;
     getRedirectResult(auth)
       .then((result) => { if (result) return routeAfterAuth(result); })
@@ -87,7 +89,7 @@ export function SocialLoginButtons({ locale, intent, role }: { locale: Locale; i
   return (
     <>
       <div className="auth-providers" aria-label={tx(locale, "Social login options", "소셜 로그인 선택")}>
-        {socialProviders.map((item) => (
+        {items.map((item) => (
           <button className="button button-outline auth-provider" data-auth-provider={item.key} disabled={pending} type="button" key={item.id} onClick={() => void signIn(item)}>
             <span className={`auth-provider-mark auth-provider-mark-${item.key}`} aria-hidden="true">{item.key === "kakao" ? <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 4C6.8 4 2.6 7.3 2.6 11.4c0 2.6 1.7 4.9 4.3 6.2l-.9 3.3c-.1.4.3.6.6.4l3.9-2.6c.5.1 1 .1 1.5.1 5.2 0 9.4-3.3 9.4-7.4S17.2 4 12 4z" /></svg> : item.en.slice(0, 1)}</span>
             {tx(locale, `Continue with ${item.en}`, `${item.ko}로 계속하기`)}

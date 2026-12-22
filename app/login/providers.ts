@@ -1,8 +1,8 @@
 import { GoogleAuthProvider, OAuthProvider } from "firebase/auth";
 
-// Kakao and Naver sign in through Firebase's OpenID Connect providers. Naver's button stays
-// hidden until it is registered in Firebase (docs/social-login-setup.md) and
-// NEXT_PUBLIC_LOGIN_NAVER is 1.
+// Kakao and Naver sign in through Firebase's OpenID Connect providers. Until Naver approves the
+// app only its registered testers can sign in, so its button shows only on /login?naver=test
+// (docs/social-login-setup.md). After approval set NEXT_PUBLIC_LOGIN_NAVER to 1.
 const all = [
   { id: "google.com", key: "google", ko: "Google", en: "Google", on: true },
   { id: "oidc.kakao", key: "kakao", ko: "카카오", en: "Kakao", on: true },
@@ -11,6 +11,8 @@ const all = [
 
 export type SocialProvider = (typeof all)[number];
 export const socialProviders = all.filter((item) => item.on);
+/** The buttons for the login page, with Naver added on the test address. */
+export const loginProviders = (search: string) => new URLSearchParams(search).get("naver") === "test" ? all.filter((item) => item.on || item.key === "naver") : socialProviders;
 export const socialProvider = (id: string) => all.find((item) => item.id === id);
 
 export function authProvider(id: SocialProvider["id"]) {
