@@ -352,21 +352,20 @@ html:lang(ko) .join-intro h1 { line-height: 1.14; letter-spacing: -.035em; word-
 .entry-detail-note { display: grid; grid-template-columns: 45px 1fr; gap: 22px; max-width: 700px; padding-top: 55px; }
 .entry-detail-note svg { color: var(--blue); }
 .entry-detail-note p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
-.onboarding-intent-step { max-width: 760px; margin-inline: auto; padding: 70px 0 100px; }
-.onboarding-intent-step .onboarding-heading { max-width: 650px; }
-.intent-choice-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 38px 0 28px; border-top: 1px solid var(--ink); }
-.intent-choice { display: flex; align-items: center; justify-content: space-between; min-height: 76px; padding: 0 18px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font-family: var(--serif); font-size: 28px; text-align: left; cursor: pointer; }
+.intent-choice-list { display: grid; align-self: start; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--ink); }
+.onboarding-intent-step > :not(.onboarding-heading) { grid-column: 2; }
+.intent-choice { display: flex; align-items: center; justify-content: space-between; min-height: 132px; padding: 0 18px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font-family: var(--serif); font-size: 28px; text-align: left; cursor: pointer; }
 .intent-choice:nth-child(odd) { border-right: 1px solid var(--line); }
 .intent-choice:hover, .intent-choice.is-selected { background: var(--blue-soft); color: var(--blue); }
 .intent-choice svg { flex-shrink: 0; }
-.collector-preferences { display: grid; gap: 18px; margin: 42px 0; padding-top: 30px; border-top: 1px solid var(--ink); }
+.collector-preferences { display: grid; gap: 18px; margin: 0; padding-top: 30px; border-top: 1px solid var(--ink); }
 .collector-preferences h2 { margin: 0; font-family: var(--serif); font-size: 34px; font-weight: 400; letter-spacing: -.04em; }
 .preference-group { display: grid; gap: 10px; }
 .preference-group strong { font-size: 11px; font-weight: 600; }
 .preference-group > div { display: flex; flex-wrap: wrap; gap: 7px; }
 .preference-chip { padding: 8px 12px; border: 1px solid var(--line); border-radius: 99px; background: transparent; color: var(--muted); font-size: 10px; cursor: pointer; }
 .preference-chip.is-selected { border-color: var(--blue); background: var(--blue); color: #fff; }
-.approval-note { display: flex; align-items: center; gap: 8px; margin: 22px 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.approval-note { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
 .approval-note svg { color: var(--blue); flex-shrink: 0; }
 .recommendations-page, .brief-page { padding-bottom: 100px; }
 .recommendation-signal { display: inline-flex; align-items: center; gap: 7px; color: var(--blue); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; }
@@ -895,11 +894,18 @@ html:lang(ko) .connection-call h2 { font-size: clamp(36px, 5vw, 62px); line-heig
 .onboarding-page { min-height: calc(100vh - 77px); padding: 62px 0 110px; }
 .onboarding-wrap { width: min(1030px, calc(100% - 72px)); margin-inline: auto; }
 .onboarding-topline { display: flex; justify-content: space-between; gap: 20px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
-.onboarding-progress { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; height: 3px; margin-top: 14px; background: var(--paper-deep); }
+.onboarding-progress { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; height: 3px; margin-top: 14px; background: var(--paper-deep); }
 .onboarding-progress i { display: block; background: transparent; transition: background .25s ease; }
 .onboarding-progress i.is-active, .onboarding-progress i.is-complete { background: var(--blue); }
 .onboarding-step { display: grid; grid-template-columns: minmax(270px, .83fr) minmax(360px, 1.17fr); gap: clamp(52px, 9vw, 140px); padding-top: 100px; }
+.onboarding-intent-step { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 32px clamp(32px, 5vw, 70px); }
+.onboarding-intent-step .onboarding-heading { grid-row: 1 / span 2; }
+.onboarding-intent-step .onboarding-next { align-self: start; margin-top: 0; }
 .onboarding-heading h1 { margin: 0 0 28px; font-family: var(--serif); font-size: clamp(61px, 7.5vw, 108px); font-weight: 400; line-height: .82; letter-spacing: -.06em; }
+/* Korean words stay whole, so the longest title line has to fit its column. */
+html:lang(en) .onboarding-heading h1 { font-size: clamp(44px, 5vw, 64px); line-height: .95; }
+html:lang(ko) .onboarding-heading h1, html:lang(ko) .invitation-copy h1, html:lang(ko) .identity-accepted h1 { font-size: clamp(34px, 3.6vw, 46px); line-height: 1.2; letter-spacing: -.045em; }
+html:lang(ko) .invitation-copy h1, html:lang(ko) .identity-accepted h1 { font-size: clamp(44px, 6vw, 72px); }
 .onboarding-heading > p { max-width: 350px; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.55; }
 .onboarding-role-list { align-self: start; border-top: 1px solid var(--ink); }
 .onboarding-role { display: grid; grid-template-columns: 28px 1fr 18px; align-items: center; gap: 15px; width: 100%; min-height: 77px; padding: 13px 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; transition: color .2s ease, background .2s ease; }
@@ -919,9 +925,10 @@ html:lang(ko) .connection-call h2 { font-size: clamp(36px, 5vw, 62px); line-heig
 .onboarding-selected-role { display: inline-block; margin: -9px 0 27px; color: var(--blue); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .onboarding-form { display: grid; align-content: start; gap: 22px; padding-top: 4px; }
 .onboarding-form label { display: grid; gap: 8px; color: var(--muted); font-size: 10px; }
-.onboarding-form input { width: 100%; border: 0; border-bottom: 1px solid var(--ink); outline: 0; background: transparent; padding: 8px 0 11px; font-size: 16px; }
-.onboarding-form input:focus { border-color: var(--blue); }
-.onboarding-form input::placeholder { color: #99958b; }
+.onboarding-form textarea { resize: vertical; font-family: inherit; line-height: 1.55; }
+.onboarding-form input, .onboarding-form textarea { width: 100%; border: 0; border-bottom: 1px solid var(--ink); outline: 0; background: transparent; padding: 8px 0 11px; font-size: 16px; }
+.onboarding-form input:focus, .onboarding-form textarea:focus { border-color: var(--blue); }
+.onboarding-form input::placeholder, .onboarding-form textarea::placeholder { color: #99958b; }
 .onboarding-two-up { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
 .onboarding-submit-row { display: grid; gap: 12px; justify-items: start; padding-top: 15px; border-top: 1px solid var(--ink); }
 .onboarding-submit-row > span { color: var(--muted); font-size: 10px; }
@@ -931,9 +938,13 @@ html:lang(ko) .connection-call h2 { font-size: clamp(36px, 5vw, 62px); line-heig
   .onboarding-page { padding: 48px 0 80px; }
   .onboarding-wrap { width: min(680px, calc(100% - 40px)); }
   .onboarding-step { grid-template-columns: 1fr; gap: 45px; padding-top: 70px; }
+  .onboarding-intent-step { grid-template-rows: none; gap: 32px; }
+  .onboarding-intent-step .onboarding-heading { grid-row: auto; }
   .onboarding-heading h1 { font-size: clamp(57px, 14vw, 92px); }
   .onboarding-role-list, .onboarding-form { grid-column: 1; }
-  .onboarding-next { grid-column: 1; margin-top: -18px; }
+  .onboarding-next, .onboarding-intent-step > :not(.onboarding-heading) { grid-column: 1; }
+  .onboarding-next { margin-top: -18px; }
+  .intent-choice { min-height: 92px; }
   .onboarding-error { grid-column: 1; margin: -18px 0 0; }
 }
 

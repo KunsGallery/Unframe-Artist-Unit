@@ -67,12 +67,13 @@ export default function OnboardingPage() {
 
   async function finishOnboarding() {
     if (!user || !role) return;
-    setSaving(true); setError(null);
+    // Set before saving: the saved profile arrives first and would send the person to the dashboard.
+    setSaving(true); setError(null); setShowWelcome(true);
     try {
       await saveUserProfile(user.uid, { email: user.email || "", ...(legalPublished ? { legalConsent: { version: legalVersion, agreedAt: Timestamp.now() } } : {}), ...(!profile?.accountType ? { accountType: role, accessStatus: roleRequiresApproval(role) ? "pending" as const : "open" as const } : profile.accountType !== role ? { requestedAccountType: role } : {}), displayName: form.displayName.trim(), artistName: form.artistName.trim(), country: form.country.trim(), basedInCity: form.basedInCity.trim(), practice: form.practice.trim(), bio: form.bio.trim(), intentWords: intentSelection, ...(isCollector ? { collectorPreferences: preferences, recommendationDigest: "realtime" as const, recommendationOptIn: true } : {}), invitationAcceptedAt: Timestamp.now(), onboardingCompleted: true, language: locale });
       if (form.displayName.trim()) await updateProfile(user, { displayName: form.displayName.trim() });
-      setShowWelcome(true); setStep(5);
-    } catch (saveError) { setError(saveError instanceof Error ? saveError.message : tx(locale, "We couldn't save your details. Please try again.", "정보를 저장하지 못했습니다. 다시 시도해 주세요.")); }
+      setStep(5);
+    } catch (saveError) { setShowWelcome(false); setError(saveError instanceof Error ? saveError.message : tx(locale, "We couldn't save your details. Please try again.", "정보를 저장하지 못했습니다. 다시 시도해 주세요.")); }
     finally { setSaving(false); }
   }
 
