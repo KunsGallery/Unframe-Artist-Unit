@@ -13,7 +13,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { firebaseConfigured, auth, db } from "../firebase-client";
 import { tx, type Locale } from "../i18n-shared";
 import { emailStep, loginDestination, onboardingDestination } from "./login-destination";
-import { authProvider, lastLogin, loginProviders, rememberLogin, socialProvider, socialProviders, type SocialProvider } from "./providers";
+import { authProvider, errorDetail, lastLogin, loginProviders, rememberLogin, socialProvider, socialProviders, type SocialProvider } from "./providers";
 
 const errorCode = (error: unknown) => (error as { code?: string } | null)?.code || (error instanceof Error ? error.message : "");
 
@@ -80,7 +80,8 @@ export function SocialLoginButtons({ locale, intent, role }: { locale: Locale; i
         await signInWithRedirect(auth, provider);
       }
     } catch (caught) {
-      setError(explain(caught, tx(locale, item.en, item.ko)));
+      const text = explain(caught, tx(locale, item.en, item.ko));
+      setError(items === socialProviders ? text : `${text} [${errorDetail(caught)}]`);
     } finally {
       setPending(false);
     }
@@ -97,7 +98,7 @@ export function SocialLoginButtons({ locale, intent, role }: { locale: Locale; i
           </button>
         ))}
       </div>
-      {error && <p className="auth-error" role="alert">{error}</p>}
+      {error && <p className="auth-error" role="alert" style={{ overflowWrap: "anywhere" }}>{error}</p>}
     </>
   );
 }

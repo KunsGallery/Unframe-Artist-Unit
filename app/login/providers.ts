@@ -13,6 +13,12 @@ export type SocialProvider = (typeof all)[number];
 export const socialProviders = all.filter((item) => item.on);
 /** The buttons for the login page, with Naver added on the test address. */
 export const loginProviders = (search: string) => new URLSearchParams(search).get("naver") === "test" ? all.filter((item) => item.on || item.key === "naver") : socialProviders;
+/** What Firebase said went wrong, for the test address. Tokens, codes and addresses are masked. */
+export function errorDetail(error: unknown) {
+  const { code = "", message = "", customData } = (error || {}) as { code?: string; message?: string; customData?: { message?: string } };
+  return [code, message, customData?.message].filter(Boolean).join(" · ")
+    .replace(/[^\s"'<>=]+@[^\s"'<>&]+/g, "[email]").replace(/[A-Za-z0-9_\-+%~]{20,}/g, "[…]").slice(0, 700);
+}
 export const socialProvider = (id: string) => all.find((item) => item.id === id);
 
 export function authProvider(id: SocialProvider["id"]) {
