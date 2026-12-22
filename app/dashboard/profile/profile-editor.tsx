@@ -28,6 +28,7 @@ import { getArtistProgress } from "../../artist-progress";
 import { emptyForm, getPublicSlug, type ProfileForm } from "./profile-form";
 import { buildPortfolioHtml } from "./portfolio-export";
 import { RoleRequest } from "./role-request";
+import { syncInquiryAddress } from "../inquiry-mail";
 import { ContactPurposesEditor, SelectedWorksEditor, StudioRecordsEditor, StudioVideoSettings, WorkDimensionsSettings } from "./builder-records";
 import { db } from "../../firebase-client";
 import { MembershipPanel } from "../../admin/membership-panel";
@@ -242,6 +243,7 @@ export default function DashboardProfilePage({ managedSlug }: { managedSlug?: st
         showAbout: form.siteSections.includes("about"),
         published: form.sitePublished,
       });
+      void syncInquiryAddress(user);
       if (formRef.current === submittedForm) {
         setForm((current) => ({ ...current, publicSlug: slug }));
         formDirtyRef.current = false;

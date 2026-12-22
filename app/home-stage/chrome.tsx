@@ -1,5 +1,6 @@
 "use client";
 
+import { LegalLinks } from "../legal/legal-links";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth-provider";
@@ -55,7 +56,7 @@ export function HomeFooter() {
   const { locale } = useLanguage();
   return <footer className={`${s.foot} ${s.pad}`}><div className={s.in}>
     <div><img className={s.footLogo} src={logo} alt="UNFRAME ART UNION u.a.u" /><p>{tx(locale, <>Artist crew and portfolios<br />by UNFRAME.</>, <>UNFRAME의 아티스트 크루와<br />작가 포트폴리오.</>)}</p></div>
-    <div><p className={s.footHead}>{tx(locale, "More", "더 보기")}</p><Link href="/connections">{tx(locale, "Connections", "연결")}</Link><Link href="/radar">U.A.U Radar</Link></div>
+    <div><p className={s.footHead}>{tx(locale, "More", "더 보기")}</p><Link href="/connections">{tx(locale, "Connections", "연결")}</Link><Link href="/radar">U.A.U Radar</Link><LegalLinks locale={locale} /></div>
     <div><p className={s.footHead}>{tx(locale, "Contact", "연락하기")}</p><a href="mailto:hello@uau.unframe.kr">hello@uau.unframe.kr</a></div>
     <p className={s.copyright}>© 2026 u.a.u / UNFRAME ART UNION</p>
   </div></footer>;

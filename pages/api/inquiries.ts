@@ -3,7 +3,8 @@ import { verifyFirebaseIdToken } from "../../app/server/firebase-token";
 import { readPublicDocument } from "../../app/server/public-firestore";
 import { saveInquiry } from "../../app/server/inquiry-store";
 import { sendEmail } from "../../app/server/resend";
-import { buildTeamMail, buildRequesterMail } from "../../app/server/inquiry-email";
+import { openAddress } from "../../app/server/inquiry-address";
+import { buildArtistMail, buildTeamMail, buildRequesterMail } from "../../app/server/inquiry-email";
 import { handleInquiry, type InquiryResult } from "../../app/server/inquiry-handler";
 import { readNowShowing } from "../../app/server/read-now-showing";
 import { inquiryPurposes } from "../../app/inquiry-purposes";
@@ -25,6 +26,8 @@ export default async function handler(request: NextApiRequest, response: NextApi
       saveInquiry,
       send: sendEmail,
       buildTeamMail,
+      buildArtistMail,
+      openArtistAddress: (profile) => openAddress(profile.inquiryMail, String(profile.ownerUid), process.env.RESEND_API_KEY),
       buildRequesterMail,
       readNowShowing,
       purposes: inquiryPurposes,

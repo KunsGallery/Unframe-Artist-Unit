@@ -143,6 +143,8 @@ export type UauUserProfile = {
   language?: "en" | "ko";
   currency?: string;
   timezone?: string;
+  /** Which version of the terms and privacy policy was agreed to, and when. */
+  legalConsent?: { version: string; agreedAt: Timestamp };
   updatedAt?: Timestamp | null;
 };
 

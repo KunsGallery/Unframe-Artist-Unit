@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { signupHref } from "../login/login-destination";
 import type { Metadata } from "next";
 import { ArrowUpRight, Check, X } from "lucide-react";
 import { getServerLocale } from "../server-locale";
@@ -39,7 +40,7 @@ export default function RecruitPage() {
           <li><strong>{formatDaily(founding.yearly, locale)}</strong>{tx(locale, "A day, founding membership", "하루, 창립 멤버십")}</li>
         </ul>
         <div className="recruit-actions">
-          <Link className="button button-join" href="/login">{tx(locale, "Start for free", "무료로 시작하기")} <ArrowUpRight size={16} /></Link>
+          <Link className="button button-join" href={signupHref("artist", "portfolio")}>{tx(locale, "Start for free", "무료로 시작하기")} <ArrowUpRight size={16} /></Link>
           <Link className="underlined-link" href="/portfolio-example">{tx(locale, "See a sample portfolio", "포트폴리오 예시 보기")}</Link>
         </div>
       </div>
@@ -112,7 +113,7 @@ export default function RecruitPage() {
       <h2 id="recruit-cta-title">{tx(locale, "Build your portfolio on U.A.U, free", "포트폴리오는 u.a.u.에서 무료로 만듭니다")}</h2>
       <p>{tx(locale, "Creating an account and building your page are free, and we never ask for payment details to start.", "계정 만들기와 포트폴리오 작성은 무료이며, 시작할 때 결제 정보를 묻지 않습니다.")}</p>
       <div className="recruit-actions">
-        <Link className="button recruit-cta-main" href="/login">{tx(locale, "Start for free", "무료로 시작하기")} <ArrowUpRight size={16} /></Link>
+        <Link className="button recruit-cta-main" href={signupHref("artist", "portfolio")}>{tx(locale, "Start for free", "무료로 시작하기")} <ArrowUpRight size={16} /></Link>
         <Link className="underlined-link" href="/join">{tx(locale, "How taking part works", "참여 안내 전체 보기")}</Link>
       </div>
     </section>

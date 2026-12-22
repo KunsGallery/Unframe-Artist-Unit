@@ -11,8 +11,9 @@ import { useAuth } from "../auth-provider";
 import { tx } from "../i18n-shared";
 import { useNotifications } from "../notifications";
 import { db } from "../firebase-client";
+import { useNewInquiryCount } from "./inquiry-mail";
 
-type DashboardSection = "overview" | "start" | "profile" | "works" | "cv" | "progress" | "threads" | "space" | "notifications" | "recommendations" | "calls" | "brief" | "inquiries" | "viewing" | "credits" | "exhibitions" | "feedback";
+type DashboardSection = "overview" | "start" | "profile" | "works" | "cv" | "progress" | "threads" | "space" | "notifications" | "recommendations" | "calls" | "brief" | "inquiries" | "viewing" | "credits" | "exhibitions" | "feedback" | "account";
 const adminRoles = ["super_admin", "editor", "curator", "support", "finance", "moderator"];
 
 export function DashboardSidebar({ active }: { active: DashboardSection }) {
@@ -22,6 +23,7 @@ export function DashboardSidebar({ active }: { active: DashboardSection }) {
   const isArtist = profile?.accountType === "artist";
   const canBriefRole = ["curator", "gallery", "director", "institution"].includes(profile?.accountType || "");
   const { unreadCount } = useNotifications(user?.uid);
+  const newInquiries = useNewInquiryCount(isArtist ? user?.uid : undefined);
   const [isAdmin, setIsAdmin] = useState(false);
   const router = useRouter();
 
@@ -63,7 +65,7 @@ export function DashboardSidebar({ active }: { active: DashboardSection }) {
           <Link className={active === "notifications" ? "active" : ""} href="/dashboard/notifications">
             <Bell size={16} /> {tx(locale, "Notifications", "알림")} {unreadCount > 0 && <b>{unreadCount}</b>}
           </Link>
-          {isArtist && <Link className={active === "inquiries" ? "active" : ""} href="/dashboard/inquiries"><Mail size={16} /> {tx(locale, "Work inquiries", "작품 문의")}</Link>}
+          {isArtist && <Link className={active === "inquiries" ? "active" : ""} href="/dashboard/inquiries"><Mail size={16} /> {tx(locale, "Work inquiries", "작품 문의")} {newInquiries > 0 && <b>{newInquiries}</b>}</Link>}
         </div>
         <div className="dashboard-nav-group">
           <span className="dashboard-nav-group-label">{tx(locale, "Make", "만들기")}</span>
@@ -105,6 +107,7 @@ export function DashboardSidebar({ active }: { active: DashboardSection }) {
       <div className="dash-bottom">
         <span>{displayName}</span>
         {user?.email && <small>{user.email}</small>}
+        <Link href="/dashboard/account" aria-current={active === "account" ? "page" : undefined}>{tx(locale, "My account", "내 계정")}</Link>
         <button className="dashboard-signout" type="button" onClick={handleLogout}>
           <LogOut size={14} /> {tx(locale, "Sign out", "로그아웃")}
         </button>

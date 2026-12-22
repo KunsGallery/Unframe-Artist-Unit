@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { verifyFirebaseIdToken } from "../../../app/server/firebase-token";
 import { readAdminRecord } from "../../../app/server/admin-record";
 import { sendEmail } from "../../../app/server/resend";
-import { buildTeamMail, buildRequesterMail, buildRoleRequestMail } from "../../../app/server/inquiry-email";
+import { buildArtistMail, buildTeamMail, buildRequesterMail, buildRoleRequestMail } from "../../../app/server/inquiry-email";
 import { handleMailTest, type MailTestResult } from "../../../app/server/mail-test-handler";
 import { readNowShowing } from "../../../app/server/read-now-showing";
 import { mailTestScenarios } from "../../../app/mail-test-scenarios";
@@ -25,6 +25,7 @@ export default async function handler(request: NextApiRequest, response: NextApi
       readAdmin: readAdminRecord,
       send: sendEmail,
       buildTeamMail,
+      buildArtistMail,
       buildRoleRequestMail,
       buildRequesterMail,
       readNowShowing,

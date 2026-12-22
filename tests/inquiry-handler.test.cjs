@@ -10,7 +10,7 @@ function loadSource(path) {
 }
 const { handleInquiry } = loadSource("app/server/inquiry-handler.ts");
 const { inquiryPurposes } = loadSource("app/inquiry-purposes.ts");
-const { buildTeamMail, buildRequesterMail } = loadSource("app/server/inquiry-email.ts");
+const { buildArtistMail, buildTeamMail, buildRequesterMail } = loadSource("app/server/inquiry-email.ts");
 
 const profile = { ownerUid: "artist-uid", artistName: "프링", published: true, siteWorks: [{ id: "w1", title: "Blue Room", imageUrl: "https://a/w1.jpg", year: "2026", medium: "Oil", dimensions: "10x10" }, { id: "w2", title: "", imageUrl: "https://a/w2.jpg" }] };
 const message = "Is this work still available?";
@@ -23,7 +23,7 @@ function deps(overrides = {}) {
     saveInquiry: async (_token, data) => { calls.saved.push(data); return { id: "inq1" }; },
     send: async (mail) => { calls.sent.push(mail); return true; },
     readNowShowing: async () => null,
-    buildTeamMail, buildRequesterMail, purposes: inquiryPurposes,
+    buildArtistMail, openArtistAddress: () => null, buildTeamMail, buildRequesterMail, purposes: inquiryPurposes,
     config: { from: "u.a.u <hello@uau.unframe.kr>", teamTo: "team@x.com", siteUrl: "https://uau.unframe.kr", mailEnabled: true },
     ...overrides,
   };
@@ -171,5 +171,24 @@ test("only the receipt mentions what is on, and a failed lookup leaves it out", 
     const off = deps({ readNowShowing });
     assert.equal((await handleInquiry("t", { artistSlug: "pring", workId: "w1", message }, off.value)).body.emailed, true);
     assert.ok(!off.calls.sent[1].html.includes("지금 U.A.U에서"));
+  }
+});
+
+test("a confirmed artist is mailed directly and the team is told so", async () => {
+  const { value, calls } = deps({ openArtistAddress: () => "artist@x.com" });
+  assert.equal((await handleInquiry("t", { artistSlug: "pring", workId: "w1", message }, value)).body.emailed, true);
+  assert.deepEqual(calls.sent.map((mail) => mail.to[0]), ["artist@x.com", "team@x.com", "req@x.com"]);
+  assert.equal(calls.sent[0].reply_to, "req@x.com");
+  assert.match(calls.sent[0].text, /dashboard\/inquiries/);
+  assert.match(calls.sent[1].text, /작가에게도 메일로 알렸습니다/);
+  assert.doesNotMatch(JSON.stringify(calls.sent[2]), /artist@x\.com/);
+});
+
+test("the team is asked to pass it on when the artist mail fails or has no address", async () => {
+  for (const overrides of [{}, { openArtistAddress: () => "artist@x.com", send: null }]) {
+    const { value, calls } = deps(overrides);
+    if (!value.send) value.send = async (mail) => { if (mail.to[0] === "artist@x.com") throw new Error("bounced"); calls.sent.push(mail); return true; };
+    assert.equal((await handleInquiry("t", { artistSlug: "pring", workId: "w1", message }, value)).status, 200);
+    assert.match(calls.sent[0].text, /작가에게 확인을 부탁해 주세요/);
   }
 });

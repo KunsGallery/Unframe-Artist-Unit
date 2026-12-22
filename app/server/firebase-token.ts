@@ -71,5 +71,5 @@ export async function verifyFirebaseIdToken(idToken: string, projectId: string) 
     throw new Error("Invalid Firebase ID token.");
   }
 
-  return { uid, email: typeof payload.email === "string" ? payload.email : undefined, name: typeof payload.name === "string" ? payload.name : undefined, emailVerified: payload.email_verified === true };
+  return { uid, email: typeof payload.email === "string" ? payload.email : undefined, name: typeof payload.name === "string" ? payload.name : undefined, emailVerified: payload.email_verified === true, authTime: typeof payload.auth_time === "number" ? payload.auth_time : undefined };
 }

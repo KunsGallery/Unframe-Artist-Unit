@@ -555,3 +555,25 @@ test("artists write only their own store page and only a super admin records pro
   await assertFails(getDoc(doc(other, "store_products", id)));
   await assertSucceeds(getDocs(collection(reviewer, "store_products")));
 });
+
+test("owners keep only their own sealed inquiry address, and can close their account", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), "public_profiles", "owner-profile"), { slug: "owner-profile" });
+  });
+  const owner = testEnv.authenticatedContext("owner", { email: "owner@example.com" }).firestore();
+  const other = testEnv.authenticatedContext("pending-professional", { email: "pending@example.com" }).firestore();
+  const page = doc(owner, "public_profiles", "owner-profile");
+  await assertSucceeds(updateDoc(page, { inquiryMail: "v1.sealed" }));
+  await assertFails(updateDoc(page, { inquiryMail: 1 }));
+  await assertFails(updateDoc(page, { inquiryMail: "x".repeat(1001) }));
+  await assertFails(updateDoc(doc(other, "public_profiles", "owner-profile"), { inquiryMail: "v1.other" }));
+  await assertSucceeds(updateDoc(doc(owner, "users", "owner"), { legalConsent: { version: "1", agreedAt: new Date() } }));
+  await assertFails(deleteDoc(doc(other, "public_profiles", "owner-profile")));
+  await assertFails(deleteDoc(doc(other, "users", "owner")));
+  for (const [name, field] of [["private_viewing_rooms", "ownerUid"], ["favorites", "ownerUid"], ["follows", "ownerUid"], ["shortlists", "ownerUid"], ["studio_posts", "uid"], ["challenge_entries", "uid"], ["community_posts", "authorUid"], ["community_votes", "uid"], ["artists", "ownerUid"], ["public_profiles", "ownerUid"]]) {
+    await assertSucceeds(getDocs(query(collection(owner, name), where(field, "==", "owner"))));
+  }
+  await assertSucceeds(getDocs(query(collection(owner, "work_inquiries"), where("recipientUid", "==", "owner"), where("status", "==", "new"))));
+  await assertSucceeds(deleteDoc(page));
+  await assertSucceeds(deleteDoc(doc(owner, "users", "owner")));
+});

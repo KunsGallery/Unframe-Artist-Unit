@@ -2,17 +2,18 @@
 
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
-import { createUserWithEmailAndPassword, getAdditionalUserInfo, signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
+import { createUserWithEmailAndPassword, getAdditionalUserInfo, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { firebaseConfigured, auth, db } from "../firebase-client";
 import { tx, type Locale } from "../i18n-shared";
 import { SocialLoginButtons } from "./social-login-buttons";
 import { useRouter } from "next/navigation";
-import { loginDestination, onboardingDestination } from "./login-destination";
+import { LegalNotice } from "../legal/legal-links";
+import { loginDestination, onboardingDestination, signupRole } from "./login-destination";
 
-export function AuthForm({ locale, intent }: { locale: Locale; intent?: string }) {
+export function AuthForm({ locale, intent, role, startWithSignup = false }: { locale: Locale; intent?: string; role?: string; startWithSignup?: boolean }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"signin" | "signup">(intent === "portfolio" ? "signup" : "signin");
+  const [mode, setMode] = useState<"signin" | "signup">(startWithSignup ? "signup" : "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
@@ -20,7 +21,7 @@ export function AuthForm({ locale, intent }: { locale: Locale; intent?: string }
   const [error, setError] = useState<string | null>(null);
 
   const destination = loginDestination(intent);
-  const onboarding = onboardingDestination(intent);
+  const onboarding = onboardingDestination(intent, signupRole(role));
 
   async function routeAfterAuth(uid: string, isNewUser = false) {
     if (isNewUser || !db) {
@@ -47,6 +48,11 @@ export function AuthForm({ locale, intent }: { locale: Locale; intent?: string }
       const credential = mode === "signin"
         ? await signInWithEmailAndPassword(auth, email.trim(), password)
         : await createUserWithEmailAndPassword(auth, email.trim(), password);
+      if (mode === "signup") {
+        auth.languageCode = locale;
+        // Sign-up goes on without it; the dashboard offers to send it again.
+        await sendEmailVerification(credential.user).catch(() => undefined);
+      }
       await routeAfterAuth(credential.user.uid, getAdditionalUserInfo(credential)?.isNewUser === true);
     } catch (caughtError) {
       const code = caughtError instanceof Error ? caughtError.message : "";
@@ -72,15 +78,23 @@ export function AuthForm({ locale, intent }: { locale: Locale; intent?: string }
     finally { setPending(false); }
   }
 
-  return <form className="auth-form" onSubmit={submit}>
+  const signup = mode === "signup";
+  return <><div className="auth-copy">
+    <span className="auth-kicker">MY U.A.U</span>
+    <h1>{signup ? tx(locale, "Create your account", "U.A.U 계정 만들기") : tx(locale, "Sign in to U.A.U", "U.A.U 로그인")}</h1>
+    <p>{signup
+      ? tx(locale, "It is free. We will email you a link to confirm your address.", "무료로 만들 수 있어요. 주소를 확인하는 메일을 보내드려요.")
+      : tx(locale, "Sign in to edit your portfolio and manage inquiries.", "포트폴리오를 편집하고 받은 문의를 확인할 수 있습니다.")}</p>
+  </div><form className="auth-form" onSubmit={submit}>
     <div className="auth-form-heading"><span>{mode === "signin" ? tx(locale, "RETURNING MEMBER", "기존 멤버") : tx(locale, "FIRST ENTRY", "첫 입장")}</span><button type="button" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(null); }}>{mode === "signin" ? tx(locale, "Create account", "계정 만들기") : tx(locale, "I already have an account", "이미 계정이 있습니다")}</button></div>
     <label>{tx(locale, "Email address", "이메일 주소")}<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" autoComplete="email" required /></label>
     <label>{tx(locale, "Password", "비밀번호")}<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="••••••••" autoComplete={mode === "signin" ? "current-password" : "new-password"} minLength={6} required /></label>
     <button className="button button-blue" type="submit" disabled={pending}>{pending ? tx(locale, "Opening…", "여는 중…") : mode === "signin" ? tx(locale, "Sign in", "로그인") : tx(locale, "Create account", "계정 만들기")} <ArrowRight size={16} /></button>
-    {mode === "signin" && <button type="button" className="text-link" disabled={pending} onClick={resetPassword}>{tx(locale, "Forgot password?", "비밀번호를 잊으셨나요?")}</button>}
+    {mode === "signin" && <button type="button" className="auth-reset" disabled={pending} onClick={resetPassword}>{tx(locale, "Forgot password?", "비밀번호를 잊으셨나요?")}</button>}
     {notice && <p role="status">{notice}</p>}
     <div className="auth-divider"><span>{tx(locale, "or", "또는")}</span></div>
-    <SocialLoginButtons locale={locale} intent={intent} />
+    <SocialLoginButtons locale={locale} intent={intent} role={signupRole(role)} />
+    <LegalNotice locale={locale} />
     {error && <p className="auth-error" role="alert">{error}</p>}
-  </form>;
+  </form></>;
 }

@@ -124,15 +124,28 @@ function button(href: string, label: string) {
   return `<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${url}" style="height:48px;v-text-anchor:middle;width:200px;" arcsize="50%" stroke="f" fillcolor="${blue}"><w:anchorlock/><center style="color:#FFFFFF;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;">${label}</center></v:roundrect><![endif]--><!--[if !mso]><!--><a href="${url}" style="display:inline-block;padding:13px 30px;border-radius:100px;background:${blue};color:#FFFFFF;text-decoration:none;font-size:15px;line-height:22px;font-weight:bold;">${label}</a><!--<![endif]-->`;
 }
 
-export function buildTeamMail(input: InquiryMailInput, opts: { from: string; to: string; siteUrl: string }): MailMessage {
+export function buildTeamMail(input: InquiryMailInput, opts: { from: string; to: string; siteUrl: string; artistMailed?: boolean }): MailMessage {
+  const note = opts.artistMailed ? "작가에게도 메일로 알렸습니다." : "작가의 문의함에 저장됐습니다. 작가에게 확인을 부탁해 주세요.";
   const artistPage = `${opts.siteUrl}/artist/${encodeURIComponent(input.artistSlug)}`;
-  const html = layout(input.message, `${hero(input, `${escapeHtml(input.artistName)} 작가에게 새 문의가 도착했습니다.`, "작가의 문의함에 저장됐습니다. 작가에게 확인을 부탁해 주세요.")}
+  const html = layout(input.message, `${hero(input, `${escapeHtml(input.artistName)} 작가에게 새 문의가 도착했습니다.`, note)}
 ${details([...inquiryRows(input), ["보낸 사람", `${escapeHtml(input.requesterName)} &lt;${escapeHtml(input.requesterEmail)}&gt;`]])}
 ${messageBlock(input.message)}
 <tr><td class="px" style="padding:24px 36px 0;font-size:14px;color:${muted};">이 메일에 답장하면 문의자에게 바로 전달됩니다.<br>Reply to this email to answer directly.</td></tr>
 <tr><td class="px" style="padding:24px 36px 44px;">${button(artistPage, "작가 페이지 보기")}</td></tr>`);
-  const text = [`${input.artistName} 작가에게 새 문의가 도착했습니다.`, "작가의 문의함에 저장됐습니다. 작가에게 확인을 부탁해 주세요.", "", input.workTitle || input.subjectLabel, input.workMeta || "", "", input.message, "", `보낸 사람: ${input.requesterName} <${input.requesterEmail}>`, "이 메일에 답장하면 문의자에게 바로 전달됩니다.", "", `작가 페이지: ${artistPage}`].join("\n");
+  const text = [`${input.artistName} 작가에게 새 문의가 도착했습니다.`, note, "", input.workTitle || input.subjectLabel, input.workMeta || "", "", input.message, "", `보낸 사람: ${input.requesterName} <${input.requesterEmail}>`, "이 메일에 답장하면 문의자에게 바로 전달됩니다.", "", `작가 페이지: ${artistPage}`].join("\n");
   return { from: opts.from, to: [opts.to], subject: `[u.a.u] ${input.artistName} 작가 새 문의 — ${input.subjectLabel}`, html, text, reply_to: input.requesterEmail };
+}
+
+/** Tells the artist. Replying answers the person who asked. */
+export function buildArtistMail(input: InquiryMailInput, opts: { from: string; to: string; siteUrl: string }): MailMessage {
+  const inbox = `${opts.siteUrl}/dashboard/inquiries`;
+  const html = layout(input.message, `${hero(input, "새 문의가 도착했습니다.", "You have a new inquiry on U.A.U.")}
+${details([...inquiryRows(input), ["보낸 사람", `${escapeHtml(input.requesterName)} &lt;${escapeHtml(input.requesterEmail)}&gt;`]])}
+${messageBlock(input.message)}
+<tr><td class="px" style="padding:24px 36px 0;font-size:14px;color:${muted};">이 메일에 답장하면 문의한 분에게 바로 전달됩니다.<br>Reply to this email to answer directly.</td></tr>
+<tr><td class="px" style="padding:24px 36px 44px;">${button(inbox, "문의함 열기")}</td></tr>`);
+  const text = ["새 문의가 도착했습니다. / You have a new inquiry on U.A.U.", "", input.workTitle || input.subjectLabel, input.workMeta || "", "", input.message, "", `보낸 사람: ${input.requesterName} <${input.requesterEmail}>`, "이 메일에 답장하면 문의한 분에게 바로 전달됩니다.", "", `문의함: ${inbox}`].join("\n");
+  return { from: opts.from, to: [opts.to], subject: `[u.a.u] 새 문의가 도착했습니다 — ${input.subjectLabel}`, html, text, reply_to: input.requesterEmail };
 }
 
 export function buildRequesterMail(input: InquiryMailInput, opts: { from: string; siteUrl: string; nowShowing?: NowShowing | null }): MailMessage {
@@ -157,4 +170,16 @@ ${messageBlock(input.note)}
 <tr><td class="px" style="padding:24px 36px 44px;">${button(`${opts.siteUrl}/admin/access`, "역할 승인 화면 열기")}</td></tr>`);
   const text = ["역할 변경 문의가 도착했습니다.", "", `보낸 사람: ${input.name}${input.email ? ` <${input.email}>` : ""}`, `지금 역할: ${input.current}`, `바꿀 역할: ${input.requested}`, "", input.note, "", `${opts.siteUrl}/admin/access`].join("\n");
   return { from: opts.from, to: [opts.to], subject: `[u.a.u] 역할 변경 문의 — ${input.name} (${input.current} → ${input.requested})`, html, text, ...(input.email ? { reply_to: input.email } : {}) };
+}
+
+export type AccountClosureMailInput = { uid: string; email: string; name: string; slug: string };
+
+/** Asks the team to clear what a closing account cannot delete by itself. */
+export function buildAccountClosureMail(input: AccountClosureMailInput, opts: { from: string; to: string }): MailMessage {
+  const rows: Array<[string, string]> = [["이름", input.name || "—"], ["이메일", input.email || "—"], ["페이지", input.slug || "—"], ["계정 ID", input.uid]];
+  const todo = "남은 기록을 확인해 지워 주세요: 주고받은 문의, 크루 승인 기록, 커뮤니티 댓글, 크레딧·피드백 기록, 올린 이미지와 영상 파일(media_assets에서 계정 ID로 찾습니다). 법으로 보관해야 하는 결제 기록은 남겨 둡니다.";
+  const html = layout("회원 탈퇴", `${hero({ artistName: "", artistSlug: "", subjectLabel: "", message: "", requesterName: "", requesterEmail: "" }, "회원이 탈퇴를 신청했습니다.", "공개 페이지와 계정은 회원 화면에서 바로 삭제됩니다.")}
+${details(rows.map(([label, value]) => [label, escapeHtml(value)]))}
+<tr><td class="px" style="padding:30px 36px 44px;">${todo}</td></tr>`);
+  return { from: opts.from, to: [opts.to], subject: `[u.a.u] 회원 탈퇴 — ${input.name || input.email || input.uid}`, html, text: ["회원이 탈퇴를 신청했습니다.", "", ...rows.map(([label, value]) => `${label}: ${value}`), "", todo].join("\n") };
 }

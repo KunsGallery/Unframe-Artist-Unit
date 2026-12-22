@@ -9,7 +9,7 @@
 .programs-hero-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 26px; color: var(--muted); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
 .programs-hero-meta span:last-child { color: var(--vermilion); }
 .challenge-word { margin: 0; align-self: end; font-family: var(--serif); font-weight: 400; font-size: clamp(96px, 17vw, 240px); line-height: .78; letter-spacing: -.05em; overflow-wrap: anywhere; }
-.studio-title { display: grid; margin: 0; align-self: end; font-family: var(--serif); font-weight: 400; font-size: clamp(76px, 12vw, 176px); line-height: .82; letter-spacing: -.05em; }
+.studio-title { display: grid; margin: 0; align-self: end; font-family: var(--serif); font-weight: 400; font-size: clamp(76px, 10vw, 142px); line-height: .82; letter-spacing: -.05em; }
 .studio-title em { padding-left: .55em; font-style: italic; color: var(--vermilion); }
 .programs-hero-copy { display: grid; align-content: end; gap: 22px; }
 .programs-hero-copy .button { justify-self: start; }

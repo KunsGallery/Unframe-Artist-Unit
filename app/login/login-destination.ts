@@ -1,3 +1,17 @@
+import type { UauAccountType } from "../profile";
+
+const roles: readonly UauAccountType[] = ["artist", "curator", "gallery", "collector", "director", "institution"];
+
+/** Only known roles can be carried from an entry page into sign-up. */
+export function signupRole(value?: unknown): UauAccountType | undefined {
+  return roles.find((role) => role === value);
+}
+
+/** The sign-up form, with the role already chosen on the page the person came from. */
+export function signupHref(role: UauAccountType, intent?: string) {
+  return `/login?${new URLSearchParams({ mode: "signup", role, ...(intent ? { intent } : {}) })}`;
+}
+
 /** Only known intent names can change the internal destination after sign-in. */
 export function loginDestination(intent?: unknown) {
   switch (intent) {
@@ -10,8 +24,10 @@ export function loginDestination(intent?: unknown) {
   }
 }
 
-export function onboardingDestination(intent?: unknown) {
-  return typeof intent === "string" && loginDestination(intent) !== "/dashboard"
-    ? `/onboarding?intent=${encodeURIComponent(intent)}`
-    : "/onboarding";
+export function onboardingDestination(intent?: unknown, role?: unknown) {
+  const query = new URLSearchParams();
+  if (typeof intent === "string" && loginDestination(intent) !== "/dashboard") query.set("intent", intent);
+  const known = signupRole(role);
+  if (known) query.set("role", known);
+  return query.size ? `/onboarding?${query}` : "/onboarding";
 }

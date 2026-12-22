@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MetaLine } from "../components";
 import { DashboardSidebar } from "./dashboard-sidebar";
@@ -11,6 +11,8 @@ import { useLanguage } from "../i18n-provider";
 import { tx } from "../i18n-shared";
 import { createArtistApplication, useArtistMembership, useUserProfile } from "../profile";
 import { getReviewStatus, getStartChecklist, type ReviewState, type StartChecklistItem } from "../artist-progress";
+import { useInquiryAddress, useNewInquiryCount } from "./inquiry-mail";
+import { VerifyEmail } from "./verify-email";
 import "../artist-growth.css";
 import { PortfolioShare } from "../components/portfolio-share";
 
@@ -31,6 +33,11 @@ export default function DashboardPage() {
   const { profile, loading: profileLoading } = useUserProfile(user?.uid);
   const { artist: application, loading: applicationLoading } = useArtistMembership(user?.uid);
   const router = useRouter();
+  const [emailVerified, setEmailVerified] = useState(false);
+  const markVerified = useCallback(() => setEmailVerified(true), []);
+  const isArtist = profile?.accountType === "artist";
+  useInquiryAddress(user, isArtist && Boolean(profile?.publicSlug), user?.emailVerified || emailVerified);
+  const newInquiries = useNewInquiryCount(isArtist ? user?.uid : undefined);
 
   useEffect(() => {
     if (!loading && !user) router.replace(window.location.hash === "#crew" ? "/login?intent=crew" : "/login");
@@ -43,7 +50,7 @@ export default function DashboardPage() {
 
   const displayName = profile.displayName || user.displayName || user.email?.split("@")[0] || tx(locale, "My u.a.u", "My u.a.u");
   const initials = getInitials(user.displayName || user.email || "u.a.u");
-  return <main className="dashboard-page"><div className="dashboard-wrap"><DashboardSidebar active="overview" /><section className="dashboard-main"><div className="dashboard-top"><div><MetaLine>{tx(locale, "MY U.A.U / OVERVIEW", "MY U.A.U / 개요")}</MetaLine><h1>{tx(locale, <>Good to see you<br /><em>back.</em></>, <>다시 만나서<br /><em>반갑습니다.</em></>)}</h1></div><div className="profile-chip"><span className="artist-avatar tone-blue">{initials}</span><span>{displayName}</span></div></div><div className="dashboard-notice"><span><i /> {signInLabel(user.providerData.map((item) => item.providerId), locale)}</span>{user.email && <span className="dashboard-account-email">{user.email}</span>}</div><div className="dashboard-grid">{profile.accountType === "artist" ? <><StartChecklist profile={profile} locale={locale} /><CrewApplication uid={user.uid} profile={profile} application={application} loading={applicationLoading} locale={locale} /></> : <div className="dash-card wide"><MetaLine>{tx(locale, "RECENT ACTIVITY", "최근 활동")}</MetaLine><h2>{tx(locale, "Your live activity will appear here.", "실시간 활동이 이곳에 나타납니다.")}</h2><p>{tx(locale, "There is no activity to show yet.", "아직 표시할 활동이 없습니다.")}</p></div>}</div></section></div></main>;
+  return <main className="dashboard-page"><div className="dashboard-wrap"><DashboardSidebar active="overview" /><section className="dashboard-main"><div className="dashboard-top"><div><MetaLine>{tx(locale, "MY U.A.U / OVERVIEW", "MY U.A.U / 개요")}</MetaLine><h1>{tx(locale, <>Good to see you<br /><em>back.</em></>, <>다시 만나서<br /><em>반갑습니다.</em></>)}</h1></div><div className="profile-chip"><span className="artist-avatar tone-blue">{initials}</span><span>{displayName}</span></div></div><div className="dashboard-notice"><span><i /> {signInLabel(user.providerData.map((item) => item.providerId), locale)}</span>{user.email && <span className="dashboard-account-email">{user.email}</span>}</div><VerifyEmail user={user} locale={locale} onVerified={markVerified} />{newInquiries > 0 && <section className="verify-email"><strong>{tx(locale, newInquiries === 1 ? "You have a new inquiry." : `You have ${newInquiries} new inquiries.`, `새 문의가 ${newInquiries}개 있어요.`)}</strong><Link className="button button-blue" href="/dashboard/inquiries">{tx(locale, "Read", "문의 보기")}</Link></section>}<div className="dashboard-grid">{profile.accountType === "artist" ? <><StartChecklist profile={profile} locale={locale} /><CrewApplication uid={user.uid} profile={profile} application={application} loading={applicationLoading} locale={locale} /></> : <div className="dash-card wide"><MetaLine>{tx(locale, "RECENT ACTIVITY", "최근 활동")}</MetaLine><h2>{tx(locale, "Your live activity will appear here.", "실시간 활동이 이곳에 나타납니다.")}</h2><p>{tx(locale, "There is no activity to show yet.", "아직 표시할 활동이 없습니다.")}</p></div>}</div></section></div></main>;
 }
 
 function CrewApplication({ uid, profile, application, loading, locale }: {

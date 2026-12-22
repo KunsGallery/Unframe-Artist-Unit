@@ -46,6 +46,13 @@ export async function writeRecord(idToken: string, collection: string, id: strin
   throw new Error(`${collection} write failed with ${response.status}.`);
 }
 
+/** Changes only the named fields of a record that already exists. */
+export async function patchRecord(idToken: string, collection: string, id: string, data: Record<string, unknown>) {
+  const query = new URLSearchParams([...Object.keys(data).map((key) => ["updateMask.fieldPaths", key]), ["currentDocument.exists", "true"]]);
+  const response = await fetch(`${address(collection, id)}?${query}`, { method: "PATCH", headers: { authorization: `Bearer ${idToken}`, "content-type": "application/json" }, body: JSON.stringify({ fields: encode(data).mapValue?.fields || {} }), cache: "no-store", signal: AbortSignal.timeout(6000) });
+  if (!response.ok) throw new Error(`${collection} update failed with ${response.status}.`);
+}
+
 export async function removeRecord(idToken: string, collection: string, id: string) {
   const response = await fetch(address(collection, id), { method: "DELETE", headers: { authorization: `Bearer ${idToken}` }, cache: "no-store", signal: AbortSignal.timeout(6000) });
   if (!response.ok) throw new Error(`${collection} delete failed with ${response.status}.`);

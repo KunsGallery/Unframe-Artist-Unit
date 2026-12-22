@@ -136,6 +136,7 @@ service cloud.firestore {
           'showExhibitions',
           'showCV',
           'showAbout',
+          'legalConsent',
           'createdAt',
           'updatedAt'
         ]);
@@ -202,6 +203,7 @@ service cloud.firestore {
             'showExhibitions',
             'showCV',
             'showAbout',
+            'legalConsent',
             'updatedAt'
           ]));
 
@@ -263,8 +265,13 @@ service cloud.firestore {
             'showCV',
             'showAbout',
             'published',
+            'inquiryMail',
             'updatedAt'
-          ]));
+          ])
+          // Sealed by the server; nobody else can read the address in it.
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['inquiryMail'])
+            || request.resource.data.get('inquiryMail', null) == null
+            || (request.resource.data.inquiryMail is string && request.resource.data.inquiryMail.size() <= 1000)));
 
       allow delete: if isReviewer()
         || (signedIn() && resource.data.ownerUid == request.auth.uid);

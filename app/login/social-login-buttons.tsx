@@ -19,14 +19,14 @@ const providers = [
   { id: "google", name: "Google" },
 ] as const;
 
-export function SocialLoginButtons({ locale, intent }: { locale: Locale; intent?: string }) {
+export function SocialLoginButtons({ locale, intent, role }: { locale: Locale; intent?: string; role?: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function routeAfterAuth(user: User, isNewUser = false) {
     if (isNewUser) {
-      router.replace(onboardingDestination(intent));
+      router.replace(onboardingDestination(intent, role));
       return;
     }
     if (!db) {
@@ -35,7 +35,7 @@ export function SocialLoginButtons({ locale, intent }: { locale: Locale; intent?
     }
     try {
       const profile = await getDoc(doc(db, "users", user.uid));
-      router.replace(profile.data()?.onboardingCompleted === true ? loginDestination(intent) : onboardingDestination(intent));
+      router.replace(profile.data()?.onboardingCompleted === true ? loginDestination(intent) : onboardingDestination(intent, role));
     } catch {
       router.replace(loginDestination(intent));
     }
@@ -57,7 +57,7 @@ export function SocialLoginButtons({ locale, intent }: { locale: Locale; intent?
           ),
         );
       });
-  }, [locale, router, intent]);
+  }, [locale, router, intent, role]);
 
   async function signInWithGoogle() {
     if (!auth || !firebaseConfigured) {

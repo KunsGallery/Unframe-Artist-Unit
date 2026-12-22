@@ -10,6 +10,7 @@ export type MailTestDeps = {
   readAdmin(token: string, uid: string): Promise<{ active?: unknown; role?: unknown } | null>;
   send(message: MailMessage): Promise<boolean>;
   buildTeamMail(input: InquiryMailInput, opts: { from: string; to: string; siteUrl: string }): MailMessage;
+  buildArtistMail(input: InquiryMailInput, opts: { from: string; to: string; siteUrl: string }): MailMessage;
   buildRequesterMail(input: InquiryMailInput, opts: { from: string; siteUrl: string; nowShowing?: NowShowing | null }): MailMessage;
   readNowShowing(): Promise<NowShowing | null>;
   buildRoleRequestMail(input: RoleRequestMailInput, opts: { from: string; to: string; siteUrl: string }): MailMessage;
@@ -59,6 +60,8 @@ export async function handleMailTest(token: string | undefined, body: unknown, d
     ? deps.buildRoleRequestMail({ name: "테스트 회원", email: to, current: "아티스트", requested: "갤러리 / 프로젝트 스페이스", note: "관리자 페이지에서 보낸 테스트 메일입니다.\n실제 문의가 아니므로 처리하지 않아도 됩니다." }, { from, to, siteUrl })
     : scenario.mail === "team"
     ? deps.buildTeamMail(input, { from, to, siteUrl })
+    : scenario.mail === "artist"
+    ? deps.buildArtistMail(input, { from, to, siteUrl })
     : deps.buildRequesterMail(input, { from, siteUrl, nowShowing: await deps.readNowShowing().catch(() => null) ?? sample });
   try {
     if (!await deps.send({ ...mail, to: [to], subject: `[테스트] ${mail.subject}` })) return fail(502, "The mail was not sent.");

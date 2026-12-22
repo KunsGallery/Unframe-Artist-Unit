@@ -1,0 +1,9 @@
+.legal-page { padding-block: 72px 120px; font-size: 16px; line-height: 1.75; word-break: keep-all; }
+.legal-page > *, .legal-page section > * { max-width: 760px; }
+.legal-page h1 { margin: 0 0 24px; font-size: clamp(32px, 4vw, 48px); line-height: 1.15; }
+.legal-page h2 { margin: 48px 0 12px; font-size: 20px; line-height: 1.4; }
+.legal-page p { margin: 0 0 12px; }
+.legal-page ul { display: grid; gap: 6px; margin: 0 0 12px; padding-left: 20px; }
+.legal-table { overflow-x: auto; }
+.legal-table table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; }
+.legal-table th, .legal-table td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }

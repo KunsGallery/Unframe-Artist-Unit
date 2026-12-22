@@ -26,14 +26,14 @@ export const collectorPreferenceGroups = [
 export const entryContent: Record<EntryRole, { titleEn: string; titleKo: string; bodyEn: string; bodyKo: string; featuresEn: string[]; featuresKo: string[]; noteEn: string; noteKo: string }> = {
   artist: {
     titleEn: "A page that changes with your practice.", titleKo: "작업과 함께 변하는 페이지.",
-    bodyEn: "Build an artist identity, keep an archive, place your work in an imagined room, and let the right people find the thread.", bodyKo: "아티스트 정체성을 만들고, 작품을 아카이브하고, 상상한 공간에 작품을 놓아보세요. 필요한 사람들이 그 실마리를 찾을 수 있도록.",
-    featuresEn: ["Artist page builder and work archive", "AI spatial preview for every artist", "Verified artist gallery and advanced controls for approved members"], featuresKo: ["아티스트 페이지 빌더와 작품 아카이브", "모든 아티스트가 사용하는 AI 공간 프리뷰", "인증 멤버십 아티스트를 위한 확장 갤러리"],
-    noteEn: "Every artist starts with the same room. Your practice decides what it becomes.", noteKo: "모든 아티스트는 같은 방에서 시작합니다. 그 방이 무엇이 될지는 작업이 결정합니다.",
+    bodyEn: "Build an artist identity, keep an archive, and let the right people find the thread.", bodyKo: "아티스트 정체성을 만들고, 작품을 아카이브하세요. 필요한 사람들이 그 실마리를 찾을 수 있도록.",
+    featuresEn: ["Artist page builder and work archive", "International A4 CV to print or save as PDF", "Inquiries from collectors and curators"], featuresKo: ["아티스트 페이지 빌더와 작품 아카이브", "국제 양식 A4 CV 인쇄·PDF 저장", "컬렉터와 큐레이터의 문의 받기"],
+    noteEn: "Every artist starts with the same page. Your practice decides what it becomes.", noteKo: "모든 아티스트는 같은 페이지에서 시작합니다. 그 페이지가 무엇이 될지는 작업이 결정합니다.",
   },
   collector: {
     titleEn: "A way back to what kept your attention.", titleKo: "마음을 붙잡은 작품으로 돌아가는 방법.",
     bodyEn: "Save artists and works, tell us what you notice, and receive thoughtful recommendations with a reason to return.", bodyKo: "아티스트와 작품을 저장하고, 무엇을 오래 바라보는지 알려주세요. 다시 돌아올 이유가 있는 추천을 받아보세요.",
-    featuresEn: ["Saved works and artist follows", "Recommendations shaped by your attention", "Real-time and digest alerts for new work and exhibitions"], featuresKo: ["저장한 작품과 팔로우한 아티스트", "당신의 관심에서 시작하는 추천", "새 작품과 전시를 위한 실시간·다이제스트 알림"],
+    featuresEn: ["Saved works and artist follows", "Recommendations shaped by your attention", "Questions sent straight to the artist"], featuresKo: ["저장한 작품과 팔로우한 아티스트", "당신의 관심에서 시작하는 추천", "작가에게 직접 보내는 작품 문의"],
     noteEn: "Not a feed that shouts. A constellation that remembers.", noteKo: "소리치는 피드가 아니라, 기억하는 별자리입니다.",
   },
   curator: {
