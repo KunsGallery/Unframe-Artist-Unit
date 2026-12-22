@@ -1,5 +1,5 @@
 // Terms and privacy policy. While `legalPublished` is false the pages answer 404 and
-// nothing links to them. When the text changes, give notice first (sections 9 and 10)
+// nothing links to them. When the text changes, give notice first (the last section of each)
 // and set a new version and effective date.
 export const legalPublished: boolean = true;
 export const legalVersion = "2026-12-30";
@@ -51,9 +51,10 @@ export const privacy: LegalDocument = {
       ["(주)아임웹 (privacy@imweb.me)", "스토어 주문과 결제", "주문·결제 정보", "대한민국 (일부는 아임웹 방침에 따라 해외 처리)"],
     ] } },
     { title: "5. 다른 곳에 주는 경우", body: ["문의를 작가에게 전달하는 것 말고는 동의 없이 다른 사람에게 주지 않습니다. 법에 따라 요구받은 경우는 예외입니다."] },
-    { title: "6. 내 정보에 대한 권리", body: [`프로필 화면에서 보고 고칠 수 있고, 내 계정 화면에서 탈퇴할 수 있습니다. 열람, 정정, 삭제, 처리 정지는 ${contact}로도 요청할 수 있으며 10일 안에 답합니다.`, "만 14세 미만의 정보는 받지 않습니다."] },
+    { title: "6. 내 정보에 대한 권리", body: [`프로필 화면에서 보고 고칠 수 있고, 내 계정 화면에서 탈퇴할 수 있습니다. 열람, 정정, 삭제, 처리 정지는 ${contact}로도 요청할 수 있으며 10일 안에 답합니다.`, "법정대리인이나 위임받은 사람이 대신 요청할 수도 있습니다. 이때는 개인정보 보호법령에서 정한 위임장을 함께 보내 주세요. 본인이나 대리인이 맞는지 확인한 뒤 처리합니다.", "만 14세 미만의 정보는 받지 않습니다."] },
     { title: "7. 지우는 방법과 보호", list: ["전자 파일은 되살릴 수 없게 삭제합니다.", "접근 권한을 운영팀으로 제한하고, 정보를 암호화된 연결로 주고받습니다."] },
-    { title: "8. 책임자와 도움받을 곳", list: ["개인정보 보호책임자: 김재우, 대표", `연락처: ${contact}`, "개인정보침해신고센터 118 (privacy.kisa.or.kr)", "개인정보분쟁조정위원회 1833-6972 (kopico.go.kr)"] },
-    { title: "9. 바뀔 때", body: ["내용이 바뀌면 시행 7일 전에 이 페이지에서 알립니다."] },
+    { title: "8. 쿠키와 거부하는 방법", body: ["U.A.U는 고른 언어를 기억하고 로그인을 유지하려고 쿠키와 브라우저 저장소를 씁니다. 브라우저 설정에서 막거나 지울 수 있습니다. 막으면 언어를 다시 고르거나 매번 로그인해야 할 수 있고, 로그인이 되지 않을 수도 있습니다."], list: ["크롬: 설정 > 개인정보 보호 및 보안", "엣지: 설정 > 쿠키 및 사이트 권한", "아이폰 사파리: 설정 앱 > Safari > 고급 > 모든 쿠키 차단", "삼성 인터넷: 설정 > 인터넷 사용 기록"] },
+    { title: "9. 책임자와 도움받을 곳", list: ["개인정보 보호책임자: 박소연, 디렉터", `연락처: ${contact}, 0502-5553-6671`, "개인정보침해신고센터 118 (privacy.kisa.or.kr)", "개인정보분쟁조정위원회 1833-6972 (kopico.go.kr)", "대검찰청 1301 (spo.go.kr)", "경찰청 182 (ecrm.police.go.kr)"] },
+    { title: "10. 바뀔 때", body: ["내용이 바뀌면 시행 7일 전에 이 페이지에서 알립니다."] },
   ],
 };
