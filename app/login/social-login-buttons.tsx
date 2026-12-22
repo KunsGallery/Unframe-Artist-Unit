@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   getAdditionalUserInfo,
   getRedirectResult,
+  signInWithCredential,
   signInWithPopup,
   signInWithRedirect,
   type UserCredential,
@@ -13,6 +14,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { firebaseConfigured, auth, db } from "../firebase-client";
 import { tx, type Locale } from "../i18n-shared";
 import { emailStep, loginDestination, onboardingDestination } from "./login-destination";
+import { naverCredential, naverRedirectCredential, redirectToNaver } from "./naver-sign-in";
 import { authProvider, errorDetail, lastLogin, loginProviders, rememberLogin, socialProvider, socialProviders, type SocialProvider } from "./providers";
 
 const errorCode = (error: unknown) => (error as { code?: string } | null)?.code || (error instanceof Error ? error.message : "");
@@ -53,13 +55,20 @@ export function SocialLoginButtons({ locale, intent, role }: { locale: Locale; i
     return tx(locale, `${name} sign-in could not be completed. Please try again.`, `${name} 로그인을 완료하지 못했습니다. 다시 시도해 주세요.`);
   }
 
+  /** The test address also shows what went wrong underneath. */
+  const describe = (caught: unknown, name: string) => explain(caught, name) + (loginProviders(window.location.search) === socialProviders ? "" : ` [${errorDetail(caught)}]`);
+
   useEffect(() => {
     setLast(lastLogin());
     setItems(loginProviders(window.location.search));
     if (!auth || !firebaseConfigured) return;
-    getRedirectResult(auth)
+    const current = auth;
+    getRedirectResult(current)
       .then((result) => { if (result) return routeAfterAuth(result); })
       .catch((caught) => setError(explain(caught)));
+    naverRedirectCredential()
+      .then(async (credential) => { if (credential) await routeAfterAuth(await signInWithCredential(current, credential)); })
+      .catch((caught) => setError(describe(caught, tx(locale, "Naver", "네이버"))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locale, router, intent, role]);
 
@@ -70,18 +79,18 @@ export function SocialLoginButtons({ locale, intent, role }: { locale: Locale; i
     }
     setPending(true);
     setError(null);
+    const naver = item.id === "oidc.naver";
     const provider = authProvider(item.id);
     try {
       try {
-        await routeAfterAuth(await signInWithPopup(auth, provider));
+        await routeAfterAuth(naver ? await signInWithCredential(auth, await naverCredential()) : await signInWithPopup(auth, provider));
       } catch (caught) {
         const code = errorCode(caught);
         if (!code.includes("popup-blocked") && !code.includes("operation-not-supported-in-this-environment")) throw caught;
-        await signInWithRedirect(auth, provider);
+        if (naver) await redirectToNaver(); else await signInWithRedirect(auth, provider);
       }
     } catch (caught) {
-      const text = explain(caught, tx(locale, item.en, item.ko));
-      setError(items === socialProviders ? text : `${text} [${errorDetail(caught)}]`);
+      setError(describe(caught, tx(locale, item.en, item.ko)));
     } finally {
       setPending(false);
     }

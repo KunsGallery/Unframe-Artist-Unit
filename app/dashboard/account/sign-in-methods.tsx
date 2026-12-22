@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { linkWithPopup, type User } from "firebase/auth";
+import { linkWithCredential, linkWithPopup, type User } from "firebase/auth";
 import { tx, type Locale } from "../../i18n-shared";
+import { naverCredential } from "../../login/naver-sign-in";
 import { authProvider, socialProviders, type SocialProvider } from "../../login/providers";
 
 /** Lets one account open with several services, so nobody ends up with two accounts. */
@@ -15,7 +16,7 @@ export function SignInMethods({ user, locale }: { user: User; locale: Locale }) 
     const name = tx(locale, item.en, item.ko);
     setBusy(true); setMessage(null);
     try {
-      const { user: updated } = await linkWithPopup(user, authProvider(item.id));
+      const { user: updated } = item.id === "oidc.naver" ? await linkWithCredential(user, await naverCredential()) : await linkWithPopup(user, authProvider(item.id));
       setLinked(updated.providerData.map((entry) => entry.providerId));
       setMessage({ ok: true, text: tx(locale, `${name} is connected.`, `${name} 로그인을 연결했어요.`) });
     } catch (caught) {

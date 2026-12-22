@@ -8,6 +8,7 @@ import { db } from "../../firebase-client";
 import { useLanguage } from "../../i18n-provider";
 import { tx } from "../../i18n-shared";
 import { DashboardSidebar } from "../dashboard-sidebar";
+import { naverCredential } from "../../login/naver-sign-in";
 import { authProvider, socialProvider } from "../../login/providers";
 import { SignInMethods } from "./sign-in-methods";
 import { closeAccount, ClosureError } from "./close-account";
@@ -32,6 +33,7 @@ export default function AccountPage() {
     setBusy(true); setError("");
     try {
       if (usesPassword) await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email || "", password));
+      else if (social?.id === "oidc.naver") await reauthenticateWithCredential(user, await naverCredential());
       else await reauthenticateWithPopup(user, authProvider(social?.id || "google.com"));
     } catch {
       setBusy(false);

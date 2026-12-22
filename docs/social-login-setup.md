@@ -2,7 +2,7 @@
 
 코드는 준비되어 있습니다. 카카오는 등록을 마쳐 켜져 있고, 네이버 버튼은 아래를 마치기 전까지 보이지 않습니다. 비밀 키는 Firebase 콘솔에만 넣고 채팅이나 코드에 남기지 않습니다.
 
-두 서비스에 넣을 Callback(Redirect) 주소는 같습니다. Firebase가 등록 화면에서 보여 주는 주소를 그대로 복사합니다. 보통 `https://<authDomain>/__/auth/handler` 모양입니다.
+카카오에 넣을 Callback(Redirect) 주소는 Firebase가 등록 화면에서 보여 주는 주소를 그대로 복사합니다. 보통 `https://<authDomain>/__/auth/handler` 모양입니다.
 
 ## 1. Firebase
 
@@ -26,11 +26,11 @@
 ## 3. 네이버
 
 1. [네이버 개발자센터](https://developers.naver.com)에서 애플리케이션을 등록하고 네이버 로그인을 고릅니다.
-2. 서비스 URL `https://uau.unframe.kr`, Callback URL에 위 주소를 넣습니다.
+2. 서비스 URL `https://uau.unframe.kr`, Callback URL `https://uau.unframe.kr/login/naver`를 넣습니다.
 3. Firebase에 같은 방법으로 추가합니다.
    - 이름: `naver` (제공업체 ID가 `oidc.naver`인지 확인)
    - 발급자: `https://nid.naver.com`
-4. 제공 정보(권한)는 모두 비워 두고, 로고 이미지를 올립니다. Public Client는 끈 채로 둡니다.
+4. 제공 정보(권한)는 모두 비워 두고, 로고 이미지를 올립니다. **Public Client는 켭니다(ON).** 네이버 회원정보 응답에 `sub`가 없어 Firebase가 직접 마치지 못하므로, U.A.U가 ID 토큰을 받아 Firebase에 넘깁니다(`app/login/naver-sign-in.ts`).
 5. 검수 전에는 앱을 등록한 아이디와 멤버관리에 넣은 아이디만 로그인됩니다. `https://uau.unframe.kr/login?naver=test`에서만 버튼이 보입니다.
 6. 이 주소에서 가입 과정을 캡처해 검수를 신청합니다.
 
