@@ -7,7 +7,7 @@ import { updateProfile } from "firebase/auth";
 import { Timestamp } from "firebase/firestore";
 import { accountTypes, roleRequiresApproval, saveUserProfile, useUserProfile, type UauAccountType } from "../profile";
 import { collectorPreferenceGroups, intentWords } from "../entry-data";
-import { loginDestination, signupRole } from "../login/login-destination";
+import { emailStep, loginDestination, signupRole } from "../login/login-destination";
 import { legalPublished, legalVersion } from "../legal/legal-content";
 import { useAuth } from "../auth-provider";
 import { useLanguage } from "../i18n-provider";
@@ -43,7 +43,7 @@ export default function OnboardingPage() {
   const isArtist = role === "artist";
   const isCollector = role === "collector";
 
-  useEffect(() => { if (!loading && !user) router.replace("/login"); }, [loading, router, user]);
+  useEffect(() => { if (loading) return; const query = new URLSearchParams(window.location.search); if (!user) router.replace("/login"); else if (!user.email) router.replace(emailStep(query.get("intent"), query.get("role"))); }, [loading, router, user]);
   useEffect(() => {
     if (profile?.onboardingCompleted && !showWelcome) { router.replace(nextDestination()); return; }
     if (!profileLoading && !hydrated) {

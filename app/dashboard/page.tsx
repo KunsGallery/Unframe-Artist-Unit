@@ -19,6 +19,8 @@ import { PortfolioShare } from "../components/portfolio-share";
 // Names the sign-in method actually used instead of assuming Google.
 function signInLabel(providers: string[], locale: "en" | "ko") {
   if (providers.includes("google.com")) return tx(locale, "Signed in with Google", "Google 계정으로 로그인됨");
+  if (providers.includes("oidc.kakao")) return tx(locale, "Signed in with Kakao", "카카오 계정으로 로그인됨");
+  if (providers.includes("oidc.naver")) return tx(locale, "Signed in with Naver", "네이버 계정으로 로그인됨");
   if (providers.includes("password")) return tx(locale, "Signed in with email", "이메일로 로그인됨");
   return tx(locale, "Signed in", "로그인됨");
 }

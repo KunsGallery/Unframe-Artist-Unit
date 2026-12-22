@@ -9,6 +9,7 @@ import { tx, type Locale } from "../i18n-shared";
 import { SocialLoginButtons } from "./social-login-buttons";
 import { useRouter } from "next/navigation";
 import { LegalNotice } from "../legal/legal-links";
+import { rememberLogin } from "./providers";
 import { loginDestination, onboardingDestination, signupRole } from "./login-destination";
 
 export function AuthForm({ locale, intent, role, startWithSignup = false }: { locale: Locale; intent?: string; role?: string; startWithSignup?: boolean }) {
@@ -53,6 +54,7 @@ export function AuthForm({ locale, intent, role, startWithSignup = false }: { lo
         // Sign-up goes on without it; the dashboard offers to send it again.
         await sendEmailVerification(credential.user).catch(() => undefined);
       }
+      rememberLogin("password");
       await routeAfterAuth(credential.user.uid, getAdditionalUserInfo(credential)?.isNewUser === true);
     } catch (caughtError) {
       const code = caughtError instanceof Error ? caughtError.message : "";

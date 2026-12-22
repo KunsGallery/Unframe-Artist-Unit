@@ -1925,3 +1925,16 @@ html[lang="ko"] .site-footer small { font-size: 12px; color: var(--muted); }
 .auth-legal { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }.auth-legal a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .verify-email { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 28px; margin-bottom: 24px; padding: 18px 20px; background: var(--paper-deep); font-size: 15px; line-height: 1.6; }.verify-email p { margin: 4px 0 0; overflow-wrap: anywhere; }.verify-email > div { flex: 1 1 280px; }
 .account-page { font-size: 16px; line-height: 1.7; }.account-page form { display: grid; gap: 18px; max-width: 620px; margin-top: 44px; }.account-page h2 { margin: 0; font-size: 24px; }.account-page ul { display: grid; gap: 8px; margin: 0; padding-left: 20px; }.account-page label { display: grid; gap: 6px; font-size: 15px; }.account-page input[type="password"] { max-width: 340px; padding: 11px 12px; border: 1px solid var(--line); background: transparent; font: inherit; }.account-page .account-agree { display: flex; align-items: center; gap: 10px; }.account-page .button { justify-self: start; }
+
+.auth-provider-last { margin-left: auto; font-size: 12px; font-weight: 400; }
+.auth-provider-mark-kakao { border-color: transparent; background: #fee500; color: #191919; }
+.auth-provider-mark-kakao svg { width: 13px; height: 13px; }
+.auth-provider-mark-naver { border-color: transparent; background: #03c75a; color: #fff; font-family: var(--sans); font-weight: 800; }
+.email-step { justify-content: center; }
+.email-step h1 { margin: 0 0 14px; font-size: 32px; line-height: 1.25; }
+.email-step > p { margin: 0 0 28px; font-size: 16px; line-height: 1.65; overflow-wrap: anywhere; }
+.email-step .auth-form label { font-size: 14px; }
+.email-step .auth-form input { font-size: 16px; }
+.sign-in-methods { max-width: 620px; margin-top: 44px; }
+.account-page .sign-in-methods ul { margin-top: 14px; padding: 0; list-style: none; }
+.sign-in-methods li { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 16px; background: var(--paper-deep); }

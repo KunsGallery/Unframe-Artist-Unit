@@ -12,6 +12,7 @@ import { tx } from "../../i18n-shared";
 import { saveArtistIntake, useUserProfile, type ArtistSiteWork } from "../../profile";
 import { formatPrice, saleState } from "../../work-sale";
 import { DashboardSidebar } from "../dashboard-sidebar";
+import { RoomPreview } from "../../room-preview/room-preview";
 import "./my-works.css";
 
 export function MyWorks({ initialEdit }: { initialEdit: string }) {
@@ -50,7 +51,7 @@ export function MyWorks({ initialEdit }: { initialEdit: string }) {
   const open = (id: string) => { setMessage(null); setOpenId(id); window.scrollTo({ top: 0 }); };
   const editing = works.find((work) => work.id === openId);
 
-  if (openId === "new" || editing) return shell(<WorkEditor key={openId} t={t} start={editing} works={works} uid={user.uid} sale={sale} locale={locale} busy={busy} error={message && !message.ok ? message.text : ""} onClose={close} onSave={async (work) => {
+  if (openId === "new" || editing) return shell(<WorkEditor key={openId} artist={profile.artistName || profile.displayName || ""} t={t} start={editing} works={works} uid={user.uid} sale={sale} locale={locale} busy={busy} error={message && !message.ok ? message.text : ""} onClose={close} onSave={async (work) => {
     const next = works.some((item) => item.id === work.id) ? works.map((item) => item.id === work.id ? work : item) : [...works, work];
     if (await store(next, t(`‘${work.title}’ 작품을 저장했어요.`, `Saved “${work.title}”.`))) close();
   }} />);
@@ -86,7 +87,7 @@ function WorkRow({ work, t, sale, busy, onEdit, onRemove }: { work: ArtistSiteWo
   </li>;
 }
 
-function WorkEditor({ t, start, works, uid, sale, locale, busy, error, onClose, onSave }: { t: T; start?: ArtistSiteWork; works: ArtistSiteWork[]; uid: string; sale: WorkSaleContext; locale: "en" | "ko"; busy: boolean; error: string; onClose: () => void; onSave: (work: ArtistSiteWork) => void }) {
+function WorkEditor({ t, artist, start, works, uid, sale, locale, busy, error, onClose, onSave }: { t: T; artist: string; start?: ArtistSiteWork; works: ArtistSiteWork[]; uid: string; sale: WorkSaleContext; locale: "en" | "ko"; busy: boolean; error: string; onClose: () => void; onSave: (work: ArtistSiteWork) => void }) {
   const [draft, setDraft] = useState<ArtistSiteWork>(() => withWorkSize({ ...emptyWork(), ...start }));
   const [dirty, setDirty] = useState(false);
   const problems = workProblems(draft);
@@ -101,6 +102,7 @@ function WorkEditor({ t, start, works, uid, sale, locale, busy, error, onClose, 
     <button type="button" className="my-works-back" onClick={leave}><ArrowLeft size={14} /> {t("내 작품", "My works")}</button>
     <h1>{start ? start.title || t("작품 수정", "Edit work") : t("작품 등록", "Add a work")}</h1>
     <div className="start-grid my-works-form"><WorkFields t={t} draft={draft} works={works} uid={uid} sale={sale} locale={locale} onChange={(patch) => { setDirty(true); setDraft((current) => ({ ...current, ...patch })); }} /></div>
+    <RoomPreview work={draft} artist={artist} locale={locale} onPin={(roomScene) => { setDirty(true); setDraft((current) => ({ ...current, roomScene })); }} />
     <div className="my-works-save"><span role="status" className={error ? "is-error" : ""}>{error || workProblemText(problems, t)}</span><button type="button" className="button button-outline" disabled={busy} onClick={leave}>{t("취소", "Cancel")}</button><button type="button" className="button button-blue" disabled={busy || problems.length > 0} onClick={() => onSave({ ...draft, dimensions: formatWorkSize(draft) })}>{busy ? t("저장 중…", "Saving…") : t("저장", "Save")}</button></div>
   </>;
 }

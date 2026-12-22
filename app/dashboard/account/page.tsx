@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { EmailAuthProvider, GoogleAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup } from "firebase/auth";
+import { EmailAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup } from "firebase/auth";
 import { useAuth } from "../../auth-provider";
 import { db } from "../../firebase-client";
 import { useLanguage } from "../../i18n-provider";
 import { tx } from "../../i18n-shared";
 import { DashboardSidebar } from "../dashboard-sidebar";
+import { authProvider, socialProvider } from "../../login/providers";
+import { SignInMethods } from "./sign-in-methods";
 import { closeAccount, ClosureError } from "./close-account";
 
 export default function AccountPage() {
@@ -18,7 +20,9 @@ export default function AccountPage() {
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const usesPassword = user?.providerData.some((item) => item.providerId === "password") ?? false;
+  const social = user?.providerData.map((item) => socialProvider(item.providerId)).find(Boolean);
+  // Someone who gave an address after Kakao or Naver never chose a password.
+  const usesPassword = !social && (user?.providerData.some((item) => item.providerId === "password") ?? false);
 
   useEffect(() => { if (!loading && !user && !busy) router.replace("/login"); }, [busy, loading, router, user]);
 
@@ -28,10 +32,10 @@ export default function AccountPage() {
     setBusy(true); setError("");
     try {
       if (usesPassword) await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email || "", password));
-      else await reauthenticateWithPopup(user, new GoogleAuthProvider());
+      else await reauthenticateWithPopup(user, authProvider(social?.id || "google.com"));
     } catch {
       setBusy(false);
-      setError(usesPassword ? tx(locale, "Check your password and try again.", "비밀번호를 확인해 주세요.") : tx(locale, "Google sign-in was not completed.", "Google 로그인을 마치지 못했어요."));
+      setError(usesPassword ? tx(locale, "Check your password and try again.", "비밀번호를 확인해 주세요.") : tx(locale, `${social?.en || "Google"} sign-in was not completed.`, `${social?.ko || "Google"} 로그인을 마치지 못했어요.`));
       return;
     }
     try {
@@ -49,6 +53,7 @@ export default function AccountPage() {
   return <main className="dashboard-page"><div className="dashboard-wrap"><DashboardSidebar active="account" /><section className="dashboard-main account-page">
     <h1>{tx(locale, "My account", "내 계정")}</h1>
     <p>{user.email}</p>
+    <SignInMethods user={user} locale={locale} />
     <form onSubmit={(event) => void close(event)}>
       <h2>{tx(locale, "Close my account", "회원 탈퇴")}</h2>
       <ul>

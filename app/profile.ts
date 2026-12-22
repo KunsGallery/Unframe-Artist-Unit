@@ -16,6 +16,9 @@ export type ArtistSiteAccent = "blue" | "ink" | "clay";
 export type ArtistVerificationStatus = "pending" | "approved" | "rejected";
 export type ArtistFoundingStatus = "founding" | "regular";
 
+/** One room scene kept on a work. center: centimetres from the floor to the middle of the work. */
+export type RoomScene = { room: string; center: number };
+
 export type ArtistSiteWork = {
   id: string;
   title: string;
@@ -35,6 +38,7 @@ export type ArtistSiteWork = {
   sizeDepth?: string;
   sizeUnit?: "cm" | "mm";
   frame?: "framed" | "unframed" | "none";
+  roomScene?: RoomScene | null;
   series?: string;
   saleStatus?: "available" | "sold" | "not-for-sale";
   /** KRW. Private: kept on users/{uid} and removed from the public copy. */

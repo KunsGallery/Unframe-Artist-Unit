@@ -31,3 +31,11 @@ export function onboardingDestination(intent?: unknown, role?: unknown) {
   if (known) query.set("role", known);
   return query.size ? `/onboarding?${query}` : "/onboarding";
 }
+
+/** intent and role survive the extra email step. */
+function withEntry(path: string, intent?: unknown, role?: unknown) {
+  const query = onboardingDestination(intent, role).split("?")[1];
+  return query ? `${path}?${query}` : path;
+}
+export const loginHref = (intent?: unknown, role?: unknown) => withEntry("/login", intent, role);
+export const emailStep = (intent?: unknown, role?: unknown) => withEntry("/login/email", intent, role);

@@ -1,0 +1,100 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { formatWorkSize, withWorkSize } from "../artist/artist-intake";
+import { tx, type Locale } from "../i18n-shared";
+import type { ArtistSiteWork, RoomScene as SavedRoomScene } from "../profile";
+import { RoomScene } from "./room-scene";
+import { hang, matchPhoto, roomImage, rooms, savedScene, wallSize, type WorkSize } from "./rooms";
+
+const sourceOf = (work: ArtistSiteWork) => work.displayImageUrl || work.imageUrl || "";
+
+/** The hanging size, once the photo has loaded and its shape agrees with the stated size. */
+function useHangingSize(work: ArtistSiteWork) {
+  const src = sourceOf(work);
+  const size = wallSize(withWorkSize(work));
+  const [photo, setPhoto] = useState({ src: "", ratio: 0 });
+  const known = Boolean(size);
+  useEffect(() => {
+    if (!src || !known) return;
+    let active = true;
+    const image = new Image();
+    image.onload = () => { if (active && image.naturalHeight) setPhoto({ src, ratio: image.naturalWidth / image.naturalHeight }); };
+    image.src = src;
+    return () => { active = false; };
+  }, [src, known]);
+  const loaded = Boolean(size) && photo.src === src && photo.ratio > 0;
+  return { src, size: loaded && size ? matchPhoto(size, photo.ratio) : null, mismatch: loaded && size ? !matchPhoto(size, photo.ratio) : false };
+}
+
+/** "공간에 걸어 보기". With onPin it is the artist's editor, which can keep one scene. */
+export function RoomPreview({ work, artist, locale, onPin }: { work: ArtistSiteWork; artist: string; locale: Locale; onPin?: (scene: SavedRoomScene | null) => void }) {
+  const { src, size, mismatch } = useHangingSize(work);
+  const [open, setOpen] = useState(false);
+  const pinned = savedScene(work.roomScene);
+  const fits = size ? rooms.some((room) => hang(room, size)) : false;
+
+  if (onPin && mismatch) return <p className="room-preview-hint">{tx(locale, "The photo has a different shape from the size, so it cannot be shown in a room. Crop the photo to the work, or check the size.", "사진 비율이 작품 크기와 달라서 공간에 걸어 볼 수 없어요. 작품만 보이게 사진을 자르거나 크기를 확인해 주세요.")}</p>;
+  if (onPin && size && !fits) return <p className="room-preview-hint">{tx(locale, "This work is larger than the rooms we have.", "준비된 공간보다 큰 작품이라 걸어 볼 수 없어요.")}</p>;
+  if (!size || !fits) return null;
+  return <div className="room-preview-start">
+    <button type="button" className="button button-outline" onClick={() => setOpen(true)}>{tx(locale, "See it in a room", "공간에 걸어 보기")}</button>
+    {onPin && pinned && <p>{tx(locale, "A scene is on the work page.", "작품 페이지에 장면이 붙어 있어요.")} <button type="button" className="text-link" onClick={() => onPin(null)}>{tx(locale, "Remove", "떼기")}</button></p>}
+    {open && <RoomDialog work={work} artist={artist} src={src} size={size} start={pinned} locale={locale} onPin={onPin} onClose={() => setOpen(false)} />}
+  </div>;
+}
+
+function RoomDialog({ work, artist, src, size, start, locale, onPin, onClose }: { work: ArtistSiteWork; artist: string; src: string; size: WorkSize; start: SavedRoomScene | null; locale: Locale; onPin?: (scene: SavedRoomScene) => void; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const choices = rooms.map((room) => ({ room, hanging: hang(room, size) }));
+  const [roomId, setRoomId] = useState(() => (choices.find((item) => item.hanging && item.room.id === start?.room) || choices.find((item) => item.hanging))!.room.id);
+  const [center, setCenter] = useState<number | undefined>(start?.center);
+  const [state, setState] = useState<"" | "saving" | "failed">("");
+  const hanging = hang(rooms.find((room) => room.id === roomId)!, size, center)!;
+  const label = formatWorkSize(withWorkSize(work));
+
+  useEffect(() => { dialog.current?.showModal(); }, []);
+
+  async function save() {
+    setState("saving");
+    try {
+      const { sceneFile } = await import("./save-scene");
+      const blob = await sceneFile(hanging, size, src, [work.title, artist, label].filter(Boolean).join(" · "), tx(locale, "Simulated placement · uau.unframe.kr", "가상 배치 이미지 · uau.unframe.kr"));
+      const link = document.createElement("a"), url = URL.createObjectURL(blob);
+      link.href = url; link.download = `${work.title.replace(/[\\/:*?"<>|]/g, " ").trim() || "work"}-${roomId}.jpg`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      setState("");
+    } catch { setState("failed"); }
+  }
+
+  return <dialog ref={dialog} className="room-dialog" aria-labelledby="room-dialog-title" onClose={onClose} onClick={(event) => { if (event.target === dialog.current) dialog.current?.close(); }}>
+    <div className="room-dialog-body">
+      <header><h2 id="room-dialog-title">{tx(locale, "See it in a room", "공간에 걸어 보기")}</h2><button type="button" className="room-dialog-close" aria-label={tx(locale, "Close", "닫기")} onClick={() => dialog.current?.close()}><X size={20} /></button></header>
+      <RoomScene hanging={hanging} size={size} src={src} alt={tx(locale, `${work.title} on the wall: ${hanging.room.en}`, `${hanging.room.ko}에 건 ${work.title}`)} />
+      <p className="room-dialog-note">{label}. {tx(locale, "Shown to scale with the room. Simulated placement.", "방과 같은 비율로 맞춘 가상 배치 이미지예요.")}</p>
+      <fieldset className="room-choices"><legend>{tx(locale, "Room", "공간")}</legend>{choices.map(({ room, hanging: possible }) => <label key={room.id} className={possible ? "" : "is-off"}>
+        <input type="radio" name="room" value={room.id} checked={room.id === roomId} disabled={!possible} onChange={() => { setRoomId(room.id); setCenter(undefined); }} />
+        <img src={roomImage(room)} alt="" width={180} height={120} loading="lazy" /><span>{tx(locale, room.en, room.ko)}{!possible && <small>{tx(locale, "Too small", "작품이 더 커요")}</small>}</span>
+      </label>)}</fieldset>
+      {hanging.max - hanging.min >= 2 && <label className="room-height"><span>{tx(locale, "Height", "거는 높이")}</span><input type="range" min={Math.ceil(hanging.min)} max={Math.floor(hanging.max)} step={1} value={Math.round(hanging.center)} aria-valuetext={tx(locale, `Centre ${Math.round(hanging.center)} cm from the floor`, `작품 중심이 바닥에서 ${Math.round(hanging.center)}cm`)} onChange={(event) => setCenter(Number(event.target.value))} /><output>{tx(locale, `Centre at ${Math.round(hanging.center)} cm`, `중심 ${Math.round(hanging.center)}cm`)}</output></label>}
+      <div className="room-dialog-actions">
+        {onPin && <button type="button" className="button button-blue" onClick={() => { onPin({ room: roomId, center: Math.round(hanging.center) }); dialog.current?.close(); }}>{tx(locale, "Put on the work page", "작품 페이지에 붙이기")}</button>}
+        <button type="button" className="button button-outline" disabled={state === "saving"} onClick={() => void save()}>{state === "saving" ? tx(locale, "Saving…", "저장하는 중…") : tx(locale, "Save image", "이미지 저장")}</button>
+        {state === "failed" && <p role="alert">{tx(locale, "The image was not saved. Please try again.", "이미지를 저장하지 못했어요. 다시 시도해 주세요.")}</p>}
+      </div>
+    </div>
+  </dialog>;
+}
+
+/** The scene the artist chose, shown on the public work page. */
+export function PinnedRoom({ work, locale }: { work: ArtistSiteWork; locale: Locale }) {
+  const { src, size } = useHangingSize(savedScene(work.roomScene) ? work : { ...work, sizeHeight: "", sizeWidth: "", dimensions: "" });
+  const scene = savedScene(work.roomScene);
+  const hanging = scene && size ? hang(rooms.find((room) => room.id === scene.room)!, size, scene.center) : null;
+  if (!hanging || !size) return null;
+  return <section className="pinned-room"><h2>{tx(locale, "In a room", "공간에 건 모습")}</h2>
+    <figure><RoomScene hanging={hanging} size={size} src={src} alt={tx(locale, `${work.title} on the wall: ${hanging.room.en}`, `${hanging.room.ko}에 건 ${work.title}`)} />
+      <figcaption>{tx(locale, "Simulated placement, shown to scale with the room.", "가상 배치 이미지예요. 작품 크기를 방과 같은 비율로 맞췄어요.")}</figcaption></figure></section>;
+}

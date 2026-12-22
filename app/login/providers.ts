@@ -1,0 +1,30 @@
+import { GoogleAuthProvider, OAuthProvider } from "firebase/auth";
+
+// Kakao and Naver sign in through Firebase's OpenID Connect providers. Their buttons stay
+// hidden until the provider is registered in Firebase (docs/social-login-setup.md) and its
+// NEXT_PUBLIC_LOGIN_… value is 1.
+const all = [
+  { id: "google.com", key: "google", ko: "Google", en: "Google", on: true },
+  { id: "oidc.kakao", key: "kakao", ko: "카카오", en: "Kakao", on: process.env.NEXT_PUBLIC_LOGIN_KAKAO === "1" },
+  { id: "oidc.naver", key: "naver", ko: "네이버", en: "Naver", on: process.env.NEXT_PUBLIC_LOGIN_NAVER === "1" },
+] as const;
+
+export type SocialProvider = (typeof all)[number];
+export const socialProviders = all.filter((item) => item.on);
+export const socialProvider = (id: string) => all.find((item) => item.id === id);
+
+export function authProvider(id: SocialProvider["id"]) {
+  if (id === "google.com") {
+    const google = new GoogleAuthProvider();
+    google.setCustomParameters({ prompt: "select_account" });
+    return google;
+  }
+  const provider = new OAuthProvider(id);
+  if (id === "oidc.kakao") provider.addScope("account_email");
+  return provider;
+}
+
+const lastKey = "uau-last-login";
+/** The method used last on this device, so people do not open a second account by mistake. */
+export function rememberLogin(key: string) { try { window.localStorage.setItem(lastKey, key); } catch { /* storage is off */ } }
+export function lastLogin() { try { return window.localStorage.getItem(lastKey) || ""; } catch { return ""; } }
