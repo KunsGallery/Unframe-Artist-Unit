@@ -34,7 +34,7 @@ export const defaultSitePageContent: Record<SitePageId, SitePageContent> = {
     primaryHref: "/connections",
     secondaryLabel: copy("Meet the artists", "아티스트 만나기"),
     secondaryHref: "/artists",
-    sectionOrder: ["works", "artists", "spatial", "intro", "member-spotlight", "join"],
+    sectionOrder: ["hub", "week", "programs", "works", "member-spotlight", "notices", "about"],
     hiddenSections: [],
   },
   artists: {
@@ -167,11 +167,13 @@ export function getDefaultSitePageContent(pageId: SitePageId) {
   return defaultSitePageContent[pageId];
 }
 
+const homeLayoutVersion = 3;
+
 export function normalizeSitePageContent(data: DocumentData | undefined, pageId: SitePageId): SitePageContent {
   const fallback = defaultSitePageContent[pageId];
   const source = data?.content && typeof data.content === "object" ? data.content as Record<string, unknown> : {};
-  // The approved catalogue replaces legacy composition once; subsequent editor ordering is preserved.
-  const upgradeHomeOrder = pageId === "home" && source.layoutVersion !== 2;
+  // The 3D main page replaces earlier compositions once; subsequent editor ordering is preserved.
+  const upgradeHomeOrder = pageId === "home" && source.layoutVersion !== homeLayoutVersion;
   const localize = (key: keyof Pick<SitePageContent, "eyebrow" | "title" | "emphasis" | "description" | "primaryLabel" | "secondaryLabel">) => isLocalizedPageCopy(source[key]) ? source[key] : fallback[key];
   return {
     eyebrow: localize("eyebrow"),
@@ -184,7 +186,7 @@ export function normalizeSitePageContent(data: DocumentData | undefined, pageId:
     secondaryHref: typeof source.secondaryHref === "string" ? source.secondaryHref : fallback.secondaryHref,
     sectionOrder: upgradeHomeOrder ? fallback.sectionOrder : Array.isArray(source.sectionOrder) ? Array.from(new Set([...source.sectionOrder.filter((item): item is string => typeof item === "string" && fallback.sectionOrder.includes(item)), ...fallback.sectionOrder])) : fallback.sectionOrder,
     hiddenSections: Array.isArray(source.hiddenSections) ? source.hiddenSections.filter((item): item is string => typeof item === "string" && fallback.sectionOrder.includes(item)) : fallback.hiddenSections,
-    ...(pageId === "home" ? { layoutVersion: 2 } : {}),
+    ...(pageId === "home" ? { layoutVersion: homeLayoutVersion } : {}),
   };
 }
 

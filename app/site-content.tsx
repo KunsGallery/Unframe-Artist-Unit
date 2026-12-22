@@ -9,10 +9,10 @@ import { sanitizeRichText } from "./rich-text";
 export type SiteContentRecord = Record<string, string | boolean>;
 
 export const defaultSiteContent: SiteContentRecord = {
-  "home.portfolio.title.ko": "갤러리에서 시작한 아티스트 크루",
-  "home.portfolio.title.en": "An artist crew by UNFRAME",
-  "home.portfolio.lede.ko": "UNFRAME과 함께하는 작가들을 만나보세요. 작가라면 작품과 이력을 정리해 나만의 포트폴리오를 공개할 수 있습니다.",
-  "home.portfolio.lede.en": "Discover artists working with UNFRAME, or publish a portfolio of your own work and exhibitions.",
+  "home.portfolio.title.ko": "갤러리에서 시작한\n아티스트 크루",
+  "home.portfolio.title.en": "An artist crew\nthat began in a gallery",
+  "home.portfolio.lede.ko": "UNFRAME과 함께하는 작가들의 작업과 기록이 모이는 곳이에요. 작가라면 작품과 이력을 한 페이지에 정리해 공개할 수 있어요.",
+  "home.portfolio.lede.en": "Works and records by artists working with UNFRAME, gathered in one place. If you are an artist, you can publish your work and CV on a single page.",
   "home.catalogue.title.ko": "작가와 작품을\n가까이에서.",
   "home.catalogue.title.en": "Meet the artists.\nSee their work.",
   "home.catalogue.primary.ko": "아티스트 둘러보기",
