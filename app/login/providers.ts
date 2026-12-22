@@ -1,11 +1,11 @@
 import { GoogleAuthProvider, OAuthProvider } from "firebase/auth";
 
-// Kakao and Naver sign in through Firebase's OpenID Connect providers. Their buttons stay
-// hidden until the provider is registered in Firebase (docs/social-login-setup.md) and its
-// NEXT_PUBLIC_LOGIN_… value is 1.
+// Kakao and Naver sign in through Firebase's OpenID Connect providers. Naver's button stays
+// hidden until it is registered in Firebase (docs/social-login-setup.md) and
+// NEXT_PUBLIC_LOGIN_NAVER is 1.
 const all = [
   { id: "google.com", key: "google", ko: "Google", en: "Google", on: true },
-  { id: "oidc.kakao", key: "kakao", ko: "카카오", en: "Kakao", on: process.env.NEXT_PUBLIC_LOGIN_KAKAO === "1" },
+  { id: "oidc.kakao", key: "kakao", ko: "카카오", en: "Kakao", on: true },
   { id: "oidc.naver", key: "naver", ko: "네이버", en: "Naver", on: process.env.NEXT_PUBLIC_LOGIN_NAVER === "1" },
 ] as const;
 
