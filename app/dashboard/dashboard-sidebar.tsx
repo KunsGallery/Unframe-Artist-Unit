@@ -2,7 +2,7 @@
 
 import { useUserProfile } from "../profile";
 import Link from "next/link";
-import { ArrowUpRight, ListChecks, Bell, BookOpen, Bookmark, Boxes, FolderKanban, LogOut, Mail, Plus, ShieldCheck, UserRound, FileText, Image as ImageIcon, WandSparkles, Sparkles, Eye, Film, MessageCircle } from "lucide-react";
+import { ArrowUpRight, ListChecks, Bell, BookOpen, Bookmark, Boxes, FolderKanban, Store, LogOut, Mail, Plus, ShieldCheck, UserRound, FileText, Image as ImageIcon, WandSparkles, Sparkles, Eye, Film, MessageCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { useRouter } from "next/navigation";
@@ -13,7 +13,7 @@ import { useNotifications } from "../notifications";
 import { db } from "../firebase-client";
 import { useNewInquiryCount } from "./inquiry-mail";
 
-type DashboardSection = "overview" | "start" | "profile" | "works" | "cv" | "progress" | "threads" | "space" | "notifications" | "recommendations" | "calls" | "brief" | "inquiries" | "viewing" | "credits" | "exhibitions" | "feedback" | "account";
+type DashboardSection = "overview" | "start" | "profile" | "works" | "cv" | "progress" | "threads" | "space" | "notifications" | "recommendations" | "calls" | "brief" | "inquiries" | "viewing" | "credits" | "exhibitions" | "feedback" | "account" | "fairs";
 const adminRoles = ["super_admin", "editor", "curator", "support", "finance", "moderator"];
 
 export function DashboardSidebar({ active }: { active: DashboardSection }) {
@@ -69,6 +69,7 @@ export function DashboardSidebar({ active }: { active: DashboardSection }) {
         </div>
         <div className="dashboard-nav-group">
           <span className="dashboard-nav-group-label">{tx(locale, "Make", "만들기")}</span>
+          {(canBriefRole || isAdmin) && <Link className={active === "fairs" ? "active" : ""} href="/dashboard/fairs" aria-current={active === "fairs" ? "page" : undefined}><Store size={16}/>{tx(locale, "Art fairs", "아트페어")}</Link>}
           {canBriefRole && profile?.accessStatus === "approved" && <Link href="/dashboard/organizations"><FolderKanban size={16}/>{tx(locale, "Galleries · projects · open calls", "갤러리 · 프로젝트 · 오픈콜")}</Link>}
           <Link className={active === "threads" ? "active" : ""} href="/dashboard/threads">
             <Boxes size={16} /> {tx(locale, "Thread rooms", "스레드 룸")}

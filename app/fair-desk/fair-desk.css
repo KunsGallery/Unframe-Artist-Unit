@@ -1,0 +1,31 @@
+.fair-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid rgba(46,41,35,.22); }
+.fair-tabs button { border: 0; border-bottom: 2px solid transparent; background: transparent; padding: 10px 12px; font: inherit; font-size: .92rem; color: inherit; cursor: pointer; }
+.fair-tabs button[aria-selected="true"] { border-color: #1438ee; color: #1438ee; font-weight: 600; }
+.fair-table-wrap { overflow-x: auto; }
+.fair-table { width: 100%; border-collapse: collapse; font-size: .88rem; min-width: 720px; }
+.fair-table th, .fair-table td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid rgba(46,41,35,.16); }
+.fair-table th { font-weight: 600; color: var(--muted, #5d5950); font-size: .78rem; }
+.fair-table select, .fair-table input { width: 100%; min-width: 90px; border: 1px solid rgba(46,41,35,.28); background: rgba(255,255,255,.55); padding: 6px 8px; font: inherit; }
+.fair-counts { display: flex; flex-wrap: wrap; gap: 18px; }
+.fair-counts div { display: grid; gap: 2px; }
+.fair-counts strong { font-family: var(--serif); font-size: 2rem; font-weight: 400; line-height: 1; }
+.fair-counts span { color: var(--muted, #5d5950); font-size: .8rem; }
+.fair-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fair-card { display: grid; gap: 10px; padding: 16px; border: 1px solid rgba(46,41,35,.18); background: rgba(255,255,255,.4); }
+.fair-card legend { font-weight: 600; padding: 0 4px; }
+.fair-works { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px; }
+.fair-work { display: grid; gap: 6px; margin: 0; }
+.fair-work img { width: 100%; aspect-ratio: 4 / 5; object-fit: contain; background: rgba(46,41,35,.05); }
+.fair-work figcaption { display: grid; gap: 2px; font-size: .86rem; }
+.fair-work figcaption strong { font-weight: 600; }
+.fair-work .fair-price { color: #1438ee; }
+.fair-exhibitor { display: grid; gap: 14px; padding: 26px 0; border-top: 1px solid rgba(46,41,35,.22); }
+.fair-exhibitor header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 16px; }
+.fair-exhibitor h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: clamp(1.6rem, 3vw, 2.3rem); }
+.fair-booth-badge { display: inline-block; padding: 2px 8px; border: 1px solid #1438ee; color: #1438ee; font-size: .78rem; }
+.fair-index { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.fair-index a { font-size: .9rem; border-bottom: 1px solid currentColor; }
+.fair-status { display: inline-block; padding: 2px 8px; font-size: .78rem; background: rgba(20,56,238,.08); color: #1438ee; }
+.fair-status.is-warn { background: rgba(157,43,39,.08); color: #9d2b27; }
+.fair-notice { white-space: pre-wrap; max-width: 760px; }
+@media (max-width: 520px) { .fair-works { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; } }

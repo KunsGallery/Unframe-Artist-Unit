@@ -1404,6 +1404,185 @@ service cloud.firestore {
       allow read, write: if isReviewer();
     }
 
+    // ---- Fair desk: small art fair committees (app/fair-desk/model.ts) ----
+    // The committee owns fair_desks/{fairId}; galleries apply in
+    // fair_applications/{fairId__uid}; fair_exhibitors holds the public copy of
+    // each confirmed booth. No money moves here: payment is a status only.
+    function fairDeskPath(fairId) {
+      return /databases/$(database)/documents/fair_desks/$(fairId);
+    }
+
+    function fairStaffOf(data) {
+      return signedIn()
+        && (data.ownerUid == request.auth.uid
+          || (request.auth.token.email is string
+            && request.auth.token.email_verified == true
+            && request.auth.token.email.lower() in data.staffEmails));
+    }
+
+    function isFairStaff(fairId) {
+      return exists(fairDeskPath(fairId)) && fairStaffOf(get(fairDeskPath(fairId)).data);
+    }
+
+    function fairText(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    function fairDate(value) {
+      return value is string && (value == '' || value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+    }
+
+    function kstDayNumber() {
+      return (request.time + duration.value(9, 'h')).year() * 10000
+        + (request.time + duration.value(9, 'h')).month() * 100
+        + (request.time + duration.value(9, 'h')).day();
+    }
+
+    function validFairDesk(d) {
+      return d.keys().hasOnly(['ownerUid', 'staffEmails', 'title', 'city', 'venue', 'startDate', 'endDate', 'applyCloses',
+          'notice', 'boothTypes', 'contactEmail', 'rulesUrl', 'published', 'applicationsOpen', 'exhibitorsPublished', 'createdAt', 'updatedAt'])
+        && d.ownerUid is string
+        && d.staffEmails is list && d.staffEmails.size() <= 5
+        && d.title is map && d.title.keys().hasOnly(['ko', 'en']) && fairText(d.title.ko, 80) && fairText(d.title.en, 80)
+        && (d.title.ko.size() > 0 || d.title.en.size() > 0)
+        && fairText(d.city, 80) && fairText(d.venue, 120)
+        && fairDate(d.startDate) && fairDate(d.endDate) && fairDate(d.applyCloses)
+        && d.notice is map && d.notice.keys().hasOnly(['ko', 'en']) && fairText(d.notice.ko, 4000) && fairText(d.notice.en, 4000)
+        && d.boothTypes is list && d.boothTypes.size() >= 1 && d.boothTypes.size() <= 8
+        && fairText(d.contactEmail, 120)
+        && fairText(d.rulesUrl, 300) && (d.rulesUrl == '' || d.rulesUrl.matches('^https://.*'))
+        && d.published is bool && d.applicationsOpen is bool && d.exhibitorsPublished is bool
+        && (!d.applicationsOpen || d.applyCloses != '')
+        && d.updatedAt == request.time;
+    }
+
+    match /fair_desks/{fairId} {
+      allow read: if resource.data.published == true || fairStaffOf(resource.data) || isAdmin();
+
+      allow create: if (canManageContent() || isApprovedProfessional())
+        && fairId.matches('^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$')
+        && validFairDesk(request.resource.data)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.published == false
+        && request.resource.data.applicationsOpen == false
+        && request.resource.data.exhibitorsPublished == false
+        && request.resource.data.createdAt == request.time;
+
+      // Only the owner (or UNFRAME) changes who else is on the committee.
+      allow update: if (fairStaffOf(resource.data) || canManageContent())
+        && validFairDesk(request.resource.data)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (request.resource.data.staffEmails == resource.data.staffEmails
+          || resource.data.ownerUid == request.auth.uid
+          || canManageContent());
+
+      allow delete: if false;
+    }
+
+    function validFairGallery(g) {
+      return g is map
+        && g.keys().hasOnly(['nameKo', 'nameEn', 'city', 'address', 'website', 'instagram', 'contactName', 'contactEmail', 'contactPhone'])
+        && fairText(g.nameKo, 80) && fairText(g.nameEn, 80) && g.nameKo.size() > 0 && g.nameEn.size() > 0
+        && fairText(g.city, 80) && fairText(g.address, 200) && fairText(g.website, 200) && fairText(g.instagram, 80)
+        && fairText(g.contactName, 80) && fairText(g.contactEmail, 120) && g.contactEmail.size() > 3
+        && fairText(g.contactPhone, 40);
+    }
+
+    function validFairApplication(d) {
+      return d.keys().hasOnly(['fairId', 'uid', 'gallery', 'boothTypeId', 'history', 'message', 'status', 'paymentStatus',
+          'boothNumber', 'exhibitStatus', 'revisionNote', 'artists', 'works', 'createdAt', 'updatedAt'])
+        && d.fairId is string && d.uid is string
+        && validFairGallery(d.gallery)
+        && fairText(d.boothTypeId, 20) && d.boothTypeId.size() > 0
+        && fairText(d.history, 1200) && fairText(d.message, 800)
+        && d.status in ['received', 'reviewing', 'confirmed', 'waitlisted', 'declined', 'withdrawn']
+        && d.paymentStatus in ['unpaid', 'paid', 'refunded']
+        && fairText(d.boothNumber, 20)
+        && d.exhibitStatus in ['none', 'draft', 'submitted', 'revision']
+        && fairText(d.revisionNote, 600)
+        && d.artists is list && d.artists.size() <= 30
+        && d.works is list && d.works.size() <= 60
+        && d.updatedAt == request.time;
+    }
+
+    function fairApplicationKeysUnchanged(keys) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(keys);
+    }
+
+    match /fair_applications/{applicationId} {
+      allow read: if signedIn()
+        && (resource.data.uid == request.auth.uid || isFairStaff(resource.data.fairId) || isAdmin());
+
+      allow create: if signedIn()
+        && validFairApplication(request.resource.data)
+        && request.resource.data.uid == request.auth.uid
+        && applicationId == request.resource.data.fairId + '__' + request.auth.uid
+        && request.resource.data.status == 'received'
+        && request.resource.data.paymentStatus == 'unpaid'
+        && request.resource.data.boothNumber == ''
+        && request.resource.data.exhibitStatus == 'none'
+        && request.resource.data.revisionNote == ''
+        && request.resource.data.artists.size() == 0
+        && request.resource.data.works.size() == 0
+        && request.resource.data.createdAt == request.time
+        && get(fairDeskPath(request.resource.data.fairId)).data.published == true
+        && get(fairDeskPath(request.resource.data.fairId)).data.applicationsOpen == true
+        && kstDayNumber() <= int(get(fairDeskPath(request.resource.data.fairId)).data.applyCloses.replace('-', ''));
+
+      allow update: if signedIn()
+        && validFairApplication(request.resource.data)
+        && fairApplicationKeysUnchanged(['fairId', 'uid', 'createdAt'])
+        && (
+          // The gallery edits its details before a decision.
+          (resource.data.uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gallery', 'boothTypeId', 'history', 'message', 'updatedAt'])
+            && resource.data.status in ['received', 'reviewing', 'waitlisted'])
+          // A confirmed gallery fills in its booth.
+          || (resource.data.uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['artists', 'works', 'exhibitStatus', 'updatedAt'])
+            && resource.data.status == 'confirmed'
+            && request.resource.data.exhibitStatus in ['draft', 'submitted'])
+          // The gallery withdraws before a decision.
+          || (resource.data.uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && resource.data.status in ['received', 'reviewing', 'waitlisted']
+            && request.resource.data.status == 'withdrawn')
+          // The committee decides, marks payment, numbers booths and asks for fixes.
+          || (isFairStaff(resource.data.fairId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paymentStatus', 'boothNumber', 'exhibitStatus', 'revisionNote', 'updatedAt'])
+            && (request.resource.data.exhibitStatus == resource.data.exhibitStatus || request.resource.data.exhibitStatus == 'revision'))
+        );
+
+      allow delete: if false;
+    }
+
+    match /fair_notes/{applicationId} {
+      allow read: if isFairStaff(applicationId.split('__')[0]);
+      allow write: if isFairStaff(applicationId.split('__')[0])
+        && request.resource.data.keys().hasOnly(['note', 'updatedAt'])
+        && fairText(request.resource.data.note, 1000)
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /fair_exhibitors/{applicationId} {
+      allow read: if (resource.data.published == true
+          && get(fairDeskPath(resource.data.fairId)).data.exhibitorsPublished == true)
+        || isFairStaff(resource.data.fairId)
+        || isAdmin();
+
+      allow create, update: if isFairStaff(request.resource.data.fairId)
+        && applicationId == request.resource.data.fairId + '__' + request.resource.data.id
+        && request.resource.data.keys().hasOnly(['id', 'fairId', 'boothNumber', 'gallery', 'artists', 'works', 'published', 'updatedAt'])
+        && request.resource.data.published is bool
+        && request.resource.data.artists is list && request.resource.data.artists.size() <= 30
+        && request.resource.data.works is list && request.resource.data.works.size() <= 60
+        && request.resource.data.updatedAt == request.time
+        && get(/databases/$(database)/documents/fair_applications/$(applicationId)).data.status == 'confirmed';
+
+      allow delete: if isFairStaff(resource.data.fairId);
+    }
+
     // Every collection not explicitly listed above is denied by default.
     match /{document=**} {
       allow read, write: if false;
