@@ -62,6 +62,7 @@ export function WorkCard({ fairId, workKeyParam }: { fairId: string; workKeyPara
 function InquiryForm({ fairId, galleryUid, workId, workTitle, t }: { fairId: string; galleryUid: string; workId: string; workTitle: string; t: T }) {
   const [name, setName] = useState(""), [contact, setContact] = useState(""), [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false), [errors, setErrors] = useState<string[]>([]), [sent, setSent] = useState(false);
+  const [honeypot, setHoneypot] = useState(""), [openedAt] = useState(() => Date.now());
   if (sent) return <section className="support-block"><p role="status">{t("문의를 보냈어요. 갤러리에서 남겨 주신 연락처로 답할 거예요.", "Sent. The gallery will reply to the contact you left.")}</p></section>;
   return <form className="support-block" onSubmit={async event => {
     event.preventDefault();
@@ -70,12 +71,18 @@ function InquiryForm({ fairId, galleryUid, workId, workTitle, t }: { fairId: str
     const problems = inquiryProblems(input);
     if (problems.length) { setErrors(problemMessages(problems, t)); return; }
     setBusy(true); setErrors([]);
-    try { await fairStore(db).sendInquiry({ fairId, galleryUid, workId, workTitle: workTitle.slice(0, 160), ...input }); setSent(true); }
+    if (honeypot || Date.now() - openedAt < 3000) { setSent(true); return; }
+    try {
+      const result = await fairStore(db).sendInquiry({ fairId, galleryUid, workId, workTitle: workTitle.slice(0, 160), ...input });
+      if (result === "sent") setSent(true);
+      else setErrors([result === "duplicate" ? t("이 연락처로 이 작품 문의를 이미 보냈거나, 지금은 이 부스로 문의를 보낼 수 없어요. 부스에서 직접 물어봐 주세요.", "You may have already asked about this work from this contact, or this booth can't take messages now. Please ask at the booth.") : t("오늘은 이 부스로 문의가 많이 와서 더 받을 수 없어요. 부스에서 직접 물어봐 주세요.", "This booth has reached today's inquiry limit. Please ask at the booth.")]);
+    }
     catch { setErrors([t("보내지 못했어요. 잠시 뒤 다시 해 주세요.", "Couldn't send. Please try again.")]); }
     finally { setBusy(false); }
   }}>
     <h2>{t("이 작품 문의하기", "Ask about this work")}</h2>
     <label>{t("이름", "Name")}<input value={name} maxLength={60} onChange={e => setName(e.target.value)} required /></label>
+    <label aria-hidden="true" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, overflow: "hidden" }}>Website<input tabIndex={-1} autoComplete="off" value={honeypot} onChange={e => setHoneypot(e.target.value)} /></label>
     <label>{t("연락처 (이메일이나 전화)", "Email or phone")}<input value={contact} maxLength={120} onChange={e => setContact(e.target.value)} required /></label>
     <label>{t("문의 내용", "Message")}<textarea rows={4} value={message} maxLength={1000} onChange={e => setMessage(e.target.value)} required /></label>
     <p className="support-metadata">{inquiryNote(t)}</p>

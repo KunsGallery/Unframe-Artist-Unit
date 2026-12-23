@@ -162,7 +162,7 @@ test("sales and QR inquiries stay with the gallery: no committee or admin access
   assert.equal((await store("gal").myInquiries("seoul-small-fair", "gal")).length, 1);
   await assertFails(getDocs(query(collection(ctx("org").firestore(), "fair_inquiries"), where("fairId", "==", "seoul-small-fair"))));
   await assertFails(getDocs(query(collection(ctx("boss").firestore(), "fair_inquiries"), where("galleryUid", "==", "gal"))));
-  await assertFails(store().sendInquiry({ fairId: "seoul-small-fair", galleryUid: "nobody", workId: "w1", workTitle: "", name: "a", contact: "b", message: "c" }));
+  assert.notEqual(await store().sendInquiry({ fairId: "seoul-small-fair", galleryUid: "nobody", workId: "w1", workTitle: "", name: "a", contact: "a@example.com", message: "c" }), "sent");
 
   const entries = [{ workId: "w1", status: "sold", amount: "3000000", note: "VIP" }];
   await assertSucceeds(store("gal").saveSales("seoul-small-fair", "gal", entries));
@@ -192,3 +192,26 @@ test("the floor plan, booths and schedule save with the desk", async () => {
   assert.equal(saved.floorPlan.aspect, 0.5);
   await assertFails(store("org").saveDesk(desk({ booths: Array.from({ length: 201 }, (_, i) => ({ id: `b${i}`, number: `${i}`, x: 0, y: 0, w: 1, h: 1 })) })));
 });
+
+test("QR inquiries resist spam: one per contact per work, no links, a real contact, 30 a day", async () => {
+  await confirmedBooth();
+  const base = { fairId: "seoul-small-fair", galleryUid: "gal", workId: "w1", workTitle: "Title", name: "방문객", contact: "v@example.com", message: "가격이 궁금해요" };
+  assert.equal(await store().sendInquiry(base), "sent");
+  // Same contact, same work: the first message stays and nothing new is added.
+  assert.equal(await store().sendInquiry({ ...base, message: "다시" }), "duplicate");
+  assert.equal(await store().sendInquiry({ ...base, contact: " V@Example.com " }), "duplicate");
+  assert.equal(await store().sendInquiry({ ...base, contact: "010-1234-5678" }), "sent");
+  // Links and made-up contacts are refused.
+  assert.notEqual(await store().sendInquiry({ ...base, contact: "w@example.com", message: "보세요 https://spam.example" }), "sent");
+  assert.notEqual(await store().sendInquiry({ ...base, contact: "아무거나" }), "sent");
+  assert.equal((await store("gal").myInquiries("seoul-small-fair", "gal")).length, 2);
+  // The counter can't be pushed up without a new inquiry.
+  const db = ctx().firestore();
+  const counter = (await getDoc(doc(db, "fair_inquiry_counts", "seoul-small-fair__gal"))).data();
+  assert.equal(counter.count, 2);
+  await assertFails(setDoc(doc(db, "fair_inquiry_counts", "seoul-small-fair__gal"), { day: counter.day, count: 3, last: "seoul-small-fair__gal__w1__x" }));
+  // A full booth says so.
+  await seed(db => setDoc(doc(db, "fair_inquiry_counts", "seoul-small-fair__gal"), { day: counter.day, count: 30, last: "x" }));
+  assert.equal(await store().sendInquiry({ ...base, contact: "late@example.com" }), "full");
+});
+

@@ -322,15 +322,32 @@ export function parseWorkKey(key: string) {
   return split > 0 ? { uid: key.slice(0, split), workId: key.slice(split + 1) } : null;
 }
 
-export type FairInquiry = { id: string; fairId: string; galleryUid: string; workId: string; workTitle: string; name: string; contact: string; message: string; createdAt?: string };
+export type FairInquiry = { id: string; fairId: string; galleryUid: string; workId: string; workTitle: string; name: string; contact: string; contactKey?: string; message: string; createdAt?: string };
+
+export const inquiryDailyCap = 30;
 
 export function inquiryProblems(input: Pick<FairInquiry, "name" | "contact" | "message">) {
   const problems: string[] = [];
+  const contact = input.contact.trim();
   if (!input.name.trim() || input.name.length > 60) problems.push("inquiry-name");
-  if (!input.contact.trim() || input.contact.length > 120) problems.push("inquiry-contact");
+  if (!contact || contact.length > 120 || !(/^[^@ ]+@[^@ ]+[.][^@ ]+$/.test(contact) || /^[+]?[0-9 ()-]{8,20}$/.test(contact))) problems.push("inquiry-contact");
   if (!input.message.trim() || input.message.length > fairLimits.inquiry) problems.push("inquiry-message");
+  if (/(https?:\/\/|www\.)/i.test(input.message)) problems.push("inquiry-link");
   return problems;
 }
+
+/** A short key for one contact, so the same person can't send the same work twice. */
+export function contactKey(contact: string) {
+  const clean = contact.trim().toLowerCase().replace(/[\s()-]/g, "");
+  let a = 0x811c9dc5, b = 0x01000193;
+  for (let i = 0; i < clean.length; i++) {
+    a = Math.imul(a ^ clean.charCodeAt(i), 0x01000193) >>> 0;
+    b = Math.imul(b ^ clean.charCodeAt(clean.length - 1 - i), 0x01000193) >>> 0;
+  }
+  return (a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0")).slice(0, 16);
+}
+
+export const kstDayNumber = (now = new Date()) => Number(new Date(now.getTime() + 9 * 3600000).toISOString().slice(0, 10).replace(/-/g, ""));
 
 export const saleStatuses = ["sold", "reserved"] as const;
 /** A gallery's own sale record for one work. Only that gallery can read it. */

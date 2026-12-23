@@ -46,8 +46,9 @@ const problemText: Record<string, [string, string]> = {
   spots: ["부스 번호는 비어 있으면 안 되고 서로 달라야 해요. 200개까지 넣을 수 있어요.", "Booth numbers must be filled in and unique; up to 200."],
   plan: ["도면 이미지 주소를 확인해 주세요.", "Check the plan image."],
   "inquiry-name": ["이름을 적어 주세요.", "Add your name."],
-  "inquiry-contact": ["답을 받을 연락처를 적어 주세요.", "Add a way to reach you."],
+  "inquiry-contact": ["답을 받을 이메일이나 전화번호를 적어 주세요.", "Add an email address or phone number."],
   "inquiry-message": ["문의 내용을 적어 주세요.", "Write your question."],
+  "inquiry-link": ["문의 내용에는 링크를 넣을 수 없어요.", "Links can't be included in the message."],
 };
 export const problemMessages = (problems: string[], t: T) => problems.map(key => t(...(problemText[key] ?? ["입력한 내용을 확인해 주세요.", "Check the form."])));
 

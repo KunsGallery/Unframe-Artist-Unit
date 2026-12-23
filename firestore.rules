@@ -80,6 +80,8 @@ service cloud.firestore {
       allow create: if isOwner(uid)
         && request.resource.data.email == request.auth.token.email
         && intakeVerificationUnchanged('')
+        // Invites and the opening season trust this moment, so it can't be backdated.
+        && request.resource.data.get('createdAt', request.time) == request.time
         && request.resource.data.accessStatus in ['open', 'pending']
         && !request.resource.data.keys().hasAny([
           'uauArtistId', 'foundingNumber', 'foundingStatus',
@@ -880,13 +882,24 @@ service cloud.firestore {
     match /credit_wallets/{uid} {
       allow read: if isOwner(uid) || isAdmin();
 
-      allow create: if isCommunityAdmin()
+      allow create: if (isCommunityAdmin()
         && request.resource.data.keys().hasOnly(['balance', 'lastEntry', 'updatedAt'])
         && request.resource.data.balance is int
         && request.resource.data.balance > 0
-        && newEntry(uid, request.resource.data.lastEntry, request.resource.data.balance);
+        && newEntry(uid, request.resource.data.lastEntry, request.resource.data.balance))
+        // An inviter's first referral reward opens the wallet with 5 Orbs.
+        || (isOwner(uid)
+          && request.resource.data.keys().hasOnly(['balance', 'lastEntry', 'updatedAt'])
+          && request.resource.data.balance == 5
+          && newEntry(uid, request.resource.data.lastEntry, 5)
+          && getAfter(creditEntry(request.resource.data.lastEntry)).data.reason == 'referral');
 
-      allow update: if (isCommunityAdmin()
+      allow update: if (isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'lastEntry', 'updatedAt'])
+          && request.resource.data.balance == resource.data.balance + 5
+          && newEntry(uid, request.resource.data.lastEntry, 5)
+          && getAfter(creditEntry(request.resource.data.lastEntry)).data.reason == 'referral')
+        || (isCommunityAdmin()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'lastEntry', 'updatedAt'])
           && request.resource.data.balance is int
           && request.resource.data.balance > resource.data.balance
@@ -928,6 +941,15 @@ service cloud.firestore {
             && request.resource.data.delta <= 100
             && request.resource.data.by == request.auth.uid
             && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 200)))
+          // 5 Orbs for one invited artist, written with the invite's reward flag.
+          || (isOwner(request.resource.data.uid)
+            && request.resource.data.keys().hasOnly(['uid', 'delta', 'reason', 'ref', 'createdAt'])
+            && request.resource.data.reason == 'referral'
+            && request.resource.data.delta == 5
+            && request.resource.data.ref is string
+            && get(invitePath(request.resource.data.ref)).data.referrerUid == request.auth.uid
+            && get(invitePath(request.resource.data.ref)).data.rewarded == false
+            && getAfter(invitePath(request.resource.data.ref)).data.rewarded == true)
           || (isOwner(request.resource.data.uid)
             && request.resource.data.keys().hasOnly(['uid', 'delta', 'reason', 'chars', 'createdAt'])
             && request.resource.data.reason in spendPrices()
@@ -1627,17 +1649,44 @@ service cloud.firestore {
     // and UNFRAME admins have no read access here on purpose.
     match /fair_inquiries/{inquiryId} {
       allow read: if signedIn() && resource.data.galleryUid == request.auth.uid;
-      allow create: if request.resource.data.keys().hasOnly(['fairId', 'galleryUid', 'workId', 'workTitle', 'name', 'contact', 'message', 'createdAt'])
+      allow create: if request.resource.data.keys().hasOnly(['fairId', 'galleryUid', 'workId', 'workTitle', 'name', 'contact', 'contactKey', 'message', 'createdAt'])
         && request.resource.data.fairId is string && request.resource.data.galleryUid is string
         && fairText(request.resource.data.workId, 40) && fairText(request.resource.data.workTitle, 160)
         && fairText(request.resource.data.name, 60) && request.resource.data.name.size() > 0
         && fairText(request.resource.data.contact, 120) && request.resource.data.contact.size() > 0
         && fairText(request.resource.data.message, 1000) && request.resource.data.message.size() > 0
+        // Spam guards: a real email or phone number, no links, one message per
+        // contact per work, and at most 30 a day per booth.
+        && (request.resource.data.contact.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
+          || request.resource.data.contact.matches('^[+]?[0-9 ()-]{8,20}$'))
+        && !request.resource.data.message.lower().matches('(?s).*(https?://|www[.]).*')
+        && inquiryId == request.resource.data.fairId + '__' + request.resource.data.galleryUid + '__' + request.resource.data.workId + '__' + request.resource.data.contactKey
+        && request.resource.data.contactKey.matches('^[a-z0-9]{8,16}$')
+        && getAfter(inquiryCounter(request.resource.data.fairId, request.resource.data.galleryUid)).data.day == kstDayNumber()
+        && getAfter(inquiryCounter(request.resource.data.fairId, request.resource.data.galleryUid)).data.last == inquiryId
         && request.resource.data.createdAt == request.time
         && exists(/databases/$(database)/documents/fair_exhibitors/$(request.resource.data.fairId + '__' + request.resource.data.galleryUid))
         && get(/databases/$(database)/documents/fair_exhibitors/$(request.resource.data.fairId + '__' + request.resource.data.galleryUid)).data.published == true;
       allow update: if false;
       allow delete: if signedIn() && resource.data.galleryUid == request.auth.uid;
+    }
+
+    function inquiryCounter(fairId, galleryUid) {
+      return /databases/$(database)/documents/fair_inquiry_counts/$(fairId + '__' + galleryUid);
+    }
+
+    // Today's inquiry count for one booth. It moves only with a new inquiry.
+    match /fair_inquiry_counts/{counterId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['day', 'count', 'last'])
+        && request.resource.data.day == kstDayNumber()
+        && request.resource.data.count == ((resource == null || resource.data.day != kstDayNumber()) ? 0 : resource.data.count) + 1
+        && request.resource.data.count <= 30
+        && request.resource.data.last is string
+        && request.resource.data.last.matches('^' + counterId + '__.*')
+        && !exists(/databases/$(database)/documents/fair_inquiries/$(request.resource.data.last))
+        && existsAfter(/databases/$(database)/documents/fair_inquiries/$(request.resource.data.last));
+      allow delete: if false;
     }
 
     // A gallery's own sale records at a fair, id "{fairId}__{uid}". Only that
@@ -1651,6 +1700,173 @@ service cloud.firestore {
         && saleId == request.resource.data.fairId + '__' + request.auth.uid
         && request.resource.data.entries is list && request.resource.data.entries.size() <= 60
         && request.resource.data.updatedAt == request.time;
+    }
+
+    // ---- Invites and referral rewards (app/invites/model.ts) ----
+    function invitePath(uid) {
+      return /databases/$(database)/documents/invites/$(uid);
+    }
+
+    function trialEndOk(value) {
+      return value is timestamp
+        && value > request.time + duration.value(30, 'd') - duration.value(10, 'm')
+        && value < request.time + duration.value(30, 'd') + duration.value(10, 'm');
+    }
+
+    // New accounts only: the users document was made in the last 14 days.
+    function newAccount() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && myUser().get('createdAt', null) is timestamp
+        && myUser().createdAt <= request.time
+        && myUser().createdAt > request.time - duration.value(14, 'd');
+    }
+
+    // An invited artist is ready once their page is public with 3 or more works.
+    function inviteeReady(inviteeUid) {
+      let user = get(/databases/$(database)/documents/users/$(inviteeUid)).data;
+      let page = get(/databases/$(database)/documents/public_profiles/$(user.get('publicSlug', '-'))).data;
+      return page.ownerUid == inviteeUid && page.published == true && page.get('siteWorks', []).size() >= 3;
+    }
+
+    match /invites/{inviteeUid} {
+      allow read: if signedIn()
+        && (inviteeUid == request.auth.uid || resource.data.referrerUid == request.auth.uid || isAdmin());
+
+      allow create: if newAccount()
+        && inviteeUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['inviteeUid', 'inviteeName', 'via', 'referrerUid', 'referrerSlug', 'code', 'trialEndsAt', 'rewarded', 'createdAt'])
+        && request.resource.data.inviteeUid == request.auth.uid
+        && fairText(request.resource.data.inviteeName, 80)
+        && trialEndOk(request.resource.data.trialEndsAt)
+        && request.resource.data.rewarded == false
+        && request.resource.data.createdAt == request.time
+        && ((request.resource.data.via == 'referral'
+            && request.resource.data.code == ''
+            && request.resource.data.referrerUid is string
+            && request.resource.data.referrerUid != request.auth.uid
+            && request.resource.data.referrerSlug is string && request.resource.data.referrerSlug.size() > 0
+            && get(/databases/$(database)/documents/public_profiles/$(request.resource.data.referrerSlug)).data.ownerUid == request.resource.data.referrerUid
+            && get(/databases/$(database)/documents/public_profiles/$(request.resource.data.referrerSlug)).data.published == true)
+          || (request.resource.data.via == 'code'
+            && request.resource.data.referrerUid == ''
+            && request.resource.data.referrerSlug == ''
+            && request.resource.data.code is string
+            && getAfter(/databases/$(database)/documents/invite_codes/$(request.resource.data.code)).data.uses
+              == get(/databases/$(database)/documents/invite_codes/$(request.resource.data.code)).data.uses + 1));
+
+      // The inviter marks the reward collected, with 5 Orbs and the count in the same write.
+      allow update: if signedIn()
+        && resource.data.referrerUid == request.auth.uid
+        && resource.data.rewarded == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rewarded', 'rewardedAt'])
+        && request.resource.data.rewarded == true
+        && request.resource.data.rewardedAt == request.time
+        && inviteeReady(inviteeUid)
+        && getAfter(/databases/$(database)/documents/referral_rewards/$(request.auth.uid)).data.lastInvitee == inviteeUid;
+
+      allow delete: if false;
+    }
+
+    match /referral_rewards/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['count', 'lastInvitee', 'updatedAt'])
+        && request.resource.data.count == (resource == null ? 0 : resource.data.count) + 1
+        && request.resource.data.count <= 20
+        && request.resource.data.updatedAt == request.time
+        && get(invitePath(request.resource.data.lastInvitee)).data.referrerUid == request.auth.uid
+        && get(invitePath(request.resource.data.lastInvitee)).data.rewarded == false
+        && getAfter(invitePath(request.resource.data.lastInvitee)).data.rewarded == true;
+      allow delete: if false;
+    }
+
+    // UNFRAME's campaign codes. Anyone who knows a code can look it up.
+    match /invite_codes/{code} {
+      allow get: if true;
+      allow list: if canManageContent();
+      allow create, update: if (canManageContent()
+          && code.matches('^[A-Z0-9][A-Z0-9-]{3,22}[A-Z0-9]$')
+          && request.resource.data.keys().hasOnly(['label', 'active', 'maxUses', 'uses', 'endsOn', 'createdAt', 'updatedAt'])
+          && fairText(request.resource.data.label, 80)
+          && request.resource.data.active is bool
+          && request.resource.data.maxUses is int && request.resource.data.maxUses >= 1 && request.resource.data.maxUses <= 10000
+          && request.resource.data.uses is int
+          && fairDate(request.resource.data.endsOn))
+        // A new account uses the code once, in the same write as its invite.
+        || (newAccount()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uses'])
+          && request.resource.data.uses == resource.data.uses + 1
+          && resource.data.active == true
+          && resource.data.uses < resource.data.maxUses
+          && (resource.data.endsOn == '' || kstDayNumber() <= int(resource.data.endsOn.replace('-', '')))
+          && getAfter(invitePath(request.auth.uid)).data.code == code
+          && !exists(invitePath(request.auth.uid)));
+      allow delete: if false;
+    }
+
+    // ---- Opening season: entries, votes and results (app/opening-season/model.ts) ----
+    function seasonPath(seasonId) {
+      return /databases/$(database)/documents/seasons/$(seasonId);
+    }
+
+    function seasonOpen(seasonId) {
+      return exists(seasonPath(seasonId))
+        && get(seasonPath(seasonId)).data.published == true
+        && request.time >= get(seasonPath(seasonId)).data.startsAt
+        && request.time <= get(seasonPath(seasonId)).data.endsAt;
+    }
+
+    match /seasons/{seasonId} {
+      allow read: if resource.data.published == true || isAdmin();
+      allow create, update: if canManageContent()
+        && seasonId.matches('^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$')
+        && request.resource.data.keys().hasOnly(['title', 'intro', 'startsAt', 'endsAt', 'weights', 'published', 'resultsPublished', 'results', 'updatedAt'])
+        && fairText(request.resource.data.title, 80)
+        && fairText(request.resource.data.intro, 2000)
+        && request.resource.data.startsAt is timestamp
+        && request.resource.data.endsAt is timestamp
+        && request.resource.data.endsAt > request.resource.data.startsAt
+        && request.resource.data.weights is map
+        && request.resource.data.published is bool
+        && request.resource.data.resultsPublished is bool
+        && request.resource.data.results is map;
+      allow delete: if false;
+    }
+
+    // An artist who signed up during the season enters with their public page.
+    match /season_entries/{entryId} {
+      allow read: if true;
+      allow create: if isArtistAccount()
+        && entryId == request.resource.data.seasonId + '__' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['seasonId', 'uid', 'slug', 'name', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && fairText(request.resource.data.name, 80)
+        && request.resource.data.createdAt == request.time
+        && seasonOpen(request.resource.data.seasonId)
+        && myUser().get('createdAt', null) is timestamp
+        && myUser().createdAt >= get(seasonPath(request.resource.data.seasonId)).data.startsAt
+        && myUser().createdAt <= get(seasonPath(request.resource.data.seasonId)).data.endsAt
+        && request.resource.data.slug == myUser().get('publicSlug', '')
+        && get(/databases/$(database)/documents/public_profiles/$(request.resource.data.slug)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/public_profiles/$(request.resource.data.slug)).data.published == true;
+      allow update: if false;
+      allow delete: if isOwner(resource.data.uid) || canManageContent();
+    }
+
+    // One ballot per account per season, up to 3 artists, never yourself.
+    match /season_votes/{voteId} {
+      allow read: if signedIn() && (resource.data.voterUid == request.auth.uid || isAdmin());
+      allow create, update: if signedIn()
+        && voteId == request.resource.data.seasonId + '__' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['seasonId', 'voterUid', 'picks', 'updatedAt'])
+        && request.resource.data.voterUid == request.auth.uid
+        && request.resource.data.picks is list
+        && request.resource.data.picks.size() >= 1 && request.resource.data.picks.size() <= 3
+        && !(myUser().get('publicSlug', '-') in request.resource.data.picks)
+        && request.resource.data.updatedAt == request.time
+        && seasonOpen(request.resource.data.seasonId);
+      allow delete: if false;
     }
 
     // Every collection not explicitly listed above is denied by default.

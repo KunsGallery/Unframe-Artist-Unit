@@ -1,7 +1,7 @@
 // Firestore reads and writes for the fair desk. Takes the Firestore instance so
 // the rules test can run the same code the browser runs.
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch, type Firestore, type Timestamp } from "firebase/firestore";
-import { applicationStatuses, exhibitStatuses, paymentStatuses, publicExhibitor, readyToPublish, withSoldMarks, type FairApplication, type FairDesk, type FairInquiry, type FairNotice, type PublicExhibitor, type SaleEntry } from "./model";
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, runTransaction, serverTimestamp, setDoc, updateDoc, where, writeBatch, type Firestore, type Timestamp } from "firebase/firestore";
+import { contactKey, inquiryDailyCap, kstDayNumber, applicationStatuses, exhibitStatuses, paymentStatuses, publicExhibitor, readyToPublish, withSoldMarks, type FairApplication, type FairDesk, type FairInquiry, type FairNotice, type PublicExhibitor, type SaleEntry } from "./model";
 
 const appId = (fairId: string, uid: string) => `${fairId}__${uid}`;
 
@@ -176,8 +176,27 @@ export function fairStore(db: Firestore) {
     },
 
     // ---- Inquiries from QR pages: anyone sends, only the gallery reads ----
-    async sendInquiry(input: Omit<FairInquiry, "id" | "createdAt">) {
-      await addDoc(collection(db, "fair_inquiries"), { ...input, createdAt: serverTimestamp() });
+    /** One message per contact per work, up to the booth's daily limit. Returns "sent", "duplicate" or "full". */
+    async sendInquiry(input: Omit<FairInquiry, "id" | "createdAt" | "contactKey">): Promise<"sent" | "duplicate" | "full"> {
+      const key = contactKey(input.contact);
+      const id = `${input.fairId}__${input.galleryUid}__${input.workId}__${key}`;
+      const counterRef = doc(db, "fair_inquiry_counts", `${input.fairId}__${input.galleryUid}`);
+      const inquiryRef = doc(db, "fair_inquiries", id);
+      try {
+        return await runTransaction(db, async transaction => {
+          const counter = await transaction.get(counterRef);
+          const today = kstDayNumber();
+          const count = counter.exists() && counter.data().day === today ? Number(counter.data().count) || 0 : 0;
+          if (count >= inquiryDailyCap) return "full" as const;
+          transaction.set(inquiryRef, { ...input, contactKey: key, createdAt: serverTimestamp() });
+          transaction.set(counterRef, { day: today, count: count + 1, last: id });
+          return "sent" as const;
+        });
+      } catch (error) {
+        // The same contact already asked about this work: the existing message can't be overwritten.
+        if ((error as { code?: string })?.code === "permission-denied") return "duplicate";
+        throw error;
+      }
     },
 
     async myInquiries(fairId: string, uid: string) {
