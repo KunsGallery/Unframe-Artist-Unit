@@ -10,9 +10,11 @@ import { tx } from "../../../i18n-shared";
 import { db } from "../../../firebase-client";
 import { R2ImageUploader } from "../../../components/r2-image-uploader";
 import {
-  applicationProblems, applicationsAccepting, currencies, exhibitProblems, fairLimits, newApplication, newLocalId, priceDisplays,
-  type FairApplication, type FairArtist, type FairDesk, type FairWork, type GalleryInfo,
+  applicationProblems, applicationsAccepting, currencies, deadlineDone, exhibitProblems, fairLimits, formatPrice, newApplication, newLocalId, priceDisplays, saleTotals, spotFor,
+  type FairApplication, type FairArtist, type FairDesk, type FairInquiry, type FairNotice, type FairWork, type GalleryInfo, type SaleEntry,
 } from "../../../fair-desk/model";
+import { BoothMap } from "../../../fair-desk/booth-map";
+import { privacyNote } from "../../../fair-desk/privacy";
 import { fairStore } from "../../../fair-desk/store";
 import { exhibitLabel, paymentLabel, priceDisplayLabel, problemMessages, saveError, statusLabel, type T } from "../../../fair-desk/labels";
 
@@ -70,7 +72,12 @@ function BoothBody({ user, fairId, t }: { user: User; fairId: string; t: T }) {
         : t("이 신청은 더 이상 고칠 수 없어요.", "This application can't be changed now.")}</p>
     </section>
     {editable && <ApplyForm desk={desk} user={user} existing={app} t={t} onDone={load} />}
-    {app.status === "confirmed" && <ExhibitEditor app={app} t={t} onSaved={setApp} />}
+    {app.status === "confirmed" && <>
+      <NoticesPanel desk={desk} app={app} t={t} onSaved={setApp} />
+      <PlacePanel desk={desk} app={app} t={t} />
+      <ExhibitEditor app={app} t={t} onSaved={setApp} />
+      <SalesPanel desk={desk} app={app} t={t} />
+    </>}
   </>;
 }
 
@@ -225,5 +232,122 @@ function ExhibitEditor({ app, t, onSaved }: { app: FairApplication; t: T; onSave
       <button type="button" className="button button-blue" disabled={busy} onClick={() => void save(true)}>{busy ? t("저장 중…", "Saving…") : t("운영위원회에 제출", "Submit to the committee")}</button>
       <button type="button" className="button button-quiet" disabled={busy} onClick={() => void save(false)}>{t("임시 저장", "Save draft")}</button>
     </div>
+  </section>;
+}
+
+function NoticesPanel({ desk, app, t, onSaved }: { desk: FairDesk; app: FairApplication; t: T; onSaved: (app: FairApplication) => void }) {
+  const [notices, setNotices] = useState<FairNotice[]>();
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (db) void fairStore(db).notices(desk.id).then(setNotices).catch(() => setNotices([])); }, [desk.id]);
+  if (!desk.deadlines.length && !notices?.length) return null;
+  return <section className="support-block">
+    <h2>{t("운영위원회 공지와 마감", "Notices and deadlines")}</h2>
+    {desk.deadlines.length > 0 && <div className="fair-card">
+      {desk.deadlines.map(item => {
+        const done = deadlineDone(app, item);
+        return <label key={item.id}><span>
+          <input type="checkbox" checked={done} disabled={item.kind === "exhibits" || busy} onChange={async e => {
+            if (!db) return;
+            const next = e.target.checked ? [...app.doneDeadlines, item.id] : app.doneDeadlines.filter(id => id !== item.id);
+            setBusy(true);
+            try { await fairStore(db).markDeadlines(app, next); onSaved({ ...app, doneDeadlines: next }); } catch { /* the box stays as it was */ } finally { setBusy(false); }
+          }} /> {item.label}{item.due && ` · ${t("마감", "due")} ${item.due}`}{item.kind === "exhibits" && ` (${t("작품 정보를 제출하면 완료돼요", "done when you submit your works")})`}
+        </span></label>;
+      })}
+    </div>}
+    {notices?.map(notice => <article key={notice.id} className="support-record">
+      <p className="support-metadata">{notice.createdAt ? notice.createdAt.slice(0, 10) : ""}</p>
+      <h3>{notice.title}</h3>{notice.body && <p>{notice.body}</p>}
+    </article>)}
+  </section>;
+}
+
+function PlacePanel({ desk, app, t }: { desk: FairDesk; app: FairApplication; t: T }) {
+  const [copied, setCopied] = useState(false);
+  const spot = spotFor(desk, app.boothNumber);
+  const shareUrl = typeof window !== "undefined" && app.boothNumber ? `${window.location.origin}/fairs/${desk.id}?booth=${encodeURIComponent(app.boothNumber)}` : "";
+  if (!app.boothNumber && !desk.schedule.length && !app.loadInSlot) return null;
+  return <section className="support-block">
+    <h2>{t("우리 부스와 반입·반출", "Our booth and move-in")}</h2>
+    {app.boothNumber && <p>{t("부스 번호", "Booth")} <strong>{app.boothNumber}</strong>{app.loadInSlot && ` · ${t("반입 시간", "Move-in")} ${app.loadInSlot}`}</p>}
+    {!app.boothNumber && app.loadInSlot && <p>{t("반입 시간", "Move-in")} {app.loadInSlot}</p>}
+    {desk.schedule.length > 0 && <ul>{desk.schedule.map(item => <li key={item.id}>{item.label}{item.date && ` · ${item.date}`}{item.time && ` ${item.time}`}</li>)}</ul>}
+    {spot && desk.booths.length > 0 && <BoothMap plan={desk.floorPlan} booths={desk.booths} highlight={app.boothNumber} dim={item => item.id !== spot.id} ariaLabel={t("우리 부스 위치", "Our booth on the floor plan")} />}
+    {shareUrl && desk.exhibitorsPublished && <div className="support-actions">
+      <button type="button" className="button button-quiet" onClick={async () => { try { await navigator.clipboard.writeText(shareUrl); setCopied(true); } catch { setCopied(false); } }}>{copied ? t("링크를 복사했어요", "Link copied") : t("우리 부스 위치 링크 복사", "Copy our booth link")}</button>
+      <span className="support-metadata">{t("인스타그램이나 메시지로 보내면 배치도에서 우리 부스가 표시돼요. 참여 작가에게도 보내 주세요.", "Share it on Instagram or in messages; it opens the floor plan with your booth marked. Send it to your artists too.")}</span>
+    </div>}
+  </section>;
+}
+
+function SalesPanel({ desk, app, t }: { desk: FairDesk; app: FairApplication; t: T }) {
+  const [entries, setEntries] = useState<SaleEntry[]>();
+  const [inquiries, setInquiries] = useState<FairInquiry[]>();
+  const [published, setPublished] = useState(false);
+  const [busy, setBusy] = useState(false), [message, setMessage] = useState("");
+  useEffect(() => {
+    if (!db) return;
+    const store = fairStore(db);
+    void store.mySales(desk.id, app.uid).then(setEntries).catch(() => setEntries([]));
+    void store.myInquiries(desk.id, app.uid).then(setInquiries).catch(() => setInquiries([]));
+    void store.exhibitor(desk.id, app.uid).then(found => setPublished(Boolean(found))).catch(() => setPublished(false));
+  }, [desk.id, app.uid]);
+  if (!app.works.length) return null;
+  const entryFor = (workId: string) => entries?.find(item => item.workId === workId);
+  const setEntry = (workId: string, patch: Partial<SaleEntry> | null) => setEntries(list => {
+    const rest = (list ?? []).filter(item => item.workId !== workId);
+    if (patch === null) return rest;
+    const current = (list ?? []).find(item => item.workId === workId) ?? { workId, status: "sold" as const, amount: "", note: "" };
+    return [...rest, { ...current, ...patch }];
+  });
+  const totals = saleTotals(entries ?? [], app.works);
+  return <section className="support-block">
+    <h2>{t("QR 가격표·문의·판매 기록", "QR labels, inquiries and sales")}</h2>
+    <p className="support-record">{privacyNote(t)}</p>
+    <div className="support-actions">
+      <Link className="button button-blue" href={`/fairs/${desk.id}/booth/labels`}>{t("QR 라벨 인쇄하기", "Print QR labels")}</Link>
+      <span className="support-metadata">{desk.exhibitorsPublished && published ? t("QR을 찍으면 작품 정보와 문의 칸이 열려요.", "Scanning opens the work and an inquiry form.") : t("QR 페이지는 운영위원회가 출품작 페이지를 공개하면 열려요. 라벨은 지금 인쇄해 둬도 돼요.", "QR pages open once the committee publishes the exhibitor page. You can print the labels now.")}</span>
+    </div>
+
+    <h3>{t(`받은 문의 ${inquiries?.length ?? 0}건`, `${inquiries?.length ?? 0} inquiries`)}</h3>
+    {inquiries?.length === 0 && <p className="support-metadata">{t("아직 받은 문의가 없어요.", "No inquiries yet.")}</p>}
+    {inquiries?.map(item => <article key={item.id} className="support-record">
+      <p className="support-metadata">{item.createdAt ? item.createdAt.slice(0, 16).replace("T", " ") : ""} · {item.workTitle}</p>
+      <p><strong>{item.name}</strong> · {item.contact}</p><p>{item.message}</p>
+    </article>)}
+
+    <h3>{t("판매·예약 기록", "Sales and holds")}</h3>
+    <p>{t(`판매 ${totals.sold}점 · 예약 ${totals.reserved}점`, `${totals.sold} sold · ${totals.reserved} on hold`)}{Object.entries(totals.totals).map(([currency, amount]) => ` · ${formatPrice({ price: String(amount), currency: currency as FairWork["currency"] })}`).join("")}</p>
+    <div className="fair-table-wrap"><table className="fair-table">
+      <thead><tr><th>{t("작품", "Work")}</th><th>{t("상태", "Status")}</th><th>{t("금액 (나만 보임)", "Amount (only you)")}</th><th>{t("메모 (나만 보임)", "Note (only you)")}</th></tr></thead>
+      <tbody>{app.works.map(work => {
+        const entry = entryFor(work.id);
+        return <tr key={work.id}>
+          <td>{work.titleKo || work.titleEn}</td>
+          <td><select value={entry?.status ?? ""} onChange={e => setEntry(work.id, e.target.value ? { status: e.target.value as SaleEntry["status"] } : null)}>
+            <option value="">—</option><option value="reserved">{t("예약", "On hold")}</option><option value="sold">{t("판매", "Sold")}</option></select></td>
+          <td><input value={entry?.amount ?? ""} disabled={!entry} inputMode="numeric" maxLength={16} onChange={e => setEntry(work.id, { amount: e.target.value.replace(/[^\d.,]/g, "") })} /></td>
+          <td><input value={entry?.note ?? ""} disabled={!entry} maxLength={200} onChange={e => setEntry(work.id, { note: e.target.value })} /></td>
+        </tr>;
+      })}</tbody>
+    </table></div>
+    {message && <p role="status">{message}</p>}
+    <div className="support-actions">
+      <button type="button" className="button button-blue" disabled={busy || entries === undefined} onClick={async () => {
+        if (!db || !entries) return;
+        setBusy(true); setMessage("");
+        try { await fairStore(db).saveSales(desk.id, app.uid, entries); setMessage(t("판매 기록을 저장했어요. 공개 페이지는 아래 버튼을 눌러야 바뀌어요.", "Sales saved. The public page changes only when you press the button below.")); }
+        catch (err) { setMessage(saveError(err, t)); }
+        finally { setBusy(false); }
+      }}>{t("판매 기록 저장", "Save sales")}</button>
+      {published && <button type="button" className="button button-quiet" disabled={busy || entries === undefined} onClick={async () => {
+        if (!db || !entries) return;
+        setBusy(true); setMessage("");
+        try { await fairStore(db).saveSales(desk.id, app.uid, entries); await fairStore(db).refreshMyBooth(app, entries); setMessage(t("공개 페이지에 반영했어요. 판매한 작품은 '판매 완료'로만 보이고 금액은 보이지 않아요.", "Updated the public page. Sold works show 'Sold' without the amount.")); }
+        catch (err) { setMessage(saveError(err, t)); }
+        finally { setBusy(false); }
+      }}>{t("공개 페이지에 판매 완료 반영", "Show sold works on the public page")}</button>}
+    </div>
+    {published && <p className="support-metadata">{t("이 버튼은 작품 정보 수정 내용도 공개 페이지에 함께 반영해요.", "This button also publishes any edits you made to your works.")}</p>}
   </section>;
 }

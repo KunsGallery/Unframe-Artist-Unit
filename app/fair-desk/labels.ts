@@ -41,6 +41,13 @@ const problemText: Record<string, [string, string]> = {
   images: ["작품마다 이미지를 올려 주세요.", "Upload an image for each work."],
   prices: ["가격 표시를 고른 작품은 숫자로 가격을 적어 주세요.", "Enter a number for works that show a price."],
   count: ["작가는 30명, 작품은 60점까지 넣을 수 있어요.", "Up to 30 artists and 60 works per booth."],
+  deadlines: ["마감 항목마다 이름이 있어야 하고, 10개까지 넣을 수 있어요.", "Each deadline needs a name; up to 10."],
+  schedule: ["일정마다 내용이 있어야 하고, 12개까지 넣을 수 있어요.", "Each schedule item needs a label; up to 12."],
+  spots: ["부스 번호는 비어 있으면 안 되고 서로 달라야 해요. 200개까지 넣을 수 있어요.", "Booth numbers must be filled in and unique; up to 200."],
+  plan: ["도면 이미지 주소를 확인해 주세요.", "Check the plan image."],
+  "inquiry-name": ["이름을 적어 주세요.", "Add your name."],
+  "inquiry-contact": ["답을 받을 연락처를 적어 주세요.", "Add a way to reach you."],
+  "inquiry-message": ["문의 내용을 적어 주세요.", "Write your question."],
 };
 export const problemMessages = (problems: string[], t: T) => problems.map(key => t(...(problemText[key] ?? ["입력한 내용을 확인해 주세요.", "Check the form."])));
 

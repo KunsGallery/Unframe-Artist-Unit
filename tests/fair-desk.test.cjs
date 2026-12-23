@@ -74,3 +74,22 @@ test("the confirmation draft names the gallery, booth and fair", () => {
   assert.match(mail.body, /B-3/);
   assert.ok(m.mailtoLink(mail).startsWith("mailto:g%40example.com?subject="));
 });
+
+test("deadlines, the map and private sales add up", () => {
+  const deadline = { id: "photos", kind: "custom", label: "사진", due: "2027-04-01" };
+  const works = { id: "exhibits", kind: "exhibits", label: "작품", due: "" };
+  const a = { ...m.newApplication("f", "a", gallery), status: "confirmed", boothNumber: "A-1", doneDeadlines: ["photos"], exhibitStatus: "submitted" };
+  const b = { ...m.newApplication("f", "b", gallery), status: "confirmed", boothNumber: "A-9" };
+  assert.deepEqual(m.missingFor([a, b], deadline).map(app => app.uid), ["b"]);
+  assert.deepEqual(m.missingFor([a, b], works).map(app => app.uid), ["b"]);
+  const mail = m.reminderMail({ ...desk, contactEmail: "fair@example.com" }, deadline, [b]);
+  assert.equal(mail.bcc, "g@example.com");
+  const map = { booths: [{ id: "1", number: "A-1", x: 0, y: 0, w: 5, h: 5 }, { id: "2", number: "A-2", x: 10, y: 0, w: 5, h: 5 }] };
+  assert.equal(m.spotFor(map, " a-1 ").id, "1");
+  assert.deepEqual(m.mapGaps(map, [a, b]), { empty: ["A-2"], unplaced: ["언프레임"] });
+  assert.ok(m.deskProblems({ ...desk, booths: [map.booths[0], { ...map.booths[1], number: "A-1" }] }).includes("spots"));
+  assert.deepEqual(m.parseWorkKey("uid123~w1"), { uid: "uid123", workId: "w1" });
+  const totals = m.saleTotals([{ workId: "w1", status: "sold", amount: "1,000", note: "" }, { workId: "w2", status: "reserved", amount: "", note: "" }], [{ id: "w1", currency: "KRW" }]);
+  assert.deepEqual(totals, { sold: 1, reserved: 1, totals: { KRW: 1000 } });
+  assert.ok(m.inquiryProblems({ name: "", contact: "x", message: "y" }).includes("inquiry-name"));
+});

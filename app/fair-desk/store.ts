@@ -1,7 +1,7 @@
 // Firestore reads and writes for the fair desk. Takes the Firestore instance so
 // the rules test can run the same code the browser runs.
-import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch, type Firestore } from "firebase/firestore";
-import { applicationStatuses, exhibitStatuses, paymentStatuses, publicExhibitor, readyToPublish, type FairApplication, type FairDesk, type PublicExhibitor } from "./model";
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch, type Firestore, type Timestamp } from "firebase/firestore";
+import { applicationStatuses, exhibitStatuses, paymentStatuses, publicExhibitor, readyToPublish, withSoldMarks, type FairApplication, type FairDesk, type FairInquiry, type FairNotice, type PublicExhibitor, type SaleEntry } from "./model";
 
 const appId = (fairId: string, uid: string) => `${fairId}__${uid}`;
 
@@ -27,8 +27,14 @@ function asDesk(id: string, data: Record<string, unknown>): FairDesk {
     boothTypes: Array.isArray(data.boothTypes) ? data.boothTypes.map((item: Record<string, unknown>) => ({ id: text(item?.id), name: text(item?.name), size: text(item?.size), fee: text(item?.fee) })) : [],
     contactEmail: text(data.contactEmail), rulesUrl: text(data.rulesUrl),
     published: data.published === true, applicationsOpen: data.applicationsOpen === true, exhibitorsPublished: data.exhibitorsPublished === true,
+    deadlines: Array.isArray(data.deadlines) ? data.deadlines.map((item: Record<string, unknown>) => ({ id: text(item?.id), kind: item?.kind === "exhibits" ? "exhibits" as const : "custom" as const, label: text(item?.label), due: text(item?.due) })) : [],
+    floorPlan: { imageUrl: text((data.floorPlan as Record<string, unknown> | undefined)?.imageUrl), aspect: Number((data.floorPlan as Record<string, unknown> | undefined)?.aspect) || 0.62 },
+    booths: Array.isArray(data.booths) ? data.booths.map((item: Record<string, unknown>) => ({ id: text(item?.id), number: text(item?.number), x: Number(item?.x) || 0, y: Number(item?.y) || 0, w: Number(item?.w) || 6, h: Number(item?.h) || 6 })) : [],
+    schedule: Array.isArray(data.schedule) ? data.schedule.map((item: Record<string, unknown>) => ({ id: text(item?.id), label: text(item?.label), date: text(item?.date), time: text(item?.time) })) : [],
   };
 }
+
+const isoTime = (value: unknown) => (value && typeof (value as Timestamp).toDate === "function" ? (value as Timestamp).toDate().toISOString() : "");
 
 function asApplication(data: Record<string, unknown>): FairApplication {
   const text = (value: unknown) => (typeof value === "string" ? value : "");
@@ -45,6 +51,8 @@ function asApplication(data: Record<string, unknown>): FairApplication {
     revisionNote: text(data.revisionNote),
     artists: Array.isArray(data.artists) ? (data.artists as FairApplication["artists"]) : [],
     works: Array.isArray(data.works) ? (data.works as FairApplication["works"]) : [],
+    loadInSlot: text(data.loadInSlot),
+    doneDeadlines: Array.isArray(data.doneDeadlines) ? data.doneDeadlines.filter((item): item is string => typeof item === "string") : [],
   };
 }
 
@@ -85,7 +93,7 @@ export function fairStore(db: Firestore) {
     },
 
     async apply(app: FairApplication) {
-      await setDoc(doc(db, "fair_applications", appId(app.fairId, app.uid)), { ...appData(app), status: "received", paymentStatus: "unpaid", boothNumber: "", exhibitStatus: "none", revisionNote: "", artists: [], works: [], createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      await setDoc(doc(db, "fair_applications", appId(app.fairId, app.uid)), { ...appData(app), status: "received", paymentStatus: "unpaid", boothNumber: "", exhibitStatus: "none", revisionNote: "", artists: [], works: [], loadInSlot: "", doneDeadlines: [], createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
     },
 
     async saveDetails(app: FairApplication) {
@@ -100,12 +108,16 @@ export function fairStore(db: Firestore) {
       await updateDoc(doc(db, "fair_applications", appId(app.fairId, app.uid)), { artists: app.artists, works: app.works, exhibitStatus: submit ? "submitted" : "draft", updatedAt: serverTimestamp() });
     },
 
+    async markDeadlines(app: FairApplication, doneDeadlines: string[]) {
+      await updateDoc(doc(db, "fair_applications", appId(app.fairId, app.uid)), { doneDeadlines, updatedAt: serverTimestamp() });
+    },
+
     async applications(fairId: string) {
       const snapshot = await getDocs(query(collection(db, "fair_applications"), where("fairId", "==", fairId)));
       return snapshot.docs.map(item => asApplication(item.data()));
     },
 
-    async decide(app: FairApplication, patch: Partial<Pick<FairApplication, "status" | "paymentStatus" | "boothNumber" | "exhibitStatus" | "revisionNote">>) {
+    async decide(app: FairApplication, patch: Partial<Pick<FairApplication, "status" | "paymentStatus" | "boothNumber" | "exhibitStatus" | "revisionNote" | "loadInSlot">>) {
       await updateDoc(doc(db, "fair_applications", appId(app.fairId, app.uid)), { ...patch, updatedAt: serverTimestamp() });
     },
 
@@ -125,7 +137,15 @@ export function fairStore(db: Firestore) {
       const ready = apps.filter(readyToPublish);
       const readyIds = new Set(ready.map(app => appId(desk.id, app.uid)));
       existing.docs.forEach(item => { if (!readyIds.has(item.id)) batch.delete(item.ref); });
-      ready.forEach(app => batch.set(doc(db, "fair_exhibitors", appId(desk.id, app.uid)), { ...publicExhibitor(app), updatedAt: serverTimestamp() }));
+      // Keep "sold" marks a gallery set on its own public booth; the committee can't see the sale itself.
+      const soldBefore = new Map(existing.docs.map(item => [item.id, new Set(((item.data().works || []) as PublicExhibitor["works"]).filter(work => work.status === "sold").map(work => work.id))]));
+      ready.forEach(app => {
+        const id = appId(desk.id, app.uid);
+        const sold = soldBefore.get(id) ?? new Set<string>();
+        const copy = publicExhibitor(app);
+        copy.works = copy.works.map(work => sold.has(work.id) ? { ...work, status: "sold", priceLabel: "" } : work);
+        batch.set(doc(db, "fair_exhibitors", id), { ...copy, updatedAt: serverTimestamp() });
+      });
       batch.update(doc(db, "fair_desks", desk.id), { exhibitorsPublished: true, updatedAt: serverTimestamp() });
       await batch.commit();
       return ready.length;
@@ -138,6 +158,53 @@ export function fairStore(db: Firestore) {
     async exhibitors(fairId: string) {
       const snapshot = await getDocs(query(collection(db, "fair_exhibitors"), where("fairId", "==", fairId), where("published", "==", true)));
       return snapshot.docs.map(item => item.data() as PublicExhibitor).sort((a, b) => a.boothNumber.localeCompare(b.boothNumber, undefined, { numeric: true }) || a.gallery.nameEn.localeCompare(b.gallery.nameEn));
+    },
+
+    // ---- Notices: the committee writes, confirmed galleries read ----
+    async notices(fairId: string) {
+      const snapshot = await getDocs(query(collection(db, "fair_notices"), where("fairId", "==", fairId)));
+      return snapshot.docs.map(item => ({ id: item.id, fairId, title: String(item.data().title || ""), body: String(item.data().body || ""), createdAt: isoTime(item.data().createdAt) }) as FairNotice)
+        .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+    },
+
+    async postNotice(fairId: string, title: string, body: string) {
+      await addDoc(collection(db, "fair_notices"), { fairId, title, body, createdAt: serverTimestamp() });
+    },
+
+    async deleteNotice(id: string) {
+      await deleteDoc(doc(db, "fair_notices", id));
+    },
+
+    // ---- Inquiries from QR pages: anyone sends, only the gallery reads ----
+    async sendInquiry(input: Omit<FairInquiry, "id" | "createdAt">) {
+      await addDoc(collection(db, "fair_inquiries"), { ...input, createdAt: serverTimestamp() });
+    },
+
+    async myInquiries(fairId: string, uid: string) {
+      const snapshot = await getDocs(query(collection(db, "fair_inquiries"), where("galleryUid", "==", uid), where("fairId", "==", fairId)));
+      return snapshot.docs.map(item => ({ id: item.id, ...(item.data() as Omit<FairInquiry, "id" | "createdAt">), createdAt: isoTime(item.data().createdAt) }) as FairInquiry)
+        .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+    },
+
+    // ---- Private sale records: only the gallery reads and writes ----
+    async mySales(fairId: string, uid: string): Promise<SaleEntry[]> {
+      const snapshot = await getDoc(doc(db, "fair_sales", appId(fairId, uid)));
+      return snapshot.exists() && Array.isArray(snapshot.data().entries) ? snapshot.data().entries as SaleEntry[] : [];
+    },
+
+    async saveSales(fairId: string, uid: string, entries: SaleEntry[]) {
+      await setDoc(doc(db, "fair_sales", appId(fairId, uid)), { fairId, uid, entries, updatedAt: serverTimestamp() });
+    },
+
+    /** The gallery refreshes its own public booth: works as submitted, sold ones marked sold without an amount. */
+    async refreshMyBooth(app: FairApplication, entries: SaleEntry[]) {
+      const works = withSoldMarks(publicExhibitor(app).works, entries);
+      await updateDoc(doc(db, "fair_exhibitors", appId(app.fairId, app.uid)), { works, updatedAt: serverTimestamp() });
+    },
+
+    async exhibitor(fairId: string, uid: string) {
+      const snapshot = await getDoc(doc(db, "fair_exhibitors", appId(fairId, uid)));
+      return snapshot.exists() ? snapshot.data() as PublicExhibitor : null;
     },
   };
 }

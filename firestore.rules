@@ -1440,7 +1440,8 @@ service cloud.firestore {
 
     function validFairDesk(d) {
       return d.keys().hasOnly(['ownerUid', 'staffEmails', 'title', 'city', 'venue', 'startDate', 'endDate', 'applyCloses',
-          'notice', 'boothTypes', 'contactEmail', 'rulesUrl', 'published', 'applicationsOpen', 'exhibitorsPublished', 'createdAt', 'updatedAt'])
+          'notice', 'boothTypes', 'contactEmail', 'rulesUrl', 'published', 'applicationsOpen', 'exhibitorsPublished', 'createdAt', 'updatedAt',
+          'deadlines', 'floorPlan', 'booths', 'schedule'])
         && d.ownerUid is string
         && d.staffEmails is list && d.staffEmails.size() <= 5
         && d.title is map && d.title.keys().hasOnly(['ko', 'en']) && fairText(d.title.ko, 80) && fairText(d.title.en, 80)
@@ -1453,6 +1454,10 @@ service cloud.firestore {
         && fairText(d.rulesUrl, 300) && (d.rulesUrl == '' || d.rulesUrl.matches('^https://.*'))
         && d.published is bool && d.applicationsOpen is bool && d.exhibitorsPublished is bool
         && (!d.applicationsOpen || d.applyCloses != '')
+        && d.get('deadlines', []) is list && d.get('deadlines', []).size() <= 10
+        && d.get('booths', []) is list && d.get('booths', []).size() <= 200
+        && d.get('schedule', []) is list && d.get('schedule', []).size() <= 12
+        && d.get('floorPlan', {}) is map
         && d.updatedAt == request.time;
     }
 
@@ -1491,7 +1496,7 @@ service cloud.firestore {
 
     function validFairApplication(d) {
       return d.keys().hasOnly(['fairId', 'uid', 'gallery', 'boothTypeId', 'history', 'message', 'status', 'paymentStatus',
-          'boothNumber', 'exhibitStatus', 'revisionNote', 'artists', 'works', 'createdAt', 'updatedAt'])
+          'boothNumber', 'exhibitStatus', 'revisionNote', 'artists', 'works', 'createdAt', 'updatedAt', 'loadInSlot', 'doneDeadlines'])
         && d.fairId is string && d.uid is string
         && validFairGallery(d.gallery)
         && fairText(d.boothTypeId, 20) && d.boothTypeId.size() > 0
@@ -1503,6 +1508,8 @@ service cloud.firestore {
         && fairText(d.revisionNote, 600)
         && d.artists is list && d.artists.size() <= 30
         && d.works is list && d.works.size() <= 60
+        && fairText(d.get('loadInSlot', ''), 80)
+        && d.get('doneDeadlines', []) is list && d.get('doneDeadlines', []).size() <= 10
         && d.updatedAt == request.time;
     }
 
@@ -1525,6 +1532,8 @@ service cloud.firestore {
         && request.resource.data.revisionNote == ''
         && request.resource.data.artists.size() == 0
         && request.resource.data.works.size() == 0
+        && request.resource.data.get('loadInSlot', '') == ''
+        && request.resource.data.get('doneDeadlines', []).size() == 0
         && request.resource.data.createdAt == request.time
         && get(fairDeskPath(request.resource.data.fairId)).data.published == true
         && get(fairDeskPath(request.resource.data.fairId)).data.applicationsOpen == true
@@ -1543,6 +1552,10 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['artists', 'works', 'exhibitStatus', 'updatedAt'])
             && resource.data.status == 'confirmed'
             && request.resource.data.exhibitStatus in ['draft', 'submitted'])
+          // A confirmed gallery ticks off its own deadlines.
+          || (resource.data.uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['doneDeadlines', 'updatedAt'])
+            && resource.data.status == 'confirmed')
           // The gallery withdraws before a decision.
           || (resource.data.uid == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
@@ -1550,7 +1563,7 @@ service cloud.firestore {
             && request.resource.data.status == 'withdrawn')
           // The committee decides, marks payment, numbers booths and asks for fixes.
           || (isFairStaff(resource.data.fairId)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paymentStatus', 'boothNumber', 'exhibitStatus', 'revisionNote', 'updatedAt'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paymentStatus', 'boothNumber', 'exhibitStatus', 'revisionNote', 'loadInSlot', 'updatedAt'])
             && (request.resource.data.exhibitStatus == resource.data.exhibitStatus || request.resource.data.exhibitStatus == 'revision'))
         );
 
@@ -1568,8 +1581,17 @@ service cloud.firestore {
     match /fair_exhibitors/{applicationId} {
       allow read: if (resource.data.published == true
           && get(fairDeskPath(resource.data.fairId)).data.exhibitorsPublished == true)
+        || (signedIn() && resource.data.id == request.auth.uid)
         || isFairStaff(resource.data.fairId)
         || isAdmin();
+
+      // A gallery updates its own public works (for example to show "sold").
+      allow update: if signedIn()
+        && resource.data.id == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['works', 'updatedAt'])
+        && request.resource.data.works is list && request.resource.data.works.size() <= 60
+        && request.resource.data.updatedAt == request.time
+        && get(/databases/$(database)/documents/fair_applications/$(applicationId)).data.status == 'confirmed';
 
       allow create, update: if isFairStaff(request.resource.data.fairId)
         && applicationId == request.resource.data.fairId + '__' + request.resource.data.id
@@ -1581,6 +1603,54 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/fair_applications/$(applicationId)).data.status == 'confirmed';
 
       allow delete: if isFairStaff(resource.data.fairId);
+    }
+
+    function confirmedAt(fairId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/fair_applications/$(fairId + '__' + request.auth.uid))
+        && get(/databases/$(database)/documents/fair_applications/$(fairId + '__' + request.auth.uid)).data.status == 'confirmed';
+    }
+
+    // Notices from the committee to confirmed galleries.
+    match /fair_notices/{noticeId} {
+      allow read: if isFairStaff(resource.data.fairId) || confirmedAt(resource.data.fairId);
+      allow create: if isFairStaff(request.resource.data.fairId)
+        && request.resource.data.keys().hasOnly(['fairId', 'title', 'body', 'createdAt'])
+        && fairText(request.resource.data.title, 120) && request.resource.data.title.size() > 0
+        && fairText(request.resource.data.body, 3000)
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isFairStaff(resource.data.fairId);
+    }
+
+    // Inquiries from a work's QR page go to that gallery alone. The committee
+    // and UNFRAME admins have no read access here on purpose.
+    match /fair_inquiries/{inquiryId} {
+      allow read: if signedIn() && resource.data.galleryUid == request.auth.uid;
+      allow create: if request.resource.data.keys().hasOnly(['fairId', 'galleryUid', 'workId', 'workTitle', 'name', 'contact', 'message', 'createdAt'])
+        && request.resource.data.fairId is string && request.resource.data.galleryUid is string
+        && fairText(request.resource.data.workId, 40) && fairText(request.resource.data.workTitle, 160)
+        && fairText(request.resource.data.name, 60) && request.resource.data.name.size() > 0
+        && fairText(request.resource.data.contact, 120) && request.resource.data.contact.size() > 0
+        && fairText(request.resource.data.message, 1000) && request.resource.data.message.size() > 0
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/fair_exhibitors/$(request.resource.data.fairId + '__' + request.resource.data.galleryUid))
+        && get(/databases/$(database)/documents/fair_exhibitors/$(request.resource.data.fairId + '__' + request.resource.data.galleryUid)).data.published == true;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.galleryUid == request.auth.uid;
+    }
+
+    // A gallery's own sale records at a fair, id "{fairId}__{uid}". Only that
+    // gallery reads or writes them: no committee or admin access.
+    match /fair_sales/{saleId} {
+      allow read: if signedIn() && saleId.split('__')[1] == request.auth.uid;
+      allow write: if signedIn()
+        && saleId.split('__')[1] == request.auth.uid
+        && request.resource.data.keys().hasOnly(['fairId', 'uid', 'entries', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && saleId == request.resource.data.fairId + '__' + request.auth.uid
+        && request.resource.data.entries is list && request.resource.data.entries.size() <= 60
+        && request.resource.data.updatedAt == request.time;
     }
 
     // Every collection not explicitly listed above is denied by default.

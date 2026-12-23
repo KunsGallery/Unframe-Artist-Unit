@@ -128,3 +128,67 @@ test("a gallery can withdraw before a decision", async () => {
   await assertSucceeds(store("gal").withdraw(mine));
   assert.equal((await store("gal").myApplication("seoul-small-fair", "gal")).status, "withdrawn");
 });
+
+async function confirmedBooth() {
+  await openDesk();
+  await store("gal").apply(application());
+  const mine = await store("gal").myApplication("seoul-small-fair", "gal");
+  await store("org").decide(mine, { status: "confirmed", boothNumber: "A-01", loadInSlot: "5월 1일 10:00" });
+  const artists = [{ id: "a1", nameKo: "가나", nameEn: "Gana", profileSlug: "" }];
+  const work = { id: "w1", artistId: "a1", titleKo: "제목", titleEn: "Title", year: "2026", mediumKo: "", mediumEn: "", height: "60", width: "45", depth: "", unit: "cm", imageUrl: "https://example.com/a.jpg", priceDisplay: "price", price: "3000000", currency: "KRW" };
+  await store("gal").saveExhibits({ ...mine, artists, works: [work] }, true);
+  const apps = await store("org").applications("seoul-small-fair");
+  await store("org").publish(await store("org").desk("seoul-small-fair"), apps);
+  return store("gal").myApplication("seoul-small-fair", "gal");
+}
+
+test("notices reach confirmed galleries only, and galleries tick their own deadlines", async () => {
+  const mine = await confirmedBooth();
+  await store("gal2").apply(application("gal2"));
+  await assertSucceeds(store("org").postNotice("seoul-small-fair", "반입 안내", "5월 1일 10시"));
+  assert.equal((await store("gal").notices("seoul-small-fair")).length, 1);
+  await assertFails(store("gal2").notices("seoul-small-fair"));
+  await assertFails(store("gal").postNotice("seoul-small-fair", "가짜 공지", ""));
+  assert.equal(mine.loadInSlot, "5월 1일 10:00");
+  await assertSucceeds(store("gal").markDeadlines(mine, ["photos"]));
+  await assertFails(store("gal").decide(mine, { loadInSlot: "anytime" }));
+});
+
+test("sales and QR inquiries stay with the gallery: no committee or admin access", async () => {
+  await seed(db => setDoc(doc(db, "admins", "boss"), { active: true, role: "super_admin" }));
+  const mine = await confirmedBooth();
+  // A visitor without an account asks about a work.
+  await assertSucceeds(store().sendInquiry({ fairId: "seoul-small-fair", galleryUid: "gal", workId: "w1", workTitle: "Title", name: "방문객", contact: "v@example.com", message: "가격이 궁금해요" }));
+  assert.equal((await store("gal").myInquiries("seoul-small-fair", "gal")).length, 1);
+  await assertFails(getDocs(query(collection(ctx("org").firestore(), "fair_inquiries"), where("fairId", "==", "seoul-small-fair"))));
+  await assertFails(getDocs(query(collection(ctx("boss").firestore(), "fair_inquiries"), where("galleryUid", "==", "gal"))));
+  await assertFails(store().sendInquiry({ fairId: "seoul-small-fair", galleryUid: "nobody", workId: "w1", workTitle: "", name: "a", contact: "b", message: "c" }));
+
+  const entries = [{ workId: "w1", status: "sold", amount: "3000000", note: "VIP" }];
+  await assertSucceeds(store("gal").saveSales("seoul-small-fair", "gal", entries));
+  assert.equal((await store("gal").mySales("seoul-small-fair", "gal"))[0].amount, "3000000");
+  await assertFails(store("org").mySales("seoul-small-fair", "gal"));
+  await assertFails(store("boss").mySales("seoul-small-fair", "gal"));
+  await assertFails(store("org").saveSales("seoul-small-fair", "gal", []));
+
+  // The public booth shows "sold" without the amount, and a committee republish keeps it.
+  await assertSucceeds(store("gal").refreshMyBooth(mine, entries));
+  let shown = await store().exhibitors("seoul-small-fair");
+  assert.equal(shown[0].works[0].status, "sold");
+  assert.equal(shown[0].works[0].priceLabel, "");
+  await store("org").publish(await store("org").desk("seoul-small-fair"), await store("org").applications("seoul-small-fair"));
+  shown = await store().exhibitors("seoul-small-fair");
+  assert.equal(shown[0].works[0].status, "sold");
+  // Another gallery can't touch this booth's public copy.
+  await assertFails(updateDoc(doc(ctx("gal2").firestore(), "fair_exhibitors", "seoul-small-fair__gal"), { works: [], updatedAt: serverTimestamp() }));
+});
+
+test("the floor plan, booths and schedule save with the desk", async () => {
+  await store("org").createDesk(desk());
+  const booths = Array.from({ length: 3 }, (_, i) => ({ id: `b${i}`, number: `A-0${i + 1}`, x: 10 * i, y: 10, w: 8, h: 8 }));
+  await assertSucceeds(store("org").saveDesk(desk({ booths, floorPlan: { imageUrl: "https://example.com/plan.png", aspect: 0.5 }, schedule: [{ id: "s1", label: "반입", date: kstToday(), time: "10:00-18:00" }] })));
+  const saved = await store("org").desk("seoul-small-fair");
+  assert.equal(saved.booths.length, 3);
+  assert.equal(saved.floorPlan.aspect, 0.5);
+  await assertFails(store("org").saveDesk(desk({ booths: Array.from({ length: 201 }, (_, i) => ({ id: `b${i}`, number: `${i}`, x: 0, y: 0, w: 1, h: 1 })) })));
+});

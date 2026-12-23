@@ -29,3 +29,28 @@
 .fair-status.is-warn { background: rgba(157,43,39,.08); color: #9d2b27; }
 .fair-notice { white-space: pre-wrap; max-width: 760px; }
 @media (max-width: 520px) { .fair-works { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; } }
+.fair-map { position: relative; width: 100%; background-color: rgba(46,41,35,.04); background-size: 100% 100%; background-repeat: no-repeat; border: 1px solid rgba(46,41,35,.2); touch-action: manipulation; user-select: none; }
+.fair-map:not([style*="url("]) { background-image: linear-gradient(rgba(46,41,35,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(46,41,35,.07) 1px, transparent 1px); background-size: 5% 5%; }
+.fair-map.is-adding { cursor: crosshair; }
+.fair-map.is-editable { touch-action: none; }
+.fair-spot { position: absolute; display: grid; align-content: center; justify-items: center; gap: 1px; padding: 1px; overflow: hidden; border: 1px solid #1438ee; background: rgba(255,255,255,.82); color: #1438ee; font: inherit; font-size: clamp(8px, 1.1vw, 12px); line-height: 1.1; cursor: pointer; text-align: center; }
+.fair-spot.is-taken { background: rgba(20,56,238,.14); }
+.fair-spot.is-lit { background: #1438ee; color: #fff; z-index: 2; box-shadow: 0 0 0 3px rgba(20,56,238,.3); }
+.fair-spot.is-selected { outline: 2px dashed #9d2b27; outline-offset: 1px; z-index: 3; }
+.fair-spot.is-dim { opacity: .35; }
+.fair-map.is-editable .fair-spot { cursor: grab; }
+.fair-spot-number { font-weight: 700; }
+.fair-spot-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85em; }
+.fair-map-panel { display: grid; gap: 10px; padding: 14px 16px; border-left: 2px solid #1438ee; background: rgba(255,255,255,.5); }
+.fair-labels { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0; }
+.fair-label { display: grid; grid-template-columns: 30mm 1fr; gap: 4mm; align-items: center; padding: 6mm; border: 1px dashed rgba(46,41,35,.35); min-height: 42mm; break-inside: avoid; font-size: 10pt; line-height: 1.3; }
+.fair-label img { width: 30mm; height: 30mm; }
+.fair-label strong { display: block; font-size: 11pt; }
+.fair-label .fair-label-price { margin-top: 2mm; font-weight: 700; }
+.fair-label .fair-label-booth { color: #5d5950; font-size: 8pt; margin-top: 2mm; }
+@media print {
+  header.site-header, footer, .no-print, .site-chrome, nav { display: none !important; }
+  .fair-print-page { padding: 0 !important; }
+  .fair-label { border-color: #bbb; }
+  @page { size: A4; margin: 10mm; }
+}

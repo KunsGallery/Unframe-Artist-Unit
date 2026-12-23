@@ -8,6 +8,13 @@ export type Bilingual = { ko: string; en: string };
 
 export type BoothType = { id: string; name: string; size: string; fee: string };
 
+/** A dated step every confirmed gallery must finish. "exhibits" is done when works are submitted. */
+export type Deadline = { id: string; kind: "exhibits" | "custom"; label: string; due: string };
+/** A booth drawn on the floor plan, in percent of the plan's width and height. */
+export type BoothSpot = { id: string; number: string; x: number; y: number; w: number; h: number };
+export type ScheduleItem = { id: string; label: string; date: string; time: string };
+export type FloorPlan = { imageUrl: string; aspect: number };
+
 export type FairDesk = {
   id: string;
   ownerUid: string;
@@ -29,6 +36,10 @@ export type FairDesk = {
   applicationsOpen: boolean;
   /** Exhibitor page is public. */
   exhibitorsPublished: boolean;
+  deadlines: Deadline[];
+  floorPlan: FloorPlan;
+  booths: BoothSpot[];
+  schedule: ScheduleItem[];
 };
 
 export const applicationStatuses = ["received", "reviewing", "confirmed", "waitlisted", "declined", "withdrawn"] as const;
@@ -73,11 +84,16 @@ export type FairApplication = {
   revisionNote: string;
   artists: FairArtist[];
   works: FairWork[];
+  /** Move-in time the committee gives this gallery. */
+  loadInSlot: string;
+  /** Custom deadlines the gallery marked as done. */
+  doneDeadlines: string[];
 };
 
 export const fairLimits = {
   staff: 5, boothTypes: 8, artists: 30, works: 60,
   short: 80, notice: 4000, history: 1200, message: 800, revisionNote: 600,
+  deadlines: 10, booths: 200, schedule: 12, noticeBody: 3000, inquiry: 1000,
 } as const;
 
 export const emptyGallery: GalleryInfo = { nameKo: "", nameEn: "", city: "", address: "", website: "", instagram: "", contactName: "", contactEmail: "", contactPhone: "" };
@@ -88,6 +104,8 @@ export function emptyDesk(id: string, ownerUid: string): FairDesk {
     startDate: "", endDate: "", applyCloses: "", notice: { ko: "", en: "" },
     boothTypes: [{ id: "a", name: "A", size: "", fee: "" }], contactEmail: "", rulesUrl: "",
     published: false, applicationsOpen: false, exhibitorsPublished: false,
+    deadlines: [{ id: "exhibits", kind: "exhibits", label: "작품 정보 제출 · Works", due: "" }],
+    floorPlan: { imageUrl: "", aspect: 0.62 }, booths: [], schedule: [],
   };
 }
 
@@ -95,7 +113,7 @@ export function newApplication(fairId: string, uid: string, gallery: GalleryInfo
   return {
     id: uid, fairId, uid, gallery: { ...gallery }, boothTypeId: "", history: "", message: "",
     status: "received", paymentStatus: "unpaid", boothNumber: "", exhibitStatus: "none", revisionNote: "",
-    artists: [], works: [],
+    artists: [], works: [], loadInSlot: "", doneDeadlines: [],
   };
 }
 
@@ -125,6 +143,10 @@ export function deskProblems(desk: FairDesk): string[] {
   if (desk.boothTypes.some(type => !type.id || !type.name.trim())) problems.push("booths");
   if (desk.rulesUrl && !/^https:\/\//.test(desk.rulesUrl)) problems.push("rules");
   if (desk.notice.ko.length > fairLimits.notice || desk.notice.en.length > fairLimits.notice) problems.push("notice");
+  if (desk.deadlines.length > fairLimits.deadlines || desk.deadlines.some(item => !item.label.trim() || (item.due && !isDate(item.due)))) problems.push("deadlines");
+  if (desk.schedule.length > fairLimits.schedule || desk.schedule.some(item => !item.label.trim() || (item.date && !isDate(item.date)))) problems.push("schedule");
+  if (desk.booths.length > fairLimits.booths || new Set(desk.booths.map(item => item.number.trim())).size !== desk.booths.length || desk.booths.some(item => !item.number.trim())) problems.push("spots");
+  if (desk.floorPlan.imageUrl && !/^https:\/\//.test(desk.floorPlan.imageUrl)) problems.push("plan");
   return Array.from(new Set(problems));
 }
 
@@ -244,3 +266,90 @@ export function mailtoLink(mail: { to: string; subject: string; body: string }) 
 }
 
 export const newLocalId = () => Math.random().toString(36).slice(2, 10);
+
+// ---- Deadlines and notices ----
+
+export function deadlineDone(app: Pick<FairApplication, "exhibitStatus" | "doneDeadlines">, deadline: Deadline) {
+  return deadline.kind === "exhibits" ? app.exhibitStatus === "submitted" : app.doneDeadlines.includes(deadline.id);
+}
+
+/** Confirmed galleries that haven't finished a deadline. */
+export function missingFor(apps: FairApplication[], deadline: Deadline) {
+  return apps.filter(app => app.status === "confirmed" && !deadlineDone(app, deadline));
+}
+
+export function reminderMail(desk: FairDesk, deadline: Deadline, apps: FairApplication[]) {
+  const title = desk.title.ko || desk.title.en;
+  return {
+    to: desk.contactEmail || "",
+    bcc: apps.map(app => app.gallery.contactEmail).filter(Boolean).join(","),
+    subject: `[${title}] ${deadline.label} 마감 안내${deadline.due ? ` (${deadline.due})` : ""}`,
+    body: [`안녕하세요, ${title} 운영위원회입니다.`, "", `'${deadline.label}' 마감${deadline.due ? `이 ${deadline.due}` : ""}이에요. 아직 완료되지 않은 것으로 보여 안내드려요.`, "U.A.U 부스 페이지에서 확인해 주세요.", "", title].join("\n"),
+  };
+}
+
+export function mailtoWithBcc(mail: { to: string; bcc: string; subject: string; body: string }) {
+  return `mailto:${encodeURIComponent(mail.to)}?bcc=${encodeURIComponent(mail.bcc)}&subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`;
+}
+
+export type FairNotice = { id: string; fairId: string; title: string; body: string; createdAt?: string };
+
+// ---- Booth map ----
+
+export const clampPercent = (value: number) => Math.min(100, Math.max(0, Math.round(value * 10) / 10));
+
+export function spotFor(desk: Pick<FairDesk, "booths">, boothNumber: string) {
+  const key = boothNumber.trim().toLowerCase();
+  return key ? desk.booths.find(item => item.number.trim().toLowerCase() === key) : undefined;
+}
+
+/** Booth numbers on the map that no confirmed gallery holds, and galleries whose number isn't on the map. */
+export function mapGaps(desk: Pick<FairDesk, "booths">, apps: Pick<FairApplication, "status" | "boothNumber" | "gallery">[]) {
+  const confirmed = apps.filter(app => app.status === "confirmed");
+  const taken = new Set(confirmed.map(app => app.boothNumber.trim().toLowerCase()).filter(Boolean));
+  return {
+    empty: desk.booths.filter(item => !taken.has(item.number.trim().toLowerCase())).map(item => item.number),
+    unplaced: confirmed.filter(app => !spotFor(desk, app.boothNumber)).map(app => app.gallery.nameKo || app.gallery.nameEn),
+  };
+}
+
+// ---- QR, inquiries and private sales ----
+
+/** Address a QR code opens: one work in one booth. */
+export const workKey = (uid: string, workId: string) => `${uid}~${workId}`;
+export function parseWorkKey(key: string) {
+  const split = key.indexOf("~");
+  return split > 0 ? { uid: key.slice(0, split), workId: key.slice(split + 1) } : null;
+}
+
+export type FairInquiry = { id: string; fairId: string; galleryUid: string; workId: string; workTitle: string; name: string; contact: string; message: string; createdAt?: string };
+
+export function inquiryProblems(input: Pick<FairInquiry, "name" | "contact" | "message">) {
+  const problems: string[] = [];
+  if (!input.name.trim() || input.name.length > 60) problems.push("inquiry-name");
+  if (!input.contact.trim() || input.contact.length > 120) problems.push("inquiry-contact");
+  if (!input.message.trim() || input.message.length > fairLimits.inquiry) problems.push("inquiry-message");
+  return problems;
+}
+
+export const saleStatuses = ["sold", "reserved"] as const;
+/** A gallery's own sale record for one work. Only that gallery can read it. */
+export type SaleEntry = { workId: string; status: (typeof saleStatuses)[number]; amount: string; note: string };
+
+export function saleTotals(entries: SaleEntry[], works: Pick<FairWork, "id" | "currency">[]) {
+  const totals: Record<string, number> = {};
+  for (const entry of entries) {
+    if (entry.status !== "sold") continue;
+    const amount = Number(entry.amount.replace(/,/g, ""));
+    if (!Number.isFinite(amount) || amount <= 0) continue;
+    const currency = works.find(work => work.id === entry.workId)?.currency || "KRW";
+    totals[currency] = (totals[currency] || 0) + amount;
+  }
+  return { sold: entries.filter(entry => entry.status === "sold").length, reserved: entries.filter(entry => entry.status === "reserved").length, totals };
+}
+
+/** Public copy of a booth's works after the gallery marks sales: sold works say sold, no amount. */
+export function withSoldMarks(works: PublicExhibitor["works"], entries: SaleEntry[]): PublicExhibitor["works"] {
+  const sold = new Set(entries.filter(entry => entry.status === "sold").map(entry => entry.workId));
+  return works.map(work => sold.has(work.id) ? { ...work, status: "sold", priceLabel: "" } : work);
+}

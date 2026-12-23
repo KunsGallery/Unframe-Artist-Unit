@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { useLanguage } from "../../i18n-provider";
 import { tx } from "../../i18n-shared";
 import { db } from "../../firebase-client";
-import { applicationsAccepting, workSize, type FairDesk, type PublicExhibitor } from "../../fair-desk/model";
+import { applicationsAccepting, spotFor, workSize, type FairDesk, type PublicExhibitor } from "../../fair-desk/model";
+import { BoothMap, boothKey, type BoothLabel } from "../../fair-desk/booth-map";
 import { fairStore } from "../../fair-desk/store";
 import type { T } from "../../fair-desk/labels";
 
@@ -14,6 +15,9 @@ export function FairPublic({ fairId }: { fairId: string }) {
   const t: T = (ko, en) => tx(locale, en, ko);
   const [desk, setDesk] = useState<FairDesk | null>();
   const [exhibitors, setExhibitors] = useState<PublicExhibitor[]>([]);
+  const [highlight, setHighlight] = useState("");
+  const [search, setSearch] = useState("");
+  useEffect(() => { setHighlight(new URLSearchParams(window.location.search).get("booth") || ""); }, []);
   useEffect(() => {
     if (!db) { setDesk(null); return; }
     const store = fairStore(db);
@@ -41,6 +45,7 @@ export function FairPublic({ fairId }: { fairId: string }) {
       <h2>{t(`참가 갤러리 ${exhibitors.length}곳`, `${exhibitors.length} exhibitors`)}</h2>
       <nav className="fair-index" aria-label={t("참가 갤러리", "Exhibitors")}>{exhibitors.map(item => <a key={item.id} href={`#booth-${item.id}`}>{item.boothNumber ? `${item.boothNumber} ` : ""}{name(item.gallery.nameKo, item.gallery.nameEn)}</a>)}</nav>
     </section>}
+    {exhibitors.length > 0 && desk.booths.length > 0 && <FairMap desk={desk} exhibitors={exhibitors} highlight={highlight} setHighlight={setHighlight} search={search} setSearch={setSearch} t={t} name={name} />}
     {exhibitors.map(item => <section key={item.id} id={`booth-${item.id}`} className="fair-exhibitor">
       <header>
         {item.boothNumber && <span className="fair-booth-badge">{t("부스", "Booth")} {item.boothNumber}</span>}
@@ -79,4 +84,25 @@ export function FairPublic({ fairId }: { fairId: string }) {
     </section>}
     <p className="support-metadata">{t("이 페이지는 U.A.U 페어 데스크로 운영돼요.", "This page runs on U.A.U Fair Desk.")}</p>
   </main>;
+}
+
+function FairMap({ desk, exhibitors, highlight, setHighlight, search, setSearch, t, name }: { desk: FairDesk; exhibitors: PublicExhibitor[]; highlight: string; setHighlight: (value: string) => void; search: string; setSearch: (value: string) => void; t: T; name: (ko: string, en: string) => string }) {
+  const labels: Record<string, BoothLabel> = Object.fromEntries(exhibitors.filter(item => item.boothNumber).map(item => [boothKey(item.boothNumber), { title: name(item.gallery.nameKo, item.gallery.nameEn) }]));
+  const query = search.trim().toLowerCase();
+  const matches = query ? exhibitors.filter(item => [item.gallery.nameKo, item.gallery.nameEn, item.boothNumber, ...item.artists.flatMap(artist => [artist.nameKo, artist.nameEn])].some(value => value.toLowerCase().includes(query))) : [];
+  const matchKeys = new Set(matches.map(item => boothKey(item.boothNumber)));
+  const selected = exhibitors.find(item => highlight && boothKey(item.boothNumber) === boothKey(highlight));
+  return <section className="support-block">
+    <h2>{t("부스 배치도", "Floor plan")}</h2>
+    <label>{t("갤러리나 작가 이름으로 찾기", "Find a gallery or artist")}<input value={search} onChange={e => setSearch(e.target.value)} placeholder={t("예: 언프레임, 강로사", "e.g. UNFRAME")} /></label>
+    {query && <p className="support-metadata">{matches.length ? matches.map(item => `${item.boothNumber} ${name(item.gallery.nameKo, item.gallery.nameEn)}`).join(" · ") : t("찾는 이름이 없어요.", "No match.")}</p>}
+    <BoothMap plan={desk.floorPlan} booths={desk.booths} labels={labels} highlight={highlight}
+      dim={query ? spot => !matchKeys.has(boothKey(spot.number)) : undefined}
+      onSelect={spot => setHighlight(spot.number)} ariaLabel={t("부스 배치도. 부스를 누르면 갤러리 정보가 보여요.", "Floor plan. Tap a booth to see the gallery.")} />
+    {selected ? <div className="fair-map-panel">
+      <p><span className="fair-booth-badge">{t("부스", "Booth")} {selected.boothNumber}</span> <strong>{name(selected.gallery.nameKo, selected.gallery.nameEn)}</strong></p>
+      <p className="support-metadata">{selected.artists.map(artist => name(artist.nameKo, artist.nameEn)).join(", ")}</p>
+      <a className="text-link" href={`#booth-${selected.id}`}>{t("이 부스 작품 보기", "See this booth's works")}</a>
+    </div> : highlight && !spotFor(desk, highlight) ? null : highlight ? <p className="support-metadata">{t(`${highlight} 부스`, `Booth ${highlight}`)}</p> : null}
+  </section>;
 }
