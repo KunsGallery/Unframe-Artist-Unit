@@ -8,7 +8,7 @@ function loadSource(path) {
   new Function("module", "exports", "require", compiled)(module, module.exports, require);
   return module.exports;
 }
-const { rooms, roomsFor, wallSize, matchPhoto, hang, boxIn, savedScene } = loadSource("app/room-preview/rooms.ts");
+const { rooms, roomsFor, roomKinds, roomStyles, wallSize, matchPhoto, hang, boxIn, savedScene } = loadSource("app/room-preview/rooms.ts");
 const { cropAround, sceneFormats } = loadSource("app/room-preview/scene-formats.ts");
 const { emailStep, loginHref } = loadSource("app/login/login-destination.ts");
 const room = (id) => rooms.find((item) => item.id === id);
@@ -47,13 +47,14 @@ test("height stays on the wall and large works only get large rooms", () => {
   assert.ok(Number.isFinite(hang(room("living"), size, NaN).center));
   assert.equal(hang(room("hanok"), { width: 250, height: 91 }), null);
   const large = { width: 400, height: 260 };
-  assert.deepEqual(rooms.filter((item) => hang(item, large)).map((item) => item.id), ["gallery", "concrete", "hall"]);
+  assert.deepEqual(rooms.filter((item) => hang(item, large)).map((item) => item.id), ["gallery", "concrete", "hall", "lobby", "warehouse"]);
   assert.equal(rooms.some((item) => hang(item, { width: 1200, height: 300 })), false);
 });
 
 test("a work never reaches past the ceiling or a beam", () => {
   for (const item of rooms) {
-    const size = { width: 40, height: 60 }, hanging = hang(item, size, 9999);
+    const size = { width: 40, height: 50 }, hanging = hang(item, size, 9999);
+    assert.ok(hanging, `${item.id} takes a 40 by 50 cm work`);
     assert.ok(hanging.center + size.height / 2 <= item.ceiling, `${item.id} stays under its ceiling`);
     assert.ok(item.ceiling <= item.height - item.floor);
   }
@@ -61,9 +62,17 @@ test("a work never reaches past the ceiling or a beam", () => {
 
 test("the member rooms open only with a membership", () => {
   const free = roomsFor(false).map((item) => item.id), all = roomsFor(true).map((item) => item.id);
-  assert.deepEqual(free, ["living", "bedroom", "study", "office", "gallery", "concrete"]);
+  assert.deepEqual(free, ["living", "bedroom", "study", "office", "gallery", "concrete", "apartment", "entry"]);
   assert.deepEqual(all, rooms.map((item) => item.id));
   assert.ok(all.includes("hanok") && all.includes("hall"));
+});
+
+test("every room has a known kind and style, and every filter has a room", () => {
+  const kinds = new Set(roomKinds.map((item) => item.id)), styles = new Set(roomStyles.map((item) => item.id));
+  assert.equal(new Set(rooms.map((item) => item.id)).size, rooms.length);
+  for (const item of rooms) assert.ok(kinds.has(item.kind) && styles.has(item.style), item.id);
+  for (const kind of kinds) assert.ok(rooms.some((item) => item.kind === kind), `a room for ${kind}`);
+  for (const style of styles) assert.ok(rooms.some((item) => item.style === style), `a room in ${style}`);
 });
 
 test("a social size keeps the work whole and inside the picture", () => {

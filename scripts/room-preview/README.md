@@ -18,11 +18,18 @@ The prompts are in the U.A.U mock-up scene guide (Claude Doc). Every prompt asks
 3. Choose one centimetre in pixels (`ppc`) from the ceiling height and the furniture.
    Then `width = 1000 / ppc` (keep `height = width / 1.5`), `floor = (667 - base) / ppc`,
    `ceiling = (base - ceilingLine) / ppc`, and a spot's `top = (base - furnitureTop) / ppc`.
-4. Add the room to `app/room-preview/rooms.ts` (`paid: true` for member rooms) and run
+4. Add the room to `app/room-preview/rooms.ts` with its `kind` and `style` (the filters in
+   the dialog; both lists are in the same file), `paid: true` for member rooms, and run
    `node --test tests/room-preview.test.cjs`.
 5. Hang a work whose size you know and check it against the furniture by eye.
 
 | id | picture | free / member |
 |---|---|---|
 | living, bedroom, study, office, gallery, concrete | AI, 2026-12 | free |
+| apartment, entry | AI, 2026-12 (stage 1) | free |
 | hanok, hall | AI, 2026-12 | member |
+| darkwall, dining, kitchen, kids, studio, cafe, hotel, shop, lobby, warehouse, season | AI, 2026-12 (stage 1) | member |
+| closeup, shelf, nightstand | AI, 2026-12 (stage 1), cropped to 60% around the furniture | member |
+
+The close-up rooms are crops, so their `ceiling` is the top of the picture, not a real
+ceiling, and they take only works up to about 55 to 70 cm high.

@@ -15,17 +15,66 @@ export type Room = {
   spots: Spot[];
   /** Only for paid members and members on a trial. */
   paid?: boolean;
+  /** What kind of place it is and how it is furnished, for the filters. */
+  kind: RoomKind; style: RoomStyle;
 };
 
+export const roomKinds = [
+  { id: "living", ko: "거실", en: "Living room" },
+  { id: "bedroom", ko: "침실", en: "Bedroom" },
+  { id: "study", ko: "서재·작업실", en: "Study" },
+  { id: "dining", ko: "주방·다이닝", en: "Dining" },
+  { id: "entry", ko: "현관·복도", en: "Hallway" },
+  { id: "kids", ko: "아이방", en: "Kids' room" },
+  { id: "office", ko: "사무실", en: "Office" },
+  { id: "cafe", ko: "카페", en: "Café" },
+  { id: "hotel", ko: "호텔", en: "Hotel" },
+  { id: "shop", ko: "매장", en: "Shop" },
+  { id: "lobby", ko: "로비", en: "Lobby" },
+  { id: "gallery", ko: "전시장", en: "Gallery" },
+  { id: "hall", ko: "대형 공간", en: "Large space" },
+  { id: "hanok", ko: "한옥", en: "Hanok" },
+  { id: "closeup", ko: "가까이 보기", en: "Close-up" },
+  { id: "season", ko: "계절", en: "Seasonal" },
+] as const;
+export const roomStyles = [
+  { id: "natural", ko: "내추럴", en: "Natural" },
+  { id: "modern", ko: "모던", en: "Modern" },
+  { id: "minimal", ko: "미니멀", en: "Minimal" },
+  { id: "classic", ko: "클래식", en: "Classic" },
+  { id: "vintage", ko: "빈티지", en: "Vintage" },
+  { id: "industrial", ko: "인더스트리얼", en: "Industrial" },
+  { id: "dark", ko: "다크", en: "Dark" },
+  { id: "korean", ko: "한국 전통", en: "Korean" },
+] as const;
+export type RoomKind = typeof roomKinds[number]["id"];
+export type RoomStyle = typeof roomStyles[number]["id"];
+
 export const rooms: Room[] = [
-  { id: "living", ko: "거실", en: "Living room", width: 456, height: 304, floor: 49, ceiling: 239, spots: [{ x: 0, top: 75, maxWidth: 380 }] },
-  { id: "bedroom", ko: "침실", en: "Bedroom", width: 456, height: 304, floor: 43, ceiling: 239, spots: [{ x: 0, top: 106, maxWidth: 400 }] },
-  { id: "study", ko: "서재", en: "Study", width: 420, height: 280, floor: 36, ceiling: 232, spots: [{ x: 0, top: 110, maxWidth: 380 }] },
-  { id: "office", ko: "사무실", en: "Office", width: 525, height: 350, floor: 51, ceiling: 282, spots: [{ x: 0, top: 92, maxWidth: 480 }] },
-  { id: "gallery", ko: "전시장", en: "Gallery", width: 795, height: 530, floor: 133, ceiling: 360, spots: [{ x: 0, top: 30, maxWidth: 720 }] },
-  { id: "concrete", ko: "콘크리트 벽", en: "Concrete wall", width: 870, height: 580, floor: 148, ceiling: 402, spots: [{ x: 0, top: 30, maxWidth: 780 }] },
-  { id: "hanok", ko: "한옥", en: "Hanok", width: 411, height: 274, floor: 34, ceiling: 207, spots: [{ x: 0, top: 60, maxWidth: 230 }], paid: true },
-  { id: "hall", ko: "대형 전시장", en: "Large hall", width: 1170, height: 780, floor: 178, ceiling: 503, spots: [{ x: 0, top: 30, maxWidth: 1050 }], paid: true },
+  { id: "living", ko: "거실", en: "Living room", width: 456, height: 304, floor: 49, ceiling: 239, spots: [{ x: 0, top: 75, maxWidth: 380 }], kind: "living", style: "natural" },
+  { id: "bedroom", ko: "침실", en: "Bedroom", width: 456, height: 304, floor: 43, ceiling: 239, spots: [{ x: 0, top: 106, maxWidth: 400 }], kind: "bedroom", style: "natural" },
+  { id: "study", ko: "서재", en: "Study", width: 420, height: 280, floor: 36, ceiling: 232, spots: [{ x: 0, top: 110, maxWidth: 380 }], kind: "study", style: "minimal" },
+  { id: "office", ko: "사무실", en: "Office", width: 525, height: 350, floor: 51, ceiling: 282, spots: [{ x: 0, top: 92, maxWidth: 480 }], kind: "office", style: "modern" },
+  { id: "gallery", ko: "전시장", en: "Gallery", width: 795, height: 530, floor: 133, ceiling: 360, spots: [{ x: 0, top: 30, maxWidth: 720 }], kind: "gallery", style: "minimal" },
+  { id: "concrete", ko: "콘크리트 벽", en: "Concrete wall", width: 870, height: 580, floor: 148, ceiling: 402, spots: [{ x: 0, top: 30, maxWidth: 780 }], kind: "gallery", style: "industrial" },
+  { id: "apartment", ko: "아파트 거실", en: "Apartment living room", width: 417, height: 278, floor: 34, ceiling: 230, spots: [{ x: 15, top: 75, maxWidth: 330 }], kind: "living", style: "modern" },
+  { id: "entry", ko: "현관 복도", en: "Hallway", width: 471, height: 314, floor: 41, ceiling: 240, spots: [{ x: -71, top: 114, maxWidth: 160 }, { x: 0, top: 114, maxWidth: 360 }], kind: "entry", style: "minimal" },
+  { id: "hanok", ko: "한옥", en: "Hanok", width: 411, height: 274, floor: 34, ceiling: 207, spots: [{ x: 0, top: 60, maxWidth: 230 }], paid: true, kind: "hanok", style: "korean" },
+  { id: "hall", ko: "대형 전시장", en: "Large hall", width: 1170, height: 780, floor: 178, ceiling: 503, spots: [{ x: 0, top: 30, maxWidth: 1050 }], paid: true, kind: "hall", style: "minimal" },
+  { id: "darkwall", ko: "짙은 벽 거실", en: "Dark living room", width: 441, height: 294, floor: 30, ceiling: 250, spots: [{ x: 0, top: 99, maxWidth: 380 }], paid: true, kind: "living", style: "dark" },
+  { id: "dining", ko: "다이닝룸", en: "Dining room", width: 468, height: 312, floor: 42, ceiling: 240, spots: [{ x: 0, top: 85, maxWidth: 360 }], paid: true, kind: "dining", style: "natural" },
+  { id: "kitchen", ko: "주방", en: "Kitchen", width: 465, height: 310, floor: 40, ceiling: 240, spots: [{ x: -20, top: 85, maxWidth: 200 }, { x: 0, top: 125, maxWidth: 380 }], paid: true, kind: "dining", style: "modern" },
+  { id: "kids", ko: "아이방", en: "Kids' room", width: 447, height: 298, floor: 43, ceiling: 240, spots: [{ x: 0, top: 108, maxWidth: 380 }], paid: true, kind: "kids", style: "natural" },
+  { id: "studio", ko: "작업실", en: "Studio", width: 501, height: 334, floor: 41, ceiling: 275, spots: [{ x: 0, top: 103, maxWidth: 440 }], paid: true, kind: "study", style: "industrial" },
+  { id: "cafe", ko: "카페", en: "Café", width: 540, height: 360, floor: 48, ceiling: 297, spots: [{ x: 0, top: 104, maxWidth: 440 }], paid: true, kind: "cafe", style: "vintage" },
+  { id: "hotel", ko: "호텔 객실", en: "Hotel room", width: 504, height: 336, floor: 46, ceiling: 270, spots: [{ x: 0, top: 124, maxWidth: 400 }], paid: true, kind: "hotel", style: "classic" },
+  { id: "shop", ko: "매장", en: "Shop", width: 609, height: 406, floor: 66, ceiling: 320, spots: [{ x: 0, top: 92, maxWidth: 360 }], paid: true, kind: "shop", style: "modern" },
+  { id: "lobby", ko: "로비", en: "Lobby", width: 1050, height: 700, floor: 152, ceiling: 501, spots: [{ x: 0, top: 82, maxWidth: 950 }], paid: true, kind: "lobby", style: "modern" },
+  { id: "warehouse", ko: "창고형 공간", en: "Warehouse", width: 1215, height: 810, floor: 185, ceiling: 550, spots: [{ x: 0, top: 30, maxWidth: 1100 }], paid: true, kind: "hall", style: "industrial" },
+  { id: "closeup", ko: "스툴 옆 벽", en: "Wall by a stool", width: 249, height: 166, floor: 25, ceiling: 141, spots: [{ x: 0, top: 68, maxWidth: 200 }], paid: true, kind: "closeup", style: "minimal" },
+  { id: "shelf", ko: "수납장 위", en: "Above a sideboard", width: 258, height: 172, floor: 22, ceiling: 149, spots: [{ x: 0, top: 82, maxWidth: 220 }], paid: true, kind: "closeup", style: "natural" },
+  { id: "nightstand", ko: "협탁 옆", en: "By a nightstand", width: 255, height: 170, floor: 29, ceiling: 141, spots: [{ x: 45, top: 60, maxWidth: 110 }], paid: true, kind: "closeup", style: "natural" },
+  { id: "season", ko: "겨울 거실", en: "Winter living room", width: 429, height: 286, floor: 33, ceiling: 240, spots: [{ x: -10, top: 88, maxWidth: 190 }, { x: 0, top: 162, maxWidth: 340 }], paid: true, kind: "season", style: "natural" },
 ];
 
 /** The rooms this artist can use: every room for paid members, the others for everyone. */
