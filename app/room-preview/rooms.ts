@@ -99,6 +99,15 @@ export const rooms: Room[] = [
   { id: "v-kids", ko: "하늘색 아이방", en: "Blue kids' room", width: 240, height: 300, floor: 38, ceiling: 250, spots: [{ x: -20, top: 60, maxWidth: 180 }], paid: true, kind: "kids", style: "natural", light: true },
   { id: "v-travertine", ko: "트래버틴 로비 벽", en: "Travertine lobby wall", width: 280, height: 350, floor: -35, ceiling: 385, spots: [{ x: 10, top: 80, maxWidth: 230 }], paid: true, kind: "lobby", style: "modern", light: true, front: true },
   { id: "v-window", ko: "창빛 드는 벽", en: "Wall in window light", width: 256, height: 320, floor: 43, ceiling: 260, spots: [{ x: 25, top: 40, maxWidth: 190 }], paid: true, kind: "living", style: "minimal", light: true },
+  // Seasonal close walls (2026-12-24), members only.
+  { id: "v-blossom", ko: "벚꽃 그림자 벽", en: "Wall with cherry blossom", width: 200, height: 250, floor: 9, ceiling: 241, spots: [{ x: 25, top: 40, maxWidth: 120 }], paid: true, kind: "season", style: "natural", light: true },
+  { id: "v-tulip", ko: "튤립 놓인 세이지 벽", en: "Sage wall with tulips", width: 200, height: 250, floor: 4, ceiling: 246, spots: [{ x: -15, top: 60, maxWidth: 150 }], paid: true, kind: "season", style: "classic", light: true },
+  { id: "v-palm", ko: "야자 그림자 흰 벽", en: "White wall with palm shadows", width: 188, height: 235, floor: 5, ceiling: 230, spots: [{ x: -10, top: 50, maxWidth: 140 }], paid: true, kind: "season", style: "natural", light: true },
+  { id: "v-pool", ko: "물빛 일렁이는 벽", en: "Wall in pool light", width: 160, height: 200, floor: 12, ceiling: 188, spots: [{ x: 10, top: 45, maxWidth: 120 }], paid: true, kind: "season", style: "modern", light: true },
+  { id: "v-maple", ko: "단풍 그림자 황토벽", en: "Ochre wall with maple shadows", width: 192, height: 240, floor: 5, ceiling: 235, spots: [{ x: -15, top: 55, maxWidth: 140 }], paid: true, kind: "season", style: "natural", light: true },
+  { id: "v-persimmon", ko: "감 놓인 올리브 벽", en: "Olive wall with persimmons", width: 176, height: 220, floor: 17, ceiling: 203, spots: [{ x: 20, top: 40, maxWidth: 130 }], paid: true, kind: "season", style: "dark", light: true },
+  { id: "v-christmas", ko: "크리스마스 트리 옆 벽", en: "Wall beside a Christmas tree", width: 212, height: 265, floor: 5, ceiling: 260, spots: [{ x: -25, top: 50, maxWidth: 140 }], paid: true, kind: "season", style: "minimal", light: true },
+  { id: "v-candle", ko: "겨울 촛불 벽", en: "Winter wall with candles", width: 188, height: 235, floor: 3, ceiling: 232, spots: [{ x: 15, top: 80, maxWidth: 140 }], paid: true, kind: "season", style: "minimal", light: true },
 ];
 
 /**
