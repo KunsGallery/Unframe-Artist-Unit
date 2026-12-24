@@ -58,6 +58,11 @@ test("notices list only what is really open or drawn", () => {
   assert.equal(model.openChallenge({ month: "2026-12", theme: "Light", status: "closed" }, now), null);
 });
 
+test("open calls stand right after the artist recruitment", () => {
+  const notices = model.homeNotices({ tables: [], challenge: null, draws: { challenge: null, studio: null }, calls: [{ id: "a", title: "봄 단체전" }], now });
+  assert.deepEqual(notices.map((item) => [item.key, item.subject, item.href]), [["recruit", "", "/recruit"], ["opencall:a", "봄 단체전", "/radar#opportunities"]]);
+});
+
 test("works are newest first and lanes repeat far enough to loop", () => {
   const works = ["work-1790576882832", "imported", "work-1790576972952"].map((id) => ({ id }));
   assert.deepEqual(model.newestWorks(works).map((work) => work.id), ["work-1790576972952", "work-1790576882832", "imported"]);

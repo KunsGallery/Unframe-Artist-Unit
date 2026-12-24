@@ -7,7 +7,7 @@ export type NewsStatus = "now" | "soon" | "new" | "open";
 export type HomeNews = { key: string; kind: NewsKind; status: NewsStatus; title: string; by: string; place: string; dates: string; intro: string; href: string; images: string[] };
 export type ScheduleItem = { key: string; kind: "opening" | "table"; title: string; place: string; href: string };
 export type ScheduleDay = { day: string; items: ScheduleItem[] };
-export type HomeNotice = { key: string; date: string; status?: "recruiting" | "accepting" | "open"; kind: "recruit" | "table" | "challenge" | "challenge-draw" | "studio-draw"; subject: string; href: string };
+export type HomeNotice = { key: string; date: string; status?: "recruiting" | "accepting" | "open"; kind: "recruit" | "opencall" | "table" | "challenge" | "challenge-draw" | "studio-draw"; subject: string; href: string };
 
 export type ShowInput = { id: string; kind?: string; title: string; galleryId: string; startDate?: string; endDate?: string; description: string; artistSlugs: string[]; workRefs?: { artistSlug: string; workId: string }[] };
 export type ArtistInput = { slug: string; artistName?: string; displayName?: string; siteWorks?: { id?: string; title?: string; imageUrl?: string; displayImageUrl?: string }[] };
@@ -102,16 +102,18 @@ export function weekSchedule(shows: ShowInput[], galleries: GalleryInput[], tabl
 
 /**
  * Notices anyone may read. The Atelier Board itself is for members, so these come
- * from the public records behind them: the open recruitment, sessions and draws.
+ * from the public records behind them: the open recruitment, UNFRAME's open calls,
+ * sessions and draws.
  */
-export function homeNotices(input: { tables: TableInput[]; challenge: { month: string; theme: string; status: string } | null; draws: { challenge: DrawInput | null; studio: DrawInput | null }; now: Date }): HomeNotice[] {
-  const { tables, challenge, draws, now } = input;
+export function homeNotices(input: { tables: TableInput[]; challenge: { month: string; theme: string; status: string } | null; draws: { challenge: DrawInput | null; studio: DrawInput | null }; calls?: { id: string; title: string }[]; now: Date }): HomeNotice[] {
+  const { tables, challenge, draws, calls = [], now } = input;
   const dated: HomeNotice[] = [];
   if (draws.challenge?.confirmedAt) dated.push({ key: "challenge-draw", kind: "challenge-draw", date: kstDay(draws.challenge.confirmedAt), subject: draws.challenge.theme || "", href: "/challenge" });
   if (draws.studio?.confirmedAt) dated.push({ key: "studio-draw", kind: "studio-draw", date: kstDay(draws.studio.confirmedAt), subject: draws.studio.period, href: "/open-studio" });
   dated.sort((a, b) => b.date.localeCompare(a.date));
   return [
     { key: "recruit", kind: "recruit", date: "", status: "recruiting", subject: "", href: "/recruit" },
+    ...calls.map((call): HomeNotice => ({ key: `opencall:${call.id}`, kind: "opencall", date: "", status: "recruiting", subject: call.title, href: "/radar#opportunities" })),
     ...tables.filter((table) => tableOpen(table, now)).map((table): HomeNotice => ({ key: `table:${table.id}`, kind: "table", date: "", status: "accepting", subject: table.title, href: "/open-table" })),
     ...(openChallenge(challenge, now) ? [{ key: "challenge", kind: "challenge", date: "", status: "open", subject: challenge!.theme, href: "/challenge" } as HomeNotice] : []),
     ...dated,

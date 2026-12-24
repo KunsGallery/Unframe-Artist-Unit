@@ -1,0 +1,31 @@
+#opportunities { scroll-margin-top: 96px; }
+.uc { border-top: 1px solid var(--ink); }
+.uc-card { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 32px; padding: 32px 0; border-bottom: 1px solid var(--line); }
+.uc-card > .uc-body:only-child { grid-column: 1 / -1; }
+.uc-poster { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+.uc-body { min-width: 0; }
+.uc-top { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 13px; }
+.uc-state { padding: 4px 9px; border: 1px solid currentColor; color: var(--muted); }
+.uc-state[data-state="open"] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.uc-left { font-variant-numeric: tabular-nums; }
+.uc-left[data-urgent="true"] { color: #b3261e; }
+.uc-card h3 { margin: 16px 0 10px; font-size: clamp(24px, 3vw, 38px); line-height: 1.2; overflow-wrap: anywhere; word-break: keep-all; }
+.uc-summary { max-width: 60ch; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere; }
+.uc-dates { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 22px 0 0; }
+.uc-dates dt { color: var(--muted); font-size: 12px; }
+.uc-dates dd { margin: 4px 0 0; font-size: 15px; }
+.uc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 26px; }
+.uc-save { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.uc-save:disabled { opacity: .6; cursor: default; }
+.uc-actions :is(a, button):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.uc-error { margin: 10px 0 0; font-size: 14px; }
+.uc-past { padding: 28px 0 0; }
+.uc-past h3 { margin: 0 0 8px; font-size: 16px; }
+.uc-past ul { margin: 0; padding: 0; list-style: none; }
+.uc-past li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.uc-past time, .uc-note { color: var(--muted); font-size: 13px; }
+.uc-note { margin: 18px 0 0; line-height: 1.6; }
+@media (max-width: 640px) {
+  .uc-card { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .uc-poster { max-width: 240px; }
+}
