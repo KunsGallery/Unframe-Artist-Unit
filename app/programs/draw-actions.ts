@@ -5,6 +5,7 @@
 // is posted only while the draw has none.
 import { collection, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, updateDoc, where, writeBatch, type Firestore } from "firebase/firestore";
 import { challengeWinners, drawId, drawNotice, drawWinners, inWeek, previousMonth, previousWeek, programReward, secureRandom, type ProgramKind } from "./programs-model";
+import { importEntryId, importGrantRef, importOrbs } from "../join-import/model";
 import { readChallenge, readDraw, readEntry, readStudio, type Draw, type DrawWinner } from "./programs-client";
 
 export async function restingFor(firestore: Firestore, kind: ProgramKind, period: string) {
@@ -104,5 +105,24 @@ export async function grantCredits(firestore: Firestore, by: string, uid: string
   const batch = writeBatch(firestore);
   batch.set(entry, { uid, delta: amount, reason: "admin_grant", note: note.trim().slice(0, 200), ref: "", by, createdAt: serverTimestamp() });
   batch.set(doc(firestore, "credit_wallets", uid), { balance: increment(amount), lastEntry: entry.id, updatedAt: serverTimestamp() }, { merge: true });
+  await batch.commit();
+}
+
+/** Artists who finished the join import and have not had their Orbs yet. Artist accounts only. */
+export async function unpaidImports(firestore: Firestore, uids: string[]) {
+  const checks = await Promise.all(Array.from(new Set(uids)).map(async (uid) => {
+    const [paid, artist] = await Promise.all([getDoc(doc(firestore, "credit_ledger", importEntryId(uid))), getDoc(doc(firestore, "users", uid))]);
+    if (paid.exists() || artist.data()?.accountType !== "artist") return null;
+    return { uid, name: String(artist.data()?.artistName || artist.data()?.displayName || uid) };
+  }));
+  return checks.filter((item): item is { uid: string; name: string } => Boolean(item));
+}
+
+/** Thanks one artist for the join import. The fixed entry id makes a second one impossible. */
+export async function grantImportOrbs(firestore: Firestore, by: string, uid: string) {
+  const entryId = importEntryId(uid);
+  const batch = writeBatch(firestore);
+  batch.set(doc(firestore, "credit_ledger", entryId), { uid, delta: importOrbs, reason: "admin_grant", note: "join 정보 불러오기 선물", ref: importGrantRef, by, createdAt: serverTimestamp() });
+  batch.set(doc(firestore, "credit_wallets", uid), { balance: increment(importOrbs), lastEntry: entryId, updatedAt: serverTimestamp() }, { merge: true });
   await batch.commit();
 }

@@ -18,6 +18,7 @@ import { exactArtFair, fairPlace, mergeArtFairs, nearArtFairs, searchArtFairs, t
 import { bioMinimum, cvTarget, exhibitionDays, formatWorkSize, frameLabels, intakeSteps, isInstagramHandle, isWebUrl, normalizeInstagram, publicArtistNames, reachableStep, statementMinimum, workProblems, withWorkSize, workTarget, type ArtistIntake, type IntakeStepId } from "../../artist/artist-intake";
 import { formatCvLine, toStoredEntry, validateCvEntry, type CvCategory } from "../../artist/cv-document";
 import "./start-wizard.css";
+import "../import/join-import.css";
 
 type Locale = "en" | "ko";
 
@@ -131,6 +132,7 @@ function Wizard({ uid, initial, locale }: { uid: string; initial: UauUserProfile
     <MetaLine>{t("작가 프로필", "ARTIST PROFILE")}</MetaLine>
     <h1>{requested ? t("심사 요청이 갔어요", "Review requested") : allDone ? t("다 채웠어요, 이제 심사 요청만 남았어요", "All filled in. Only the review request is left") : t("여섯 단계로 작가 프로필을 채워요", "Six steps to your artist profile")}</h1>
     <p className="start-lede">{t("심사를 통과하기 전에는 작가 페이지가 공개되지 않아요. 단계마다 저장되니 나눠서 채워도 돼요.", "Your page stays hidden until the review passes. Each step saves, so you can come back any time.")}</p>
+    {!requested && !works.some((work) => work.id.startsWith("join-")) && <p className="start-import"><span>{t("join.unframe.kr에 적어 둔 정보가 있으면 다시 쓰지 않아도 돼요.", "Already filled in your details on join.unframe.kr? No need to type them again.")}</span><Link href="/dashboard/import">{t("join 정보 불러오기", "Bring them in")}</Link></p>}
     <div className="start-progress" aria-label={t("진행률", "Progress")}><span style={{ width: `${Math.round(doneCount / steps.length * 100)}%` }} /><b>{doneCount} / {steps.length}</b></div>
 
     <ol className="start-steps">
