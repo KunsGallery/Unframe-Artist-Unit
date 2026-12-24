@@ -1,3 +1,4 @@
+#opportunities { scroll-margin-top: 96px; }
 .uc { border-top: 1px solid var(--ink); }
 .uc-card { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 32px; padding: 32px 0; border-bottom: 1px solid var(--line); }
 .uc-card > .uc-body:only-child { grid-column: 1 / -1; }
@@ -5,7 +6,7 @@
 .uc-body { min-width: 0; }
 .uc-top { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 13px; }
 .uc-state { padding: 4px 9px; border: 1px solid currentColor; color: var(--muted); }
-.uc-state[data-state="open"] { color: #fff; background: var(--action-blue); border-color: var(--action-blue); }
+.uc-state[data-state="open"] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
 .uc-left { font-variant-numeric: tabular-nums; }
 .uc-left[data-urgent="true"] { color: #b3261e; }
 .uc-card h3 { margin: 16px 0 10px; font-size: clamp(24px, 3vw, 38px); line-height: 1.2; overflow-wrap: anywhere; word-break: keep-all; }
@@ -16,7 +17,7 @@
 .uc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 26px; }
 .uc-save { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .uc-save:disabled { opacity: .6; cursor: default; }
-.uc-actions :is(a, button):focus-visible { outline: 2px solid var(--action-blue); outline-offset: 3px; }
+.uc-actions :is(a, button):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .uc-error { margin: 10px 0 0; font-size: 14px; }
 .uc-past { padding: 28px 0 0; }
 .uc-past h3 { margin: 0 0 8px; font-size: 16px; }
