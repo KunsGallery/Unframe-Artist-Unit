@@ -8,7 +8,8 @@ function loadSource(path) {
   new Function("module", "exports", "require", compiled)(module, module.exports, require);
   return module.exports;
 }
-const { rooms, wallSize, matchPhoto, hang, boxIn, savedScene } = loadSource("app/room-preview/rooms.ts");
+const { rooms, roomsFor, wallSize, matchPhoto, hang, boxIn, savedScene } = loadSource("app/room-preview/rooms.ts");
+const { cropAround, sceneFormats } = loadSource("app/room-preview/scene-formats.ts");
 const { emailStep, loginHref } = loadSource("app/login/login-destination.ts");
 const room = (id) => rooms.find((item) => item.id === id);
 
@@ -44,10 +45,40 @@ test("height stays on the wall and large works only get large rooms", () => {
   assert.equal(hang(room("living"), size, 9999).center, hang(room("living"), size).max);
   assert.equal(hang(room("living"), size, -5).center, hang(room("living"), size).min);
   assert.ok(Number.isFinite(hang(room("living"), size, NaN).center));
-  assert.equal(hang(room("study"), size), null);
+  assert.equal(hang(room("hanok"), { width: 250, height: 91 }), null);
   const large = { width: 400, height: 260 };
-  assert.deepEqual(rooms.filter((item) => hang(item, large)).map((item) => item.id), ["gallery", "concrete"]);
-  assert.equal(rooms.some((item) => hang(item, { width: 900, height: 300 })), false);
+  assert.deepEqual(rooms.filter((item) => hang(item, large)).map((item) => item.id), ["gallery", "concrete", "hall"]);
+  assert.equal(rooms.some((item) => hang(item, { width: 1200, height: 300 })), false);
+});
+
+test("a work never reaches past the ceiling or a beam", () => {
+  for (const item of rooms) {
+    const size = { width: 40, height: 60 }, hanging = hang(item, size, 9999);
+    assert.ok(hanging.center + size.height / 2 <= item.ceiling, `${item.id} stays under its ceiling`);
+    assert.ok(item.ceiling <= item.height - item.floor);
+  }
+});
+
+test("the member rooms open only with a membership", () => {
+  const free = roomsFor(false).map((item) => item.id), all = roomsFor(true).map((item) => item.id);
+  assert.deepEqual(free, ["living", "bedroom", "study", "office", "gallery", "concrete"]);
+  assert.deepEqual(all, rooms.map((item) => item.id));
+  assert.ok(all.includes("hanok") && all.includes("hall"));
+});
+
+test("a social size keeps the work whole and inside the picture", () => {
+  const picture = { width: 1800, height: 1200 };
+  for (const format of sceneFormats.filter((item) => item.width)) {
+    const ratio = format.width / (format.height - Math.round(format.width * .075));
+    const work = { x: 1500, y: 300, width: 200, height: 160 };
+    const crop = cropAround(picture, work, ratio);
+    assert.ok(crop, `${format.id} fits a small work near the edge`);
+    assert.ok(crop.x >= 0 && crop.y >= 0 && crop.x + crop.width <= 1800 + 1e-9 && crop.y + crop.height <= 1200 + 1e-9);
+    assert.ok(Math.abs(crop.width / crop.height - ratio) < 1e-9);
+    assert.ok(work.x >= crop.x && work.x + work.width <= crop.x + crop.width);
+  }
+  assert.equal(cropAround(picture, { x: 100, y: 200, width: 1600, height: 500 }, 9 / 16), null);
+  assert.equal(cropAround(picture, { x: 0, y: 0, width: 10, height: 10 }, NaN), null);
 });
 
 test("a saved scene from the database is checked", () => {

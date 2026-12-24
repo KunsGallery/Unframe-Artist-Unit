@@ -1,25 +1,35 @@
 import type { ArtistSiteWork, RoomScene } from "../profile";
 
-// Everything here is in centimetres on the wall. The pictures are rendered square to the
-// wall by scripts/room-preview/render_rooms.py, so one centimetre is the same everywhere.
-// Change a room there and its numbers here together.
+// Everything here is in centimetres on the wall. The pictures are AI photographs taken
+// square to the wall (prompts in scripts/room-preview/README.md), measured once from the
+// furniture and the ceiling, so one centimetre is the same everywhere on the wall.
+// Change a picture and its numbers here together.
 type Spot = { x: number; top: number; maxWidth: number };
 export type Room = {
   id: string; ko: string; en: string;
   /** Size of the wall the picture shows, and how much floor lies under it. */
   width: number; height: number; floor: number;
+  /** Height of the ceiling or beam above the floor, the highest a work may reach. */
+  ceiling: number;
   /** Places to hang a work, first choice first: centre, top of the furniture below, widest work. */
   spots: Spot[];
+  /** Only for paid members and members on a trial. */
+  paid?: boolean;
 };
 
 export const rooms: Room[] = [
-  { id: "living", ko: "거실", en: "Living room", width: 450, height: 300, floor: 42, spots: [{ x: -25, top: 95, maxWidth: 360 }] },
-  { id: "bedroom", ko: "침실", en: "Bedroom", width: 450, height: 300, floor: 42, spots: [{ x: 0, top: 97, maxWidth: 400 }] },
-  { id: "study", ko: "서재", en: "Study", width: 360, height: 240, floor: 30, spots: [{ x: -5, top: 118, maxWidth: 300 }] },
-  { id: "office", ko: "사무실", en: "Office", width: 540, height: 360, floor: 55, spots: [{ x: -75, top: 97, maxWidth: 210 }, { x: -35, top: 132, maxWidth: 440 }] },
-  { id: "gallery", ko: "전시장", en: "Gallery", width: 750, height: 500, floor: 75, spots: [{ x: -60, top: 15, maxWidth: 280 }, { x: 0, top: 33, maxWidth: 700 }] },
-  { id: "concrete", ko: "콘크리트 벽", en: "Concrete wall", width: 750, height: 500, floor: 75, spots: [{ x: -30, top: 15, maxWidth: 500 }] },
+  { id: "living", ko: "거실", en: "Living room", width: 456, height: 304, floor: 49, ceiling: 239, spots: [{ x: 0, top: 75, maxWidth: 380 }] },
+  { id: "bedroom", ko: "침실", en: "Bedroom", width: 456, height: 304, floor: 43, ceiling: 239, spots: [{ x: 0, top: 106, maxWidth: 400 }] },
+  { id: "study", ko: "서재", en: "Study", width: 420, height: 280, floor: 36, ceiling: 232, spots: [{ x: 0, top: 110, maxWidth: 380 }] },
+  { id: "office", ko: "사무실", en: "Office", width: 525, height: 350, floor: 51, ceiling: 282, spots: [{ x: 0, top: 92, maxWidth: 480 }] },
+  { id: "gallery", ko: "전시장", en: "Gallery", width: 795, height: 530, floor: 133, ceiling: 360, spots: [{ x: 0, top: 30, maxWidth: 720 }] },
+  { id: "concrete", ko: "콘크리트 벽", en: "Concrete wall", width: 870, height: 580, floor: 148, ceiling: 402, spots: [{ x: 0, top: 30, maxWidth: 780 }] },
+  { id: "hanok", ko: "한옥", en: "Hanok", width: 411, height: 274, floor: 34, ceiling: 207, spots: [{ x: 0, top: 60, maxWidth: 230 }], paid: true },
+  { id: "hall", ko: "대형 전시장", en: "Large hall", width: 1170, height: 780, floor: 178, ceiling: 503, spots: [{ x: 0, top: 30, maxWidth: 1050 }], paid: true },
 ];
+
+/** The rooms this artist can use: every room for paid members, the others for everyone. */
+export const roomsFor = (paid: boolean) => rooms.filter((room) => paid || !room.paid);
 
 export const roomImage = (room: Room) => `/assets/rooms/${room.id}.webp`;
 
@@ -53,7 +63,7 @@ export type Hanging = { room: Room; x: number; center: number; min: number; max:
 
 /** Where the work hangs in this room, or null when it is too large for the wall. */
 export function hang(room: Room, size: WorkSize, center?: number): Hanging | null {
-  const ceiling = room.height - room.floor;
+  const ceiling = Math.min(room.ceiling, room.height - room.floor);
   for (const spot of room.spots) {
     const min = spot.top + gap + size.height / 2, max = ceiling - gap - size.height / 2;
     if (size.width > spot.maxWidth || max < min) continue;
