@@ -31,5 +31,22 @@ The prompts are in the U.A.U mock-up scene guide (Claude Doc). Every prompt asks
 | darkwall, dining, kitchen, kids, studio, cafe, hotel, shop, lobby, warehouse, season | AI, 2026-12 (stage 1) | member |
 | closeup, shelf, nightstand | AI, 2026-12 (stage 1), cropped to 60% around the furniture | member |
 
+| v-concrete, v-linen, v-gallery | AI, 2026-12, close wall 4:5 | free |
+| v-terracotta, v-slats, v-hanok, v-oak, v-sage, v-charcoal, v-blush, v-headboard, v-zellige, v-studio, v-kids, v-travertine, v-window | AI, 2026-12, close wall 4:5 | member |
+
+## Close walls (`v-*`)
+
+Upright 4:5 photographs at 1600×2000, the camera close to the wall, with furniture only at an
+edge and the wall's own material and light. Rooms whose base or ceiling is out of the picture
+have a negative `floor` (the picture starts above the floor) and `ceiling` at the picture's top.
+
+- `<id>-light.webp` (`light: true`) is the wall's light: its brightness, blurred past the wall's
+  texture and divided by the brightest part of the hanging area. The site multiplies it over
+  the work only, so leaf shadows, window light and a spotlight's fall-off pass over the work.
+  Blur more on walls with a pattern (slats, tiles, panels, concrete), so the pattern stays off
+  the work. Made with `scripts/room-preview/light.py <scene> <out> <blur> <strength>`; cut-outs with `front.py`.
+- `<id>-front.webp` (`front: true`) is a cut-out of what stands in front of the wall (leaves),
+  drawn over the work. Only where a spot reaches behind it.
+
 The close-up rooms are crops, so their `ceiling` is the top of the picture, not a real
 ceiling, and they take only works up to about 55 to 70 cm high.

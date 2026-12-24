@@ -17,6 +17,13 @@ export type Room = {
   paid?: boolean;
   /** What kind of place it is and how it is furnished, for the filters. */
   kind: RoomKind; style: RoomStyle;
+  /**
+   * light: the room has a light map (`<id>-light.webp`), the wall's own light and shadows,
+   * laid over the work so leaf shadows and falling light pass over it.
+   * front: the room has a cut-out (`<id>-front.webp`) of what stands in front of the wall,
+   * drawn over the work.
+   */
+  light?: boolean; front?: boolean;
 };
 
 export const roomKinds = [
@@ -75,12 +82,34 @@ export const rooms: Room[] = [
   { id: "shelf", ko: "수납장 위", en: "Above a sideboard", width: 258, height: 172, floor: 22, ceiling: 149, spots: [{ x: 0, top: 82, maxWidth: 220 }], paid: true, kind: "closeup", style: "natural" },
   { id: "nightstand", ko: "협탁 옆", en: "By a nightstand", width: 255, height: 170, floor: 29, ceiling: 141, spots: [{ x: 45, top: 60, maxWidth: 110 }], paid: true, kind: "closeup", style: "natural" },
   { id: "season", ko: "겨울 거실", en: "Winter living room", width: 429, height: 286, floor: 33, ceiling: 240, spots: [{ x: -10, top: 88, maxWidth: 190 }, { x: 0, top: 162, maxWidth: 340 }], paid: true, kind: "season", style: "natural" },
+  // Close walls, upright 4:5, measured from the furniture and the ceiling or the wall's base.
+  { id: "v-concrete", ko: "노출 콘크리트 벽", en: "Bare concrete wall", width: 272, height: 340, floor: 57, ceiling: 268, spots: [{ x: 27, top: 30, maxWidth: 200 }], kind: "gallery", style: "industrial", light: true },
+  { id: "v-linen", ko: "리넨 소파 위", en: "Above a linen sofa", width: 148, height: 185, floor: -33, ceiling: 218, spots: [{ x: -10, top: 85, maxWidth: 130 }], kind: "living", style: "natural", light: true, front: true },
+  { id: "v-gallery", ko: "갤러리 흰 벽", en: "White gallery wall", width: 376, height: 470, floor: 91, ceiling: 330, spots: [{ x: 0, top: 30, maxWidth: 340 }], kind: "gallery", style: "minimal", light: true },
+  { id: "v-terracotta", ko: "테라코타 벽", en: "Terracotta wall", width: 160, height: 200, floor: 30, ceiling: 169, spots: [{ x: 15, top: 35, maxWidth: 130 }], paid: true, kind: "living", style: "natural", light: true },
+  { id: "v-slats", ko: "우드 루버 벽", en: "Wood slat wall", width: 240, height: 300, floor: 16, ceiling: 284, spots: [{ x: -10, top: 70, maxWidth: 200 }], paid: true, kind: "living", style: "dark", light: true },
+  { id: "v-hanok", ko: "한지 벽", en: "Hanji wall", width: 248, height: 310, floor: 52, ceiling: 229, spots: [{ x: 0, top: 30, maxWidth: 220 }], paid: true, kind: "hanok", style: "korean", light: true },
+  { id: "v-oak", ko: "오크 패널 벽", en: "Oak panel wall", width: 268, height: 335, floor: 61, ceiling: 260, spots: [{ x: 26, top: 40, maxWidth: 200 }], paid: true, kind: "entry", style: "minimal", light: true },
+  { id: "v-sage", ko: "세이지 몰딩 벽", en: "Sage panelled wall", width: 264, height: 330, floor: 19, ceiling: 311, spots: [{ x: -20, top: 95, maxWidth: 150 }, { x: 0, top: 170, maxWidth: 230 }], paid: true, kind: "living", style: "classic", light: true },
+  { id: "v-charcoal", ko: "핀 조명 차콜 벽", en: "Charcoal wall under a spotlight", width: 284, height: 355, floor: 47, ceiling: 270, spots: [{ x: 0, top: 30, maxWidth: 200 }], paid: true, kind: "gallery", style: "dark", light: true },
+  { id: "v-blush", ko: "핑크 회벽 화장대", en: "Blush plaster above a dresser", width: 132, height: 165, floor: -55, ceiling: 220, spots: [{ x: 0, top: 85, maxWidth: 120 }], paid: true, kind: "bedroom", style: "modern", light: true },
+  { id: "v-headboard", ko: "침대 머리맡", en: "Above the bed", width: 148, height: 185, floor: -66, ceiling: 251, spots: [{ x: -5, top: 115, maxWidth: 120 }], paid: true, kind: "bedroom", style: "minimal", light: true },
+  { id: "v-zellige", ko: "타일 벽 카페", en: "Tiled café wall", width: 124, height: 155, floor: -68, ceiling: 223, spots: [{ x: -20, top: 108, maxWidth: 80 }, { x: 0, top: 130, maxWidth: 110 }], paid: true, kind: "cafe", style: "natural", light: true },
+  { id: "v-studio", ko: "흰 벽돌 작업실", en: "White brick studio", width: 212, height: 265, floor: 23, ceiling: 242, spots: [{ x: -15, top: 30, maxWidth: 170 }], paid: true, kind: "study", style: "industrial", light: true },
+  { id: "v-kids", ko: "하늘색 아이방", en: "Blue kids' room", width: 240, height: 300, floor: 38, ceiling: 250, spots: [{ x: -20, top: 60, maxWidth: 180 }], paid: true, kind: "kids", style: "natural", light: true },
+  { id: "v-travertine", ko: "트래버틴 로비 벽", en: "Travertine lobby wall", width: 280, height: 350, floor: -35, ceiling: 385, spots: [{ x: 10, top: 80, maxWidth: 230 }], paid: true, kind: "lobby", style: "modern", light: true, front: true },
+  { id: "v-window", ko: "창빛 드는 벽", en: "Wall in window light", width: 256, height: 320, floor: 43, ceiling: 260, spots: [{ x: 25, top: 40, maxWidth: 190 }], paid: true, kind: "living", style: "minimal", light: true },
 ];
 
 /** The rooms this artist can use: every room for paid members, the others for everyone. */
 export const roomsFor = (paid: boolean) => rooms.filter((room) => paid || !room.paid);
 
 export const roomImage = (room: Room) => `/assets/rooms/${room.id}.webp`;
+export const roomLight = (room: Room) => `/assets/rooms/${room.id}-light.webp`;
+export const roomFront = (room: Room) => `/assets/rooms/${room.id}-front.webp`;
+/** Close walls are upright 4:5 photographs; whole rooms are 3:2. */
+export const isTall = (room: Room) => room.height > room.width;
+export const roomPicture = (room: Room) => isTall(room) ? { width: 1600, height: 2000 } : { width: 1800, height: 1200 };
 
 export type WorkSize = { width: number; height: number };
 const gap = 6;
@@ -116,7 +145,8 @@ export function hang(room: Room, size: WorkSize, center?: number): Hanging | nul
   for (const spot of room.spots) {
     const min = spot.top + gap + size.height / 2, max = ceiling - gap - size.height / 2;
     if (size.width > spot.maxWidth || max < min) continue;
-    const wanted = typeof center === "number" && Number.isFinite(center) ? center : eyeLevel;
+    // Eye level, or a little above the middle of the free wall when a close picture ends lower.
+    const wanted = typeof center === "number" && Number.isFinite(center) ? center : Math.min(eyeLevel, (min + max) / 2 + (max - min) * .15);
     return { room, x: spot.x, min, max, center: Math.min(max, Math.max(min, wanted)) };
   }
   return null;
