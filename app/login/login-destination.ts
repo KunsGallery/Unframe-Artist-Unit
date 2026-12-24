@@ -21,6 +21,7 @@ export function loginDestination(intent?: unknown) {
     case "artist-feedback": return "/dashboard/feedback";
     case "open-table": return "/open-table";
     case "fairs": return "/dashboard/fairs";
+    case "invite": return "/invite";
     default:
       // "fair-{fairId}" returns a gallery to that fair's booth page.
       if (typeof intent === "string" && /^fair-[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(intent)) return `/fairs/${intent.slice(5)}/booth`;

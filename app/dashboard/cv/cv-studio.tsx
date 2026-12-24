@@ -10,7 +10,7 @@ import { useLanguage } from "../../i18n-provider";
 import { tx } from "../../i18n-shared";
 import { db } from "../../firebase-client";
 import { saveArtistCv, useUserProfile } from "../../profile";
-import { activeSealTier } from "../../membership-seal";
+import { useMemberTools } from "../../invites/member-tools";
 import { DashboardSidebar } from "../dashboard-sidebar";
 import { CvSheet } from "../../components/cv-sheet";
 import { cvCategories, cvCategoryOf, cvFonts, cvHeadings, cvSortKey, formatCvLine, fromStoredEntry, groupSelectionLimit, needsGroupSelection, resolveCvSettings, toStoredEntry, validateCvEntry, type CvCategory, type CvEntry, type CvField, type CvSettings } from "../../artist/cv-document";
@@ -46,13 +46,8 @@ export function CvStudio() {
   const { locale } = useLanguage();
   const { user, loading: authLoading } = useAuth();
   const { profile, loading: profileLoading } = useUserProfile(user?.uid);
-  const [paid, setPaid] = useState(false);
-
-  // Paid membership lives on the public profile and is written only by reviewers.
-  useEffect(() => {
-    if (!db || !profile?.publicSlug) { setPaid(false); return; }
-    return onSnapshot(doc(db, "public_profiles", profile.publicSlug), (snapshot) => setPaid(Boolean(activeSealTier(snapshot.data()?.membership))), () => setPaid(false));
-  }, [profile?.publicSlug]);
+  // Paid members, and invited accounts for 30 days, choose the font and leave out the footer.
+  const { tools: paid } = useMemberTools(user?.uid, profile?.publicSlug);
 
   if (authLoading || (user && profileLoading)) return <main className="dashboard-page"><p className="page-wrap">{tx(locale, "Opening your CV…", "CV를 여는 중…")}</p></main>;
   if (!user) return <main className="dashboard-page page-wrap"><Link href="/login">{tx(locale, "Sign in to write your CV", "CV를 쓰려면 로그인해 주세요")}</Link></main>;

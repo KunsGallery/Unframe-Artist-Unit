@@ -6,7 +6,7 @@ import { collection, doc, onSnapshot, query, where } from "firebase/firestore";
 import { hasWorkSize } from "../artist/artist-intake";
 import { db } from "../firebase-client";
 import { tx, type Locale } from "../i18n-shared";
-import { activeSealTier } from "../membership-seal";
+import { useMemberTools } from "../invites/member-tools";
 import type { ArtistSiteWork } from "../profile";
 import { formatPrice, pricePatch, saleState, type SaleDecision } from "../work-sale";
 
@@ -15,13 +15,9 @@ export type WorkSaleContext = { paid: boolean; decisions: SaleDecision[] };
 // The artist's paid status and UNFRAME's decisions. Both stay empty on an error,
 // so a request then simply reads as waiting.
 export function useWorkSale(uid?: string, slug?: string): WorkSaleContext {
-  const [paid, setPaid] = useState(false);
+  // Paid members, and invited accounts for 30 days, can ask to sell in the store.
+  const { tools: paid } = useMemberTools(uid, slug);
   const [decisions, setDecisions] = useState<SaleDecision[]>([]);
-  useEffect(() => {
-    setPaid(false);
-    if (!db || !uid || !slug) return;
-    return onSnapshot(doc(db, "public_profiles", slug), (snapshot) => setPaid(snapshot.data()?.ownerUid === uid && Boolean(activeSealTier(snapshot.data()?.membership))), () => setPaid(false));
-  }, [uid, slug]);
   useEffect(() => {
     setDecisions([]);
     if (!db || !uid) return;

@@ -80,6 +80,8 @@ service cloud.firestore {
       allow create: if isOwner(uid)
         && request.resource.data.email == request.auth.token.email
         && intakeVerificationUnchanged('')
+        // Invites trust this moment, so it can't be backdated.
+        && request.resource.data.get('createdAt', request.time) == request.time
         && request.resource.data.accessStatus in ['open', 'pending']
         && !request.resource.data.keys().hasAny([
           'uauArtistId', 'foundingNumber', 'foundingStatus',
@@ -906,14 +908,16 @@ service cloud.firestore {
         && request.resource.data.balance > 0
         && newEntry(uid, request.resource.data.lastEntry, request.resource.data.balance)
         && (isCommunityAdmin()
-          || isPayout(uid, request.resource.data.lastEntry, getAfter(creditEntry(request.resource.data.lastEntry)).data));
+          || isPayout(uid, request.resource.data.lastEntry, getAfter(creditEntry(request.resource.data.lastEntry)).data)
+          || isReferralPayout(uid, request.resource.data.lastEntry, getAfter(creditEntry(request.resource.data.lastEntry)).data));
 
       allow update: if (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'lastEntry', 'updatedAt'])
           && request.resource.data.balance is int
           && request.resource.data.balance > resource.data.balance
           && newEntry(uid, request.resource.data.lastEntry, request.resource.data.balance - resource.data.balance)
           && (isCommunityAdmin()
-            || isPayout(uid, request.resource.data.lastEntry, getAfter(creditEntry(request.resource.data.lastEntry)).data)))
+            || isPayout(uid, request.resource.data.lastEntry, getAfter(creditEntry(request.resource.data.lastEntry)).data)
+            || isReferralPayout(uid, request.resource.data.lastEntry, getAfter(creditEntry(request.resource.data.lastEntry)).data)))
         // Spending: the balance goes down by one tool's price, never below zero.
         || (isOwner(uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'lastEntry', 'lockedAt', 'updatedAt'])
@@ -953,6 +957,8 @@ service cloud.firestore {
             && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 200)))
           || (request.resource.data.keys().hasOnly(['uid', 'delta', 'reason', 'by', 'createdAt'])
             && isPayout(request.resource.data.uid, entryId, request.resource.data))
+          || (request.resource.data.keys().hasOnly(['uid', 'delta', 'reason', 'ref', 'by', 'createdAt'])
+            && isReferralPayout(request.resource.data.uid, entryId, request.resource.data))
           || (isOwner(request.resource.data.uid)
             && request.resource.data.keys().hasOnly(['uid', 'delta', 'reason', 'chars', 'createdAt'])
             && request.resource.data.reason in spendPrices()
@@ -1681,6 +1687,153 @@ service cloud.firestore {
     }
 
     // Every collection not explicitly listed above is denied by default.
+    // ---- Invites ----
+    // A new account that joins through a member's invite link, or with an UNFRAME code,
+    // gets 30 days of member tools. The payout account then pays the inviter 5 Orbs for
+    // each invited artist whose page is public with 3 or more works, up to 20 people.
+    // Keep the numbers in step with app/invites/model.ts.
+    function invitePath(uid) {
+      return /databases/$(database)/documents/invites/$(uid);
+    }
+
+    function trialPassPath(uid) {
+      return /databases/$(database)/documents/trial_passes/$(uid);
+    }
+
+    function trialEndOk(value) {
+      return value is timestamp
+        && value > request.time + duration.value(30, 'd') - duration.value(10, 'm')
+        && value < request.time + duration.value(30, 'd') + duration.value(10, 'm');
+    }
+
+    // New accounts only: the users document was made in the last 14 days.
+    function newAccount() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && myUser().get('createdAt', null) is timestamp
+        && myUser().createdAt <= request.time
+        && myUser().createdAt > request.time - duration.value(14, 'd');
+    }
+
+    // An invited artist is ready once their page is public with 3 or more works.
+    function inviteeReady(inviteeUid) {
+      let user = get(/databases/$(database)/documents/users/$(inviteeUid)).data;
+      let page = get(/databases/$(database)/documents/public_profiles/$(user.get('publicSlug', '-'))).data;
+      return page.ownerUid == inviteeUid && page.published == true && page.get('siteWorks', []).size() >= 3;
+    }
+
+    function referralEntryId(referrerUid, inviteeUid) {
+      return 'referral_' + referrerUid + '_' + inviteeUid;
+    }
+
+    // The payout account's ledger entry for one invited artist. It goes with the invite
+    // marked rewarded and the inviter's count in the same write, so it happens once.
+    function isReferralPayout(uid, entryId, entry) {
+      return entry.reason == 'referral'
+        && entry.delta == 5
+        && entry.ref is string
+        && entryId == referralEntryId(uid, entry.ref)
+        && entry.by == request.auth.uid
+        && isOrbPayer()
+        && get(/databases/$(database)/documents/users/$(uid)).data.accountType == 'artist'
+        && get(invitePath(entry.ref)).data.referrerUid == uid
+        && get(invitePath(entry.ref)).data.rewarded == false
+        && getAfter(invitePath(entry.ref)).data.rewarded == true;
+    }
+
+    match /invites/{inviteeUid} {
+      allow read: if signedIn()
+        && (inviteeUid == request.auth.uid || resource.data.referrerUid == request.auth.uid || isAdmin());
+
+      allow create: if newAccount()
+        && inviteeUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['inviteeUid', 'inviteeName', 'via', 'referrerUid', 'referrerSlug', 'code', 'trialEndsAt', 'rewarded', 'createdAt'])
+        && request.resource.data.inviteeUid == request.auth.uid
+        && fairText(request.resource.data.inviteeName, 80)
+        && trialEndOk(request.resource.data.trialEndsAt)
+        && getAfter(trialPassPath(inviteeUid)).data.endsAt == request.resource.data.trialEndsAt
+        && request.resource.data.rewarded == false
+        && request.resource.data.createdAt == request.time
+        && ((request.resource.data.via == 'referral'
+            && request.resource.data.code == ''
+            && request.resource.data.referrerUid is string
+            && request.resource.data.referrerUid != request.auth.uid
+            && request.resource.data.referrerSlug is string && request.resource.data.referrerSlug.size() > 0
+            && request.resource.data.referrerSlug != myUser().get('publicSlug', '-')
+            && get(/databases/$(database)/documents/public_profiles/$(request.resource.data.referrerSlug)).data.ownerUid == request.resource.data.referrerUid
+            && get(/databases/$(database)/documents/public_profiles/$(request.resource.data.referrerSlug)).data.published == true)
+          || (request.resource.data.via == 'code'
+            && request.resource.data.referrerUid == ''
+            && request.resource.data.referrerSlug == ''
+            && request.resource.data.code is string
+            && getAfter(/databases/$(database)/documents/invite_codes/$(request.resource.data.code)).data.uses
+              == get(/databases/$(database)/documents/invite_codes/$(request.resource.data.code)).data.uses + 1));
+
+      // Only the payout account marks the reward paid, with the 5 Orbs and the count in the same write.
+      allow update: if isOrbPayer()
+        && resource.data.rewarded == false
+        && resource.data.via == 'referral'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rewarded', 'rewardedAt'])
+        && request.resource.data.rewarded == true
+        && request.resource.data.rewardedAt == request.time
+        && inviteeReady(inviteeUid)
+        && !exists(creditEntry(referralEntryId(resource.data.referrerUid, inviteeUid)))
+        && existsAfter(creditEntry(referralEntryId(resource.data.referrerUid, inviteeUid)))
+        && getAfter(/databases/$(database)/documents/referral_rewards/$(resource.data.referrerUid)).data.lastInvitee == inviteeUid;
+
+      allow delete: if false;
+    }
+
+    // Public: whose member tools are open on an invite, and until when. Nothing else.
+    // The home spotlight and visitors' room previews read it.
+    match /trial_passes/{uid} {
+      allow read: if true;
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['endsAt'])
+        && !exists(invitePath(uid))
+        && existsAfter(invitePath(uid))
+        && request.resource.data.endsAt == getAfter(invitePath(uid)).data.trialEndsAt;
+      allow update, delete: if false;
+    }
+
+    // How many invited artists have earned the inviter Orbs so far.
+    match /referral_rewards/{uid} {
+      allow read: if isOwner(uid) || isAdmin() || isOrbPayer();
+      allow create, update: if isOrbPayer()
+        && request.resource.data.keys().hasOnly(['count', 'lastInvitee', 'updatedAt'])
+        && request.resource.data.count == (resource == null ? 0 : resource.data.count) + 1
+        && request.resource.data.count <= 20
+        && request.resource.data.updatedAt == request.time
+        && get(invitePath(request.resource.data.lastInvitee)).data.referrerUid == uid
+        && get(invitePath(request.resource.data.lastInvitee)).data.rewarded == false
+        && getAfter(invitePath(request.resource.data.lastInvitee)).data.rewarded == true;
+      allow delete: if false;
+    }
+
+    // UNFRAME campaign codes. Anyone may look one up by its exact name.
+    match /invite_codes/{code} {
+      allow get: if true;
+      allow list: if canManageContent();
+      allow create, update: if (canManageContent()
+          && code.matches('^[A-Z0-9][A-Z0-9-]{3,22}[A-Z0-9]$')
+          && request.resource.data.keys().hasOnly(['label', 'active', 'maxUses', 'uses', 'endsOn', 'createdAt', 'updatedAt'])
+          && fairText(request.resource.data.label, 80)
+          && request.resource.data.active is bool
+          && request.resource.data.maxUses is int && request.resource.data.maxUses >= 1 && request.resource.data.maxUses <= 10000
+          && request.resource.data.uses is int
+          && fairDate(request.resource.data.endsOn))
+        // A new account uses the code once, in the same write as its invite.
+        || (newAccount()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uses'])
+          && request.resource.data.uses == resource.data.uses + 1
+          && resource.data.active == true
+          && resource.data.uses < resource.data.maxUses
+          && (resource.data.endsOn == '' || kstDayNumber() <= int(resource.data.endsOn.replace('-', '')))
+          && getAfter(invitePath(request.auth.uid)).data.code == code
+          && !exists(invitePath(request.auth.uid)));
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

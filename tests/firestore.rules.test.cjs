@@ -86,7 +86,7 @@ test("users can create and edit ordinary profile fields but cannot self-approve"
     displayName: "New",
     accountType: "artist",
     accessStatus: "open",
-    createdAt: new Date(),
+    createdAt: serverTimestamp(),
   }));
   await assertSucceeds(updateDoc(doc(owner, "users", "owner"), { displayName: "Updated" }));
   await assertSucceeds(updateDoc(doc(owner, "users", "owner"), { cvSettings: { nameEn: "Owner", birthYear: "1990", font: "sans" } }));

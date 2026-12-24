@@ -6,6 +6,7 @@ import { collection, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/f
 import { Check, Undo2 } from "lucide-react";
 import { formatWorkSize } from "../artist/artist-intake";
 import { MetaLine } from "../components";
+import { inviteStore } from "../invites/store";
 import { db } from "../firebase-client";
 import { tx, type Locale } from "../i18n-shared";
 import { createNotification } from "../notifications";
@@ -34,7 +35,14 @@ export default function WorkSalePanel({ users, profiles, canReview, adminUid, lo
     return () => stops.forEach((stop) => stop());
   }, []);
 
-  const rows = useMemo(() => saleRows(users, profiles, decisions).sort((a, b) => order[a.state] - order[b.state]), [users, profiles, decisions]);
+  // Invited accounts can ask to sell while their 30 days of member tools are open.
+  const [trialUids, setTrialUids] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!db) return;
+    void inviteStore(db).activePasses().then((uids) => setTrialUids(new Set(uids))).catch(() => setTrialUids(new Set()));
+  }, []);
+
+  const rows = useMemo(() => saleRows(users, profiles, decisions, trialUids).sort((a, b) => order[a.state] - order[b.state]), [users, profiles, decisions, trialUids]);
   const waiting = rows.filter((row) => row.state === "requested").length;
 
   async function decide(row: SaleRow, status: SaleDecision["status"]) {

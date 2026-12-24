@@ -41,10 +41,11 @@ export function saleState(work: ArtistSiteWork, decision?: SaleDecision): SaleSt
   return current ? decision.status : "requested";
 }
 
-export function saleRows(users: Loose[], profiles: Loose[], decisions: SaleDecision[]): SaleRow[] {
+/** trialUids: accounts whose invite still opens member tools. */
+export function saleRows(users: Loose[], profiles: Loose[], decisions: SaleDecision[], trialUids: ReadonlySet<string> = new Set()): SaleRow[] {
   return users.flatMap((user) => {
     const profile = profiles.find((item) => item.id === user.publicSlug && item.ownerUid === user.id);
-    if (!profile || !activeSealTier(profile.membership) || !Array.isArray(user.siteWorks)) return [];
+    if (!profile || !(activeSealTier(profile.membership) || trialUids.has(user.id)) || !Array.isArray(user.siteWorks)) return [];
     return (user.siteWorks as ArtistSiteWork[]).flatMap((work) => {
       const decision = decisions.find((item) => item.ownerUid === user.id && item.workId === work.id);
       const state = saleState(work, decision);
