@@ -53,6 +53,23 @@ test("what the artist already wrote is never replaced, even when picked", () => 
   assert.deepEqual(patch.siteWorks.map((work) => work.id), ["a", "b", "join-app2-1"]);
 });
 
+test("links typed by hand are read for what they are", () => {
+  const read = (...links) => { const { instagram, website } = model.readJoinFound({ profile: { snsLink: links[0] }, applications: [{ id: "a", otherLink: links[1] }] }); return [instagram, website]; };
+  assert.deepEqual(read("www.instagram.com/foo", ""), ["foo", ""]);
+  assert.deepEqual(read("https://instagram.com/foo?igsh=1", "blog.example.com/me"), ["foo", "https://blog.example.com/me"]);
+  assert.deepEqual(read("www.mysite.com", "https://instagram.com/real"), ["real", "https://www.mysite.com"]);
+  assert.deepEqual(read("kim.studio", ""), ["kim.studio", ""]);
+  assert.deepEqual(read("https://www.instagram.com/p/abc/", ""), ["", ""]);
+});
+
+test("untitled works are told apart by size", () => {
+  const untitled = (size, index) => ({ index, title: "무제", material: "유채", year: "2024", size });
+  const three = model.readJoinFound({ applications: [{ id: "n", works: [untitled("53 x 45 cm", 0), untitled("53 x 45 cm", 1), untitled("100 x 80 cm", 2)] }, { id: "o", works: [untitled("53 x 45 cm", 0)] }] });
+  assert.deepEqual(model.workChoices(three, null).map((item) => item.id), ["join-n-0", "join-n-1", "join-n-2"]);
+  assert.deepEqual(model.workChoices(three, { siteWorks: [{ id: "z", title: "무제", year: "2024", dimensions: "100 × 80 cm" }] }).map((item) => item.taken), [false, false, true]);
+  assert.deepEqual(model.workChoices(three, { siteWorks: [{ id: "z", title: "무제" }] }).map((item) => item.taken), [true, true, true]);
+});
+
 test("importing twice adds nothing, and unticked items stay out", () => {
   const work = model.toSiteWork(found.works[0]);
   const again = model.importPatch(found, [], [work], { siteWorks: [work] });

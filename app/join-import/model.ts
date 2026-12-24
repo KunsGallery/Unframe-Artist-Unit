@@ -28,6 +28,19 @@ const text = (value: unknown) => (typeof value === "string" ? value.trim() : "")
 const first = (...values: unknown[]) => values.map(text).find(Boolean) || "";
 const hangul = /[가-힣]/;
 
+// People type these links by hand: with or without https://, or only the handle.
+const bareSite = /^(www\.\S+|[^\s@/]+\.(com|net|org|kr|io|me|co)(\/\S*)?)$/i;
+function instagramOf(link: string) {
+  const address = link.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
+  if (address) return /^(p|reel|reels|stories|explore)$/i.test(address[1]) ? "" : address[1];
+  if (!link.startsWith("@") && (link.includes("/") || bareSite.test(link))) return "";
+  return isInstagramHandle(link) ? normalizeInstagram(link) : "";
+}
+function websiteOf(link: string) {
+  if (/instagram\.com/i.test(link)) return "";
+  return isWebUrl(link) ? link : bareSite.test(link) ? `https://${link}` : "";
+}
+
 /** Reads join's answer. The newest application comes first, and wins over the older ones. */
 export function readJoinFound(answer: unknown): JoinFound {
   const profile = record(record(answer).profile);
@@ -35,8 +48,6 @@ export function readJoinFound(answer: unknown): JoinFound {
   const from = (key: string) => applications.map((item) => item[key]);
   const names = [profile.realName, ...from("name")].map(text).filter(Boolean);
   const links = [profile.snsLink, ...from("snsLink"), ...from("otherLink")].map(text).filter(Boolean);
-  const isInstagram = (link: string) => /instagram\.com\//i.test(link) || link.startsWith("@") || (!isWebUrl(link) && !link.includes("/") && isInstagramHandle(link));
-  const instagram = links.find(isInstagram);
   const birthYear = [profile.birthYear, ...from("birthYear")].map(text).find((year) => /^(19|20)\d{2}$/.test(year)) || "";
   return {
     legalNameKo: names.find((name) => hangul.test(name)) || "",
@@ -44,8 +55,8 @@ export function readJoinFound(answer: unknown): JoinFound {
     birthYear,
     phone: first(profile.phone, ...from("phone")),
     stageName: first(profile.stageName, ...from("stageName")),
-    instagram: instagram && isInstagramHandle(instagram.split("?")[0]) ? normalizeInstagram(instagram.split("?")[0]) : "",
-    website: links.find((link) => isWebUrl(link) && !isInstagram(link)) || "",
+    instagram: first(...links.map(instagramOf)),
+    website: first(...links.map(websiteOf)),
     statement: first(...from("artistStatement")),
     works: applications.flatMap((item) => list(item.works).filter((work) => text(work.title)).map((work) => ({
       applicationId: text(item.id), index: Number(work.index) || 0,
@@ -57,6 +68,16 @@ export function readJoinFound(answer: unknown): JoinFound {
 
 const sameTitle = (value?: string) => (value || "").replace(/\s+/g, "").toLowerCase();
 export const importedWorkId = (work: JoinWork) => `join-${work.applicationId}-${work.index}`;
+
+const measures = (...values: unknown[]) => (values.join(" ").match(/\d+(\.\d+)?/g) || []).map(Number).sort((a, b) => a - b).join("x");
+
+/** Many works are called "무제", so the size decides when both sides have one. */
+function isSameWork(work: JoinWork, item: ArtistSiteWork) {
+  if (item.id === importedWorkId(work)) return true;
+  if (sameTitle(item.title) !== sameTitle(work.title) || (item.year && work.year && item.year !== work.year)) return false;
+  const [here, there] = [measures(item.sizeHeight, item.sizeWidth, item.sizeDepth) || measures(item.dimensions), measures(work.size)];
+  return !here || !there || here === there;
+}
 
 function currentValue(current: Current, key: FieldKey) {
   const intake = current?.artistIntake;
@@ -74,14 +95,14 @@ export function fieldChoices(found: JoinFound, current: Current): FieldChoice[] 
 
 export function workChoices(found: JoinFound, current: Current): WorkChoice[] {
   const works = current?.siteWorks || [];
-  const seen = new Set<string>();
+  const seen = new Map<string, string>();
   return found.works.flatMap((work) => {
-    // The same work sent with two applications is offered once.
+    // The same work sent with two applications is offered once; look-alikes within one application all stay.
     const label = `${sameTitle(work.title)}|${work.year}|${work.size}`;
-    if (seen.has(label)) return [];
-    seen.add(label);
+    if (seen.has(label) && seen.get(label) !== work.applicationId) return [];
+    seen.set(label, work.applicationId);
     const id = importedWorkId(work);
-    return [{ id, work, taken: works.some((item) => item.id === id || (sameTitle(item.title) === sameTitle(work.title) && (!item.year || !work.year || item.year === work.year))) }];
+    return [{ id, work, taken: works.some((item) => isSameWork(work, item)) }];
   });
 }
 

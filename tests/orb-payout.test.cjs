@@ -105,6 +105,12 @@ test("switching on makes the account once and says when the rules are missing", 
   assert.equal(await payout.startPayout("super"), "on");
   assert.equal(await payout.stopPayout("super"), "off");
   assert.equal(await payout.startPayout("super"), "on");
+  world();
+  process.env.IMWEB_CLIENT_SECRET = "";
+  assert.equal(await payout.payoutState("super"), "unavailable");
+  process.env.IMWEB_CLIENT_SECRET = "example-secret";
+  world({ account: false });
+  assert.equal(await payout.payoutState("super"), "old", "a changed secret never reads as off");
   world({ account: false, registered: false, rulesLive: false });
   assert.equal(await payout.startPayout("super"), "rules");
   state = world({ account: false, registered: false });
