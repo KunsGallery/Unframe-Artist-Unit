@@ -58,12 +58,12 @@ export type RoomKind = typeof roomKinds[number]["id"];
 export type RoomStyle = typeof roomStyles[number]["id"];
 
 export const rooms: Room[] = [
-  { id: "living", ko: "거실", en: "Living room", width: 456, height: 304, floor: 49, ceiling: 239, spots: [{ x: 0, top: 75, maxWidth: 380 }], kind: "living", style: "natural" },
-  { id: "bedroom", ko: "침실", en: "Bedroom", width: 456, height: 304, floor: 43, ceiling: 239, spots: [{ x: 0, top: 106, maxWidth: 400 }], kind: "bedroom", style: "natural" },
-  { id: "study", ko: "서재", en: "Study", width: 420, height: 280, floor: 36, ceiling: 232, spots: [{ x: 0, top: 110, maxWidth: 380 }], kind: "study", style: "minimal" },
-  { id: "office", ko: "사무실", en: "Office", width: 525, height: 350, floor: 51, ceiling: 282, spots: [{ x: 0, top: 92, maxWidth: 480 }], kind: "office", style: "modern" },
-  { id: "gallery", ko: "전시장", en: "Gallery", width: 795, height: 530, floor: 133, ceiling: 360, spots: [{ x: 0, top: 30, maxWidth: 720 }], kind: "gallery", style: "minimal" },
-  { id: "concrete", ko: "콘크리트 벽", en: "Concrete wall", width: 870, height: 580, floor: 148, ceiling: 402, spots: [{ x: 0, top: 30, maxWidth: 780 }], kind: "gallery", style: "industrial" },
+  { id: "living", ko: "거실", en: "Living room", width: 456, height: 304, floor: 49, ceiling: 239, spots: [{ x: 0, top: 75, maxWidth: 380 }], paid: true, kind: "living", style: "natural" },
+  { id: "bedroom", ko: "침실", en: "Bedroom", width: 456, height: 304, floor: 43, ceiling: 239, spots: [{ x: 0, top: 106, maxWidth: 400 }], paid: true, kind: "bedroom", style: "natural" },
+  { id: "study", ko: "서재", en: "Study", width: 420, height: 280, floor: 36, ceiling: 232, spots: [{ x: 0, top: 110, maxWidth: 380 }], paid: true, kind: "study", style: "minimal" },
+  { id: "office", ko: "사무실", en: "Office", width: 525, height: 350, floor: 51, ceiling: 282, spots: [{ x: 0, top: 92, maxWidth: 480 }], paid: true, kind: "office", style: "modern" },
+  { id: "gallery", ko: "전시장", en: "Gallery", width: 795, height: 530, floor: 133, ceiling: 360, spots: [{ x: 0, top: 30, maxWidth: 720 }], paid: true, kind: "gallery", style: "minimal" },
+  { id: "concrete", ko: "콘크리트 벽", en: "Concrete wall", width: 870, height: 580, floor: 148, ceiling: 402, spots: [{ x: 0, top: 30, maxWidth: 780 }], paid: true, kind: "gallery", style: "industrial" },
   { id: "apartment", ko: "아파트 거실", en: "Apartment living room", width: 417, height: 278, floor: 34, ceiling: 230, spots: [{ x: 15, top: 75, maxWidth: 330 }], kind: "living", style: "modern" },
   { id: "entry", ko: "현관 복도", en: "Hallway", width: 471, height: 314, floor: 41, ceiling: 240, spots: [{ x: -71, top: 114, maxWidth: 160 }, { x: 0, top: 114, maxWidth: 360 }], kind: "entry", style: "minimal" },
   { id: "hanok", ko: "한옥", en: "Hanok", width: 411, height: 274, floor: 34, ceiling: 207, spots: [{ x: 0, top: 60, maxWidth: 230 }], paid: true, kind: "hanok", style: "korean" },
@@ -101,7 +101,11 @@ export const rooms: Room[] = [
   { id: "v-window", ko: "창빛 드는 벽", en: "Wall in window light", width: 256, height: 320, floor: 43, ceiling: 260, spots: [{ x: 25, top: 40, maxWidth: 190 }], paid: true, kind: "living", style: "minimal", light: true },
 ];
 
-/** The rooms this artist can use: every room for paid members, the others for everyone. */
+/**
+ * The rooms this artist can use: every room for paid members, the free ones for everyone.
+ * Five are free (2026-12-24): the close gallery, linen sofa and concrete walls, the apartment
+ * living room and the hallway. New rooms are added as member rooms.
+ */
 export const roomsFor = (paid: boolean) => rooms.filter((room) => paid || !room.paid);
 
 export const roomImage = (room: Room) => `/assets/rooms/${room.id}.webp`;
