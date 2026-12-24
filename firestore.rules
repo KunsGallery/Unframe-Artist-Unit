@@ -857,6 +857,27 @@ service cloud.firestore {
       return {};
     }
 
+    // Orbs the site pays by itself. The server signs in as one payout account; a super
+    // admin registers it in private_integrations/orb_payout. Beyond what any new member can do, that account
+    // can write only these reasons, at exactly these amounts, once per artist. Matches app/orb-payout/model.ts.
+    function payoutAmounts() {
+      return {'join_import': 3};
+    }
+
+    function isOrbPayer() {
+      return signedIn()
+        && get(/databases/$(database)/documents/private_integrations/orb_payout).data.uid == request.auth.uid;
+    }
+
+    function isPayout(uid, entryId, entry) {
+      return entry.reason in payoutAmounts()
+        && entry.delta == payoutAmounts()[entry.reason]
+        && entryId == entry.reason + '_' + uid
+        && entry.by == request.auth.uid
+        && get(/databases/$(database)/documents/users/$(uid)).data.accountType == 'artist'
+        && isOrbPayer();
+    }
+
     function creditWallet(uid) {
       return /databases/$(database)/documents/credit_wallets/$(uid);
     }
@@ -880,17 +901,19 @@ service cloud.firestore {
     match /credit_wallets/{uid} {
       allow read: if isOwner(uid) || isAdmin();
 
-      allow create: if isCommunityAdmin()
-        && request.resource.data.keys().hasOnly(['balance', 'lastEntry', 'updatedAt'])
+      allow create: if request.resource.data.keys().hasOnly(['balance', 'lastEntry', 'updatedAt'])
         && request.resource.data.balance is int
         && request.resource.data.balance > 0
-        && newEntry(uid, request.resource.data.lastEntry, request.resource.data.balance);
+        && newEntry(uid, request.resource.data.lastEntry, request.resource.data.balance)
+        && (isCommunityAdmin()
+          || isPayout(uid, request.resource.data.lastEntry, getAfter(creditEntry(request.resource.data.lastEntry)).data));
 
-      allow update: if (isCommunityAdmin()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'lastEntry', 'updatedAt'])
+      allow update: if (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'lastEntry', 'updatedAt'])
           && request.resource.data.balance is int
           && request.resource.data.balance > resource.data.balance
-          && newEntry(uid, request.resource.data.lastEntry, request.resource.data.balance - resource.data.balance))
+          && newEntry(uid, request.resource.data.lastEntry, request.resource.data.balance - resource.data.balance)
+          && (isCommunityAdmin()
+            || isPayout(uid, request.resource.data.lastEntry, getAfter(creditEntry(request.resource.data.lastEntry)).data)))
         // Spending: the balance goes down by one tool's price, never below zero.
         || (isOwner(uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'lastEntry', 'lockedAt', 'updatedAt'])
@@ -928,6 +951,8 @@ service cloud.firestore {
             && request.resource.data.delta <= 100
             && request.resource.data.by == request.auth.uid
             && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 200)))
+          || (request.resource.data.keys().hasOnly(['uid', 'delta', 'reason', 'by', 'createdAt'])
+            && isPayout(request.resource.data.uid, entryId, request.resource.data))
           || (isOwner(request.resource.data.uid)
             && request.resource.data.keys().hasOnly(['uid', 'delta', 'reason', 'chars', 'createdAt'])
             && request.resource.data.reason in spendPrices()
@@ -1398,6 +1423,8 @@ service cloud.firestore {
     // Store connection. Tokens inside are encrypted with a server-only secret.
     match /private_integrations/{integrationId} {
       allow read, write: if isSuperAdmin();
+      // The payout account may check its own registration, which holds no secret.
+      allow get: if integrationId == 'orb_payout' && signedIn() && resource.data.uid == request.auth.uid;
     }
 
     match /counters/{counterId} {
