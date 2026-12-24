@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { linkWithPopup } from "firebase/auth";
 import { ArrowRight, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../auth-provider";
 import type { T } from "../../components/work-fields";
 import { useLanguage } from "../../i18n-provider";
@@ -48,6 +48,10 @@ export function JoinImport() {
   const chosen = chosenFields.length + chosenWorks.length;
   const open = fields.some((item) => !item.taken) || works.some((item) => !item.taken);
 
+  // Each step is a new page to read, so start it at the top.
+  const page = stage === "choose" || stage === "done" ? stage : "";
+  useEffect(() => { if (page) window.scrollTo({ top: 0 }); }, [page]);
+
   if (authLoading || (user && loading)) return <main className="dashboard-page"><p className="page-wrap">{t("여는 중…", "Opening…")}</p></main>;
   if (!user) return <main className="dashboard-page page-wrap"><Link href="/login">{t("join 정보를 불러오려면 로그인해 주세요", "Sign in to bring in your details")}</Link></main>;
   const shell = (content: React.ReactNode) => <main className="dashboard-page start-page"><div className="dashboard-wrap"><DashboardSidebar active="start" /><section className="dashboard-main start-wizard join-import"><h1>{t("join 정보 불러오기", "Bring in your join details")}</h1>{content}</section></div></main>;
@@ -87,7 +91,7 @@ export function JoinImport() {
     try {
       const saved = await runImport(user!, found, chosenFields.map((item) => item.key), chosenWorks.map((item) => item.work), setPhoto);
       // The details are in; if only this last note fails, the artist can press it again on the last page.
-      const orbs = await finishImport(user!).catch(() => null);
+      const orbs = await finishImport(user!).catch(() => finishImport(user!)).catch(() => null);
       setResult({ ...saved, orbs });
       setStage("done");
     } catch { setError(t("저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.", "Could not save. Try again in a moment.")); setStage("choose"); }
