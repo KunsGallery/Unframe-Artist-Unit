@@ -8,7 +8,7 @@ import type { T } from "../components/work-fields";
 import { useLanguage } from "../i18n-provider";
 import { tx } from "../i18n-shared";
 import { finishImport, findJoinInfo, ImportError, runImport, useAuth, useUserProfile, type ImportProblem } from "./mock";
-import { fieldChoices, importOrbs, workChoices, type JoinFound } from "../join-import/model";
+import { fieldChoices, importOrbs, workChoices, type ImportOrbs, type JoinFound } from "../join-import/model";
 import { authProvider } from "../login/providers";
 import { DashboardSidebar } from "../dashboard/dashboard-sidebar";
 import { ImportChoices } from "../dashboard/import/import-choices";
@@ -37,7 +37,8 @@ export function JoinImport() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [error, setError] = useState("");
   const [photo, setPhoto] = useState(0);
-  const [result, setResult] = useState<{ count: number; withoutPhoto: string[]; orbs: boolean | null } | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [result, setResult] = useState<{ count: number; withoutPhoto: string[]; orbs: ImportOrbs } | null>(null);
 
   const fields = useMemo(() => found ? fieldChoices(found, profile) : [], [found, profile]);
   const works = useMemo(() => found ? workChoices(found, profile) : [], [found, profile]);
@@ -89,15 +90,21 @@ export function JoinImport() {
     try {
       const saved = await runImport(user!, found, chosenFields.map((item) => item.key), chosenWorks.map((item) => item.work), setPhoto);
       // The details are in; if only this last note fails, the artist can press it again on the last page.
-      const orbs = await finishImport(user!).catch(() => finishImport(user!)).catch(() => null);
+      const orbs = await finishImport(user!).catch(() => finishImport(user!)).catch((): ImportOrbs => "waiting");
       setResult({ ...saved, orbs });
       setStage("done");
     } catch { setError(t("저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.", "Could not save. Try again in a moment.")); setStage("choose"); }
   }
 
   async function askOrbs() {
-    setError("");
-    try { const orbs = await finishImport(user!); setResult((current) => current && { ...current, orbs }); } catch (caught) { show(caught); }
+    setError(""); setAsking(true);
+    try {
+      const orbs = await finishImport(user!);
+      setResult((current) => ({ count: 0, withoutPhoto: [], ...current, orbs }));
+      setStage("done");
+      if (orbs === "waiting" && result) setError(t("아직 넣지 못했어요. 잠시 뒤 다시 눌러 주세요.", "Not yet. Please try again in a moment."));
+    } catch (caught) { show(caught); }
+    setAsking(false);
   }
 
   const toggle = (id: string) => setPicked((current) => { const next = new Set(current); if (!next.delete(id)) next.add(id); return next; });
@@ -106,8 +113,13 @@ export function JoinImport() {
   if (stage === "done" && result) return shell(<section className="start-card" role="status">
     <h2>{result.count > 0 ? t(`${result.count}가지를 가져왔어요.`, `${result.count} items are in your profile.`) : t("새로 가져올 정보가 없었어요.", "There was nothing new to bring in.")}</h2>
     {result.withoutPhoto.length > 0 && <p className="start-note">{t(`사진을 옮기지 못한 작품이 있어요: ${result.withoutPhoto.join(", ")}. '내 작품'에서 사진만 올려 주세요.`, `These works came without a photo: ${result.withoutPhoto.join(", ")}. Add it in My works.`)}</p>}
-    <p>{result.orbs ? t(`추가 오브 ${importOrbs}개는 UNFRAME이 확인한 뒤 넣어 드려요.`, `UNFRAME will add your ${importOrbs} extra Orbs after a quick check.`) : result.orbs === false ? t("이 join 정보로는 추가 오브를 이미 받았어요.", "The extra Orbs for these join details were already used.") : t("추가 오브를 아직 신청하지 못했어요.", "The extra Orbs have not been requested yet.")}</p>
-    {result.orbs === null && <button type="button" className="button" onClick={() => void askOrbs()}>{t("추가 오브 신청하기", "Request the Orbs")}</button>}
+    <p>{{
+      paid: t(`추가 오브 ${importOrbs}개가 들어왔어요.`, `Your ${importOrbs} extra Orbs are in your wallet.`),
+      already: t(`추가 오브 ${importOrbs}개는 이미 받으셨어요.`, `You already have your ${importOrbs} extra Orbs.`),
+      used: t("이 join 정보로는 다른 U.A.U 계정에서 추가 오브를 이미 받았어요.", "Another U.A.U account already received the extra Orbs for these join details."),
+      waiting: t(`추가 오브 ${importOrbs}개를 아직 넣지 못했어요. 가져온 정보는 잘 저장되어 있으니, 아래 버튼을 눌러 다시 받아 주세요. 계속 안 되면 UNFRAME이 확인해서 넣어 드려요.`, `Your ${importOrbs} extra Orbs are not in yet. Your details are saved; press below to try again. If it keeps failing, UNFRAME will add them for you.`),
+    }[result.orbs]}</p>
+    {result.orbs === "waiting" && <button type="button" className="button" disabled={asking} onClick={() => void askOrbs()}>{asking ? t("넣는 중…", "Adding…") : t(`오브 ${importOrbs}개 다시 받기`, `Get the ${importOrbs} Orbs`)}</button>}
     {alert}
     <div className="start-review-actions"><Link className="button button-blue" href="/dashboard/start">{t("프로필 이어서 채우기", "Continue your profile")} <ArrowRight size={14} /></Link><Link className="button" href="/dashboard/works">{t("내 작품 보기", "See my works")}</Link></div>
   </section>);
@@ -120,9 +132,9 @@ export function JoinImport() {
       {alert}
       <div className="start-foot">
         <button type="button" className="button" disabled={stage === "saving"} onClick={() => { setStage("intro"); setFound(null); setError(""); }}>{t("그만두기", "Cancel")}</button>
-        <button type="button" className="button button-blue" disabled={!chosen || stage === "saving"} onClick={() => void bring()}>{stage === "saving"
+        <button type="button" className="button button-blue" disabled={(open && !chosen) || stage === "saving" || asking} onClick={() => void (open ? bring() : askOrbs())}>{stage === "saving"
           ? chosenWorks.length && photo < chosenWorks.length ? t(`작품 사진 옮기는 중 ${photo + 1}/${chosenWorks.length}`, `Copying photo ${photo + 1}/${chosenWorks.length}`) : t("저장 중…", "Saving…")
-          : open ? t(`고른 ${chosen}가지 가져오기`, `Bring in ${chosen}`) : t("가져올 새 정보가 없어요", "Nothing new")}</button>
+          : open ? t(`고른 ${chosen}가지 가져오기`, `Bring in ${chosen}`) : asking ? t("넣는 중…", "Adding…") : t(`추가 오브 ${importOrbs}개 받기`, `Get ${importOrbs} extra Orbs`)}</button>
       </div>
     </section>
   </>);

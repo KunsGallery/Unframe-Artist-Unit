@@ -2,11 +2,14 @@
 // Nothing here overwrites: a value goes in only where the profile is still empty,
 // and a work only when it isn't there yet.
 import { isInstagramHandle, isWebUrl, normalizeInstagram, withWorkSize, type ArtistIntake } from "../artist/artist-intake";
+import { payoutAmounts, payoutEntryId, type PayoutResult } from "../orb-payout/model";
 import type { ArtistSiteWork, UauUserProfile } from "../profile";
 
-export const importOrbs = 3;
+export const importOrbs = payoutAmounts.join_import;
 /** One fixed ledger id per artist, so the thank-you can only ever be written once. */
-export const importEntryId = (uid: string) => `join_import_${uid}`;
+export const importEntryId = (uid: string) => payoutEntryId("join_import", uid);
+/** used: another U.A.U account already took the thank-you for the same join details. */
+export type ImportOrbs = PayoutResult | "used";
 export const importGrantRef = "join-import";
 
 export type JoinWork = { applicationId: string; index: number; title: string; material: string; year: string; size: string; previewUrl: string };

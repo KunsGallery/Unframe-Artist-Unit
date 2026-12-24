@@ -7,7 +7,7 @@ import { firestoreValues } from "../firestore-values";
 import { makeImageVariants } from "../image-variants";
 import { withoutMembership, type ArtistSiteWork, type UauUserProfile } from "../profile";
 import { uploadToR2 } from "../r2-upload";
-import { importPatch, readJoinFound, toSiteWork, type FieldKey, type JoinFound, type JoinWork } from "./model";
+import { importPatch, readJoinFound, toSiteWork, type FieldKey, type ImportOrbs, type JoinFound, type JoinWork } from "./model";
 
 export type ImportProblem = "sign-in" | "no-google" | "no-account" | "no-data" | "busy" | "failed";
 export class ImportError extends Error { constructor(readonly code: ImportProblem) { super(code); } }
@@ -25,8 +25,11 @@ async function askIndex(user: User, action: "preview" | "complete" | "list") {
 
 export const findJoinInfo = async (user: User) => readJoinFound(await askIndex(user, "preview"));
 
-/** Tells join the import is finished. True when the thank-you Orbs are still to come. */
-export const finishImport = async (user: User) => (await askIndex(user, "complete")).orbs === true;
+/** Tells join the import is finished; the server then adds the thank-you Orbs. */
+export async function finishImport(user: User): Promise<ImportOrbs> {
+  const { orbs } = await askIndex(user, "complete");
+  return orbs === "paid" || orbs === "already" || orbs === "used" ? orbs : "waiting";
+}
 
 export async function listImports(user: User) {
   const { imports } = await askIndex(user, "list");

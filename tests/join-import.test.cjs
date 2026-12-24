@@ -9,7 +9,7 @@ function loadSource(path, deps = {}) {
   return module.exports;
 }
 const intake = loadSource("app/artist/artist-intake.ts");
-const model = loadSource("app/join-import/model.ts", { "../artist/artist-intake": intake });
+const model = loadSource("app/join-import/model.ts", { "../artist/artist-intake": intake, "../orb-payout/model": loadSource("app/orb-payout/model.ts") });
 const server = loadSource("app/server/join-import.ts");
 
 // Made-up artist: nothing here comes from a real application.

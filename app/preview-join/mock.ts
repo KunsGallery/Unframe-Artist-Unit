@@ -2,7 +2,7 @@
 // PREVIEW ONLY: a made-up artist, so the import can be clicked through without signing in. Never merge this branch.
 import type { User } from "firebase/auth";
 import type { UauUserProfile } from "../profile";
-import { readJoinFound, type FieldKey, type JoinFound, type JoinWork } from "../join-import/model";
+import { readJoinFound, type FieldKey, type ImportOrbs, type JoinFound, type JoinWork } from "../join-import/model";
 export type { ImportProblem } from "../join-import/client";
 export { ImportError } from "../join-import/client";
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -23,4 +23,6 @@ export async function runImport(_user: User, _found: JoinFound, picked: FieldKey
   onPhoto(works.length);
   return { count: picked.length + works.length, withoutPhoto: [] as string[] };
 }
-export async function finishImport(_user: User) { await wait(300); return true; }
+let presses = 0;
+// The first try fails on purpose, so both endings can be seen.
+export async function finishImport(_user: User): Promise<ImportOrbs> { await wait(300); presses += 1; return presses < 2 ? "waiting" : "paid"; }
