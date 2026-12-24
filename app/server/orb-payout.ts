@@ -91,7 +91,7 @@ export async function payoutState(adminToken: string): Promise<PayoutState> {
   if (!login) return "unavailable";
   if (!saved) return "off";
   const session = await identity("signInWithPassword", login);
-  if (!session || session.uid !== saved.data.uid) return "off";
+  if (!session || session.uid !== saved.data.uid) return "old";
   // The new rules let the payout account read its own registration, so this shows whether they are live.
   try { return (await readRecord(session.idToken, ...registration)) ? "on" : "rules"; } catch { return "rules"; }
 }

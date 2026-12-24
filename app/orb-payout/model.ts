@@ -9,5 +9,8 @@ export const payoutEntryId = (reason: PayoutReason, uid: string) => `${reason}_$
 /** paid: added just now. already: this artist had it before. waiting: not possible yet; press again or let UNFRAME pay. */
 export type PayoutResult = "paid" | "already" | "waiting";
 
-/** rules: switched on, but the new Firestore rules are not live yet. unavailable: the server secret is missing. */
-export type PayoutState = "off" | "rules" | "on" | "unavailable";
+/**
+ * rules: switched on, but the new Firestore rules are not live yet. unavailable: the server secret is missing.
+ * old: an account from an earlier secret is still registered, so it should be replaced or switched off.
+ */
+export type PayoutState = "off" | "old" | "rules" | "on" | "unavailable";

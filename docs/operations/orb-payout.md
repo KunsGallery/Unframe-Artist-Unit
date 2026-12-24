@@ -20,7 +20,7 @@ The site can pay Orbs by itself, with no person pressing a button. Today there i
 
 Until then, and whenever a payment fails, the artist sees a button to try again and stays on the list in `/admin/programs`, where staff can pay by hand. Both ways use the same entry id, so nobody is paid twice.
 
-끄기 removes the registration and stops payment at once. If `IMWEB_CLIENT_SECRET` is ever replaced, press 자동 지급 켜기 again.
+끄기 removes the registration and stops payment at once. If `IMWEB_CLIENT_SECRET` is ever replaced, press 자동 지급 켜기 again at once: until then the account made from the old secret stays registered, and the screen says so.
 
 ## Adding another reason
 

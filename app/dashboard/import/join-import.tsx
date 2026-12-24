@@ -50,7 +50,7 @@ export function JoinImport() {
   const open = fields.some((item) => !item.taken) || works.some((item) => !item.taken);
 
   // Each step is a new page to read, so start it at the top.
-  const page = stage === "choose" || stage === "done" ? stage : "";
+  const page = stage === "saving" ? "choose" : stage === "choose" || stage === "done" ? stage : "";
   useEffect(() => { if (page) window.scrollTo({ top: 0 }); }, [page]);
 
   if (authLoading || (user && loading)) return <main className="dashboard-page"><p className="page-wrap">{t("여는 중…", "Opening…")}</p></main>;
@@ -91,8 +91,12 @@ export function JoinImport() {
     setStage("saving"); setError(""); setPhoto(0);
     try {
       const saved = await runImport(user!, found, chosenFields.map((item) => item.key), chosenWorks.map((item) => item.work), setPhoto);
-      // The details are in; if only this last note fails, the artist can press it again on the last page.
-      const orbs = await finishImport(user!).catch(() => finishImport(user!)).catch((): ImportOrbs => "waiting");
+      // The details are in; if only this last step fails, the artist can press it again on the last page.
+      // "already" on the second try means the first one paid and only its answer was lost.
+      const orbs = await finishImport(user!).catch(async (): Promise<ImportOrbs> => {
+        const second = await finishImport(user!).catch((): ImportOrbs => "waiting");
+        return second === "already" ? "paid" : second;
+      });
       setResult({ ...saved, orbs });
       setStage("done");
     } catch { setError(t("저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.", "Could not save. Try again in a moment.")); setStage("choose"); }

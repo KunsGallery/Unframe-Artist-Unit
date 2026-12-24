@@ -210,9 +210,13 @@ function JoinImportOrbs({ uid, busy, run, t, superAdmin }: Shared & { superAdmin
   }, [user]);
   useEffect(() => { void load(); }, [load]);
   const payAll = () => run("join-import", async () => {
-    let paid = 0;
-    try { for (const artist of waiting || []) { await grantImportOrbs(db!, uid, artist.uid); paid += 1; } } finally { await load(); }
-    return t(`${paid}명에게 오브 ${importOrbs}개씩 지급했어요.`, `Gave ${importOrbs} Orbs to ${paid} artists.`);
+    let paid = 0, missed = 0;
+    for (const artist of waiting || []) {
+      // One refusal, for example someone just paid automatically, must not stop the others.
+      try { await grantImportOrbs(db!, uid, artist.uid); paid += 1; } catch { missed += 1; }
+    }
+    await load();
+    return t(`${paid}명에게 오브 ${importOrbs}개씩 지급했어요.${missed ? ` ${missed}명은 건너뛰었어요. 아직 명단에 있으면 다시 눌러 주세요.` : ""}`, `Gave ${importOrbs} Orbs to ${paid} artists.${missed ? ` ${missed} skipped; press again if they are still listed.` : ""}`);
   });
   return <div id="join-import" className="start-card">
     <div className="start-card-head"><span>JOIN</span><h2>{t("join 정보 불러오기 선물", "Thank-you for the join import")}</h2></div>
