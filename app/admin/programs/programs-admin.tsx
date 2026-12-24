@@ -13,6 +13,7 @@ import { drawId, monthLabel, previousMonth, previousWeek, programLimits, program
 import { ProgramStamp, readChallenge, readDraw, str, type Challenge, type ChallengeEntry, type Draw, type StudioPost } from "../../programs/programs-client";
 import { listImports, ImportError } from "../../join-import/client";
 import { importOrbs } from "../../join-import/model";
+import { OrbPayoutSwitch } from "./orb-payout-switch";
 import { challengePool, confirmDraw, grantCredits, grantDrawCredits, grantImportOrbs, unpaidImports, postDrawNotice, restingFor, studioPool, unpaidWinners } from "../../programs/draw-actions";
 import "../../dashboard/start/start-wizard.css";
 import "../../artist-pages.css";
@@ -59,7 +60,7 @@ export function ProgramsAdmin() {
         <ThemeEditor {...shared} />
         <DrawPanel {...shared} kind="challenge" />
         <DrawPanel {...shared} kind="studio" />
-        <JoinImportOrbs {...shared} />
+        <JoinImportOrbs {...shared} superAdmin={role === "super_admin"} />
         <CreditGrant {...shared} />
       </>}
     </section>
@@ -197,7 +198,7 @@ function DrawPanel({ uid, busy, run, t, kind }: Shared & { kind: ProgramKind }) 
   </div>;
 }
 
-function JoinImportOrbs({ uid, busy, run, t }: Shared) {
+function JoinImportOrbs({ uid, busy, run, t, superAdmin }: Shared & { superAdmin: boolean }) {
   const { user } = useAuth();
   const [waiting, setWaiting] = useState<Array<{ uid: string; name: string }> | null>(null);
   const [problem, setProblem] = useState("");
@@ -215,7 +216,8 @@ function JoinImportOrbs({ uid, busy, run, t }: Shared) {
   });
   return <div id="join-import" className="start-card">
     <div className="start-card-head"><span>JOIN</span><h2>{t("join 정보 불러오기 선물", "Thank-you for the join import")}</h2></div>
-    <p className="start-note">{t(`같은 구글 계정으로 join 정보를 불러온 작가에게 오브 ${importOrbs}개를 한 번만 드려요. 명단은 join 서버가 확인한 기록이고, 이미 받은 작가는 빠져요.`, `Artists who brought in their join details get ${importOrbs} Orbs once. join's server confirms this list.`)}</p>
+    <p className="start-note">{t(`같은 구글 계정으로 join 정보를 불러온 작가에게 오브 ${importOrbs}개를 한 번만 드려요. 자동 지급이 켜져 있으면 바로 들어가고, 아래 명단에는 아직 못 받은 작가만 보여요.`, `Artists who brought in their join details get ${importOrbs} Orbs once. With automatic payment on they arrive right away; only artists still waiting are listed.`)}</p>
+    {superAdmin && user && <OrbPayoutSwitch user={user} t={t} />}
     {problem ? <p className="start-note" role="alert">{problem === "admin" ? t("join 관리자 구글 계정으로 로그인하면 명단이 보여요.", "Sign in with a join admin's Google account to see the list.") : t("명단을 불러오지 못했어요.", "The list could not be loaded.")} <button type="button" className="text-button" onClick={() => void load()}>{t("다시 불러오기", "Try again")}</button></p>
       : waiting === null ? <p className="start-note">{t("명단을 확인하는 중…", "Checking…")}</p>
         : waiting.length === 0 ? <p className="start-note">{t("지금 기다리는 작가가 없어요.", "Nobody is waiting.")}</p>
