@@ -11,7 +11,9 @@ import { tx } from "../../i18n-shared";
 import { kstMonth, kstWeek } from "../../community/activity-model";
 import { drawId, monthLabel, previousMonth, previousWeek, programLimits, programReward, studioWinnersMax, weekLabel, type ProgramKind } from "../../programs/programs-model";
 import { ProgramStamp, readChallenge, readDraw, str, type Challenge, type ChallengeEntry, type Draw, type StudioPost } from "../../programs/programs-client";
-import { challengePool, confirmDraw, grantCredits, grantDrawCredits, postDrawNotice, restingFor, studioPool, unpaidWinners } from "../../programs/draw-actions";
+import { listImports, ImportError } from "../../join-import/client";
+import { importOrbs } from "../../join-import/model";
+import { challengePool, confirmDraw, grantCredits, grantDrawCredits, grantImportOrbs, unpaidImports, postDrawNotice, restingFor, studioPool, unpaidWinners } from "../../programs/draw-actions";
 import "../../dashboard/start/start-wizard.css";
 import "../../artist-pages.css";
 import "../../programs/programs.css";
@@ -48,7 +50,7 @@ export function ProgramsAdmin() {
   if (role === "none") return <main className="admin-page"><div className="admin-denied"><ShieldCheck size={28} /><h1>{t("관리자 전용입니다.", "Admins only.")}</h1><Link className="button button-quiet" href="/admin">{t("관리자 홈으로", "Back to admin")}</Link></div></main>;
 
   const shared = { uid: user?.uid ?? "", busy, run, t };
-  return <main className="admin-page"><div className="admin-wrap"><aside className="admin-nav"><span className="dash-label">{t("관리자 / UNFRAME", "Admin / UNFRAME")}</span><Link href="/admin"><ArrowLeft size={15} />{t("관리자 개요", "Admin overview")}</Link><a href="#theme">{t("이달의 테마", "Theme")}</a><a href="#challenge">{t("테마 챌린지 추첨", "Challenge draw")}</a><a href="#studio">{t("오픈 스튜디오 추첨", "Studio draw")}</a><a href="#credits">{t("크레딧 지급", "Credits")}</a></aside>
+  return <main className="admin-page"><div className="admin-wrap"><aside className="admin-nav"><span className="dash-label">{t("관리자 / UNFRAME", "Admin / UNFRAME")}</span><Link href="/admin"><ArrowLeft size={15} />{t("관리자 개요", "Admin overview")}</Link><a href="#theme">{t("이달의 테마", "Theme")}</a><a href="#challenge">{t("테마 챌린지 추첨", "Challenge draw")}</a><a href="#studio">{t("오픈 스튜디오 추첨", "Studio draw")}</a><a href="#join-import">{t("join 불러오기 선물", "Join import")}</a><a href="#credits">{t("크레딧 지급", "Credits")}</a></aside>
     <section className="admin-main start-wizard programs-admin">
       <h1>{t("테마 챌린지 · 오픈 스튜디오", "Theme challenge · Open studio")}</h1>
       <p className="start-note">{t(`추첨은 브라우저의 안전한 난수로 한 번만 해요. 다시 뽑기는 없어요. 확정하면 당첨자에게 ${programReward} 크레딧을 주고, 메인 표지에 걸고, 아틀리에 보드에 U.A.U 이름으로 결과 공지를 올려요. 지난번 당첨자는 한 번 쉬어요.`, `Each draw runs once with a secure random source; there is no redraw. Confirming pays ${programReward} credits, puts the picks on the cover and posts a U.A.U notice.`)}</p>
@@ -57,6 +59,7 @@ export function ProgramsAdmin() {
         <ThemeEditor {...shared} />
         <DrawPanel {...shared} kind="challenge" />
         <DrawPanel {...shared} kind="studio" />
+        <JoinImportOrbs {...shared} />
         <CreditGrant {...shared} />
       </>}
     </section>
@@ -191,6 +194,33 @@ function DrawPanel({ uid, busy, run, t, kind }: Shared & { kind: ProgramKind }) 
       {kind === "challenge" && !item.hidden && <button type="button" className={award?.entryId === item.id ? "button button-dark" : "button button-outline"} disabled={Boolean(busy)} onClick={() => void pickAward(item)}><Award size={13} /> {award?.entryId === item.id ? t("에디터 상", "Awarded") : t("에디터 상으로", "Award")}</button>}
       <button type="button" className="button button-quiet" disabled={Boolean(busy)} onClick={() => void toggleHidden(item)}>{item.hidden ? <><Eye size={13} /> {t("보이기", "Show")}</> : <><EyeOff size={13} /> {t("가리기", "Hide")}</>}</button>
     </li>)}</ul>}
+  </div>;
+}
+
+function JoinImportOrbs({ uid, busy, run, t }: Shared) {
+  const { user } = useAuth();
+  const [waiting, setWaiting] = useState<Array<{ uid: string; name: string }> | null>(null);
+  const [problem, setProblem] = useState("");
+  const load = useCallback(async () => {
+    if (!db || !user) return;
+    setProblem("");
+    try { setWaiting(await unpaidImports(db, (await listImports(user)).map((item) => item.uauUid))); }
+    catch (error) { setProblem(error instanceof ImportError && error.message === "admin" ? "admin" : "failed"); }
+  }, [user]);
+  useEffect(() => { void load(); }, [load]);
+  const payAll = () => run("join-import", async () => {
+    let paid = 0;
+    try { for (const artist of waiting || []) { await grantImportOrbs(db!, uid, artist.uid); paid += 1; } } finally { await load(); }
+    return t(`${paid}명에게 오브 ${importOrbs}개씩 지급했어요.`, `Gave ${importOrbs} Orbs to ${paid} artists.`);
+  });
+  return <div id="join-import" className="start-card">
+    <div className="start-card-head"><span>JOIN</span><h2>{t("join 정보 불러오기 선물", "Thank-you for the join import")}</h2></div>
+    <p className="start-note">{t(`같은 구글 계정으로 join 정보를 불러온 작가에게 오브 ${importOrbs}개를 한 번만 드려요. 명단은 join 서버가 확인한 기록이고, 이미 받은 작가는 빠져요.`, `Artists who brought in their join details get ${importOrbs} Orbs once. join's server confirms this list.`)}</p>
+    {problem ? <p className="start-note" role="alert">{problem === "admin" ? t("join 관리자 구글 계정으로 로그인하면 명단이 보여요.", "Sign in with a join admin's Google account to see the list.") : t("명단을 불러오지 못했어요.", "The list could not be loaded.")} <button type="button" className="text-button" onClick={() => void load()}>{t("다시 불러오기", "Try again")}</button></p>
+      : waiting === null ? <p className="start-note">{t("명단을 확인하는 중…", "Checking…")}</p>
+        : waiting.length === 0 ? <p className="start-note">{t("지금 기다리는 작가가 없어요.", "Nobody is waiting.")}</p>
+          : <><ul className="programs-admin-pool">{waiting.map((artist) => <li key={artist.uid}><div><b>{artist.name}</b></div></li>)}</ul>
+            <button type="button" className="button button-blue" disabled={Boolean(busy)} onClick={() => void payAll()}>{busy === "join-import" ? t("지급 중…", "Granting…") : t(`${waiting.length}명에게 오브 ${importOrbs}개씩 지급하기`, `Give ${importOrbs} Orbs to ${waiting.length}`)}</button></>}
   </div>;
 }
 
