@@ -38,7 +38,7 @@ export const benefitRows: BenefitRow[] = [
   { ...c("Seal beside your name", "이름 옆 크레스트"), ready: true, cells: { verified: false, member: c("Blue", "블루"), founding: c("Ink", "먹") } },
   { ...c("Home Member Spotlight", "홈 멤버 스포트라이트"), ready: true, cells: paid },
   { ...c("CV in 5 typefaces, with or without the U.A.U footer", "CV 글꼴 5종 선택·U.A.U 푸터 빼기"), ready: true, cells: paid },
-  { ...c("Room mock-ups in 35 more rooms and close walls, every size and high quality", "공간 목업: 카페·호텔·가까운 벽 등 멤버 전용 35곳, 모든 비율·고화질 저장"), ready: true, cells: paid },
+  { ...c("Room mock-ups in 43 more rooms and close walls, every size and high quality", "공간 목업: 카페·호텔·계절 벽 등 멤버 전용 43곳, 모든 비율·고화질 저장"), ready: true, cells: paid },
   { ...c("10% off UNFRAME gallery rental", "UNFRAME 대관 10% 할인"), ready: false, cells: paid },
   { ...c("A place in U.A.U members' shows", "U.A.U 회원전 참여 자격"), ready: false, cells: paid },
   { ...c("Views, inquiries and saves statistics", "조회수·문의·저장 통계"), ready: false, cells: paid },

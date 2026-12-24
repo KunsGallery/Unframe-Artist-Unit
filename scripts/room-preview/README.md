@@ -36,6 +36,7 @@ The prompts are in the U.A.U mock-up scene guide (Claude Doc). Every prompt asks
 Five rooms are free (apartment, entry, v-concrete, v-linen, v-gallery). New rooms go in as member
 rooms, and the member count in `app/membership-plan.ts` has to match (the tests check it).
 | v-terracotta, v-slats, v-hanok, v-oak, v-sage, v-charcoal, v-blush, v-headboard, v-zellige, v-studio, v-kids, v-travertine, v-window | AI, 2026-12, close wall 4:5 | member |
+| v-blossom, v-tulip (spring), v-palm, v-pool (summer), v-maple, v-persimmon (autumn), v-christmas, v-candle (winter) | AI, 2026-12-24, seasonal close wall 4:5, kind `season` | member |
 
 ## Close walls (`v-*`)
 
