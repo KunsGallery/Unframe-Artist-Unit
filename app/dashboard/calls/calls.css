@@ -22,6 +22,8 @@
 .call-prep-deadline { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; font-size: .82rem; font-variant-numeric: tabular-nums; color: var(--call-muted); }
 .call-prep-deadline strong { color: var(--call-accent); }
 .call-prep-deadline[data-urgent="true"] strong { color: #952d22; }
+.call-prep-live { margin: .4rem 0 0; color: #952d22; font-size: .82rem; }
+.call-prep-unframe { margin-top: 1.25rem; }
 .call-prep-card-body { padding-top: .9rem; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(.8rem, 3vw, 1.65rem); }
 .call-prep-card-body h3 { display: flex; align-items: baseline; justify-content: space-between; gap: .4rem; margin: 0 0 .5rem; font-size: .98rem; }
 .call-prep-card-body h3 span { color: var(--call-muted); font-size: .82rem; }

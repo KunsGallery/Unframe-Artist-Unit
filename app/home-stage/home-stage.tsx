@@ -196,6 +196,7 @@ function noticeText(locale: Locale, notice: HomeNotice) {
   const { subject } = notice;
   switch (notice.kind) {
     case "recruit": return tx(locale, "We're looking for the first U.A.U artists", "U.A.U 첫 작가를 모집해요");
+    case "opencall": return tx(locale, `UNFRAME open call: ${subject}`, `UNFRAME 오픈콜: ${subject}`);
     case "table": return tx(locale, `Applications are open: ${subject}`, `초청 오픈테이블 신청을 받아요: ${subject}`);
     case "challenge": return tx(locale, `This month's challenge: ${subject}`, `이달의 챌린지 주제는 ‘${subject}’예요`);
     case "challenge-draw": return tx(locale, `Theme challenge draw: ${subject}`, `테마 챌린지 추첨 결과: ${subject}`);

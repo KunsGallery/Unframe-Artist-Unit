@@ -9,6 +9,8 @@ import { normalizeExhibition } from "../organizations";
 import type { PublicProfile } from "../profile";
 import { readChallenge, readDraw, readStudio, str, toDate, type Challenge, type Loose } from "../programs/programs-client";
 import { featureIsFresh } from "../programs/programs-model";
+import { fetchUnframeCalls } from "../unframe-calls/client";
+import { callState, sortCalls } from "../unframe-calls/model";
 import { homeNotices, liveShows, openChallenge, showNews, studioNews, weekSchedule, type HomeNews, type HomeNotice, type ScheduleDay, type StudioInput } from "./model";
 
 export type HomeData = {
@@ -40,9 +42,11 @@ async function load(): Promise<HomeData> {
     catch { partial = true; return null; }
   };
   const month = kstMonth(now);
-  const [showRows, galleryRows, tableRows, studioRows, challengeRow, challengeFeature, studioFeature] = await Promise.all([
+  const [showRows, galleryRows, tableRows, studioRows, challengeRow, challengeFeature, studioFeature, callRows] = await Promise.all([
     list("exhibitions", "published", true), list("galleries", "published", true), list("guest_open_tables", "published", true), list("studio_posts", "hidden", false),
     one("challenges", month), one("program_feature", "challenge"), one("program_feature", "studio"),
+    // The page doesn't wait long for another site, and stands without it.
+    fetchUnframeCalls(4000).catch(() => []),
   ]);
   const shows = showRows.map((row) => normalizeExhibition(row.id, row.data));
   const galleries = galleryRows.map(({ id, data }) => ({ id, name: str(data.name), city: str(data.city) })).filter((item) => item.name);
@@ -63,7 +67,7 @@ async function load(): Promise<HomeData> {
   return {
     ready: true, partial, news,
     schedule: weekSchedule(shows, galleries, tables, now),
-    notices: homeNotices({ tables, challenge, draws: { challenge: challengeDraw && readDraw(challengeDraw.id, challengeDraw.data), studio: studioDraw && readDraw(studioDraw.id, studioDraw.data) }, now }),
+    notices: homeNotices({ tables, challenge, draws: { challenge: challengeDraw && readDraw(challengeDraw.id, challengeDraw.data), studio: studioDraw && readDraw(studioDraw.id, studioDraw.data) }, calls: sortCalls(callRows, now).filter((call) => callState(call, now) === "open"), now }),
     challenge: openChallenge(challenge, now),
     drawn: challengeSlides(challengeDraw?.data),
     studioCover: news.find((item) => item.kind === "os")?.images[0] || "",
