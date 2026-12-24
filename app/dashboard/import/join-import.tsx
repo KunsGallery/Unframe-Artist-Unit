@@ -125,7 +125,7 @@ export function JoinImport() {
       used: t("이 join 정보로는 다른 U.A.U 계정에서 추가 오브를 이미 받았어요.", "Another U.A.U account already received the extra Orbs for these join details."),
       waiting: t(`추가 오브 ${importOrbs}개를 아직 넣지 못했어요. 가져온 정보는 잘 저장되어 있으니, 아래 버튼을 눌러 다시 받아 주세요. 계속 안 되면 UNFRAME이 확인해서 넣어 드려요.`, `Your ${importOrbs} extra Orbs are not in yet. Your details are saved; press below to try again. If it keeps failing, UNFRAME will add them for you.`),
     }[result.orbs]}</p>
-    {result.orbs === "waiting" && <button type="button" className="button" disabled={asking} onClick={() => void askOrbs()}>{asking ? t("넣는 중…", "Adding…") : t(`오브 ${importOrbs}개 다시 받기`, `Get the ${importOrbs} Orbs`)}</button>}
+    {result.orbs === "waiting" && <button type="button" className="button ji-orbs" disabled={asking} onClick={() => void askOrbs()}>{asking ? t("넣는 중…", "Adding…") : t(`오브 ${importOrbs}개 다시 받기`, `Get the ${importOrbs} Orbs`)}</button>}
     {alert}
     <div className="start-review-actions"><Link className="button button-blue" href="/dashboard/start">{t("프로필 이어서 채우기", "Continue your profile")} <ArrowRight size={14} /></Link><Link className="button" href="/dashboard/works">{t("내 작품 보기", "See my works")}</Link></div>
   </section>);

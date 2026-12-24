@@ -31,7 +31,7 @@ export function OrbPayoutSwitch({ user, t }: { user: User; t: T }) {
     on: t("자동 지급이 켜져 있어요.", "Automatic payment is on."),
   };
   return <p className="start-note" role="status">{words[state]}{" "}
-    {(state === "off" || state === "old") && <button type="button" className="button" disabled={busy} onClick={() => void ask("start")}>{busy ? t("켜는 중…", "Switching on…") : t("자동 지급 켜기", "Switch on")}</button>}
+    {(state === "off" || state === "old") && <button type="button" className="button button-blue" disabled={busy} onClick={() => void ask("start")}>{busy ? t("켜는 중…", "Switching on…") : t("자동 지급 켜기", "Switch on")}</button>}
     {(state === "failed" || state === "rules") && <button type="button" className="text-button" disabled={busy} onClick={() => void ask("status")}>{t("다시 확인하기", "Check again")}</button>}{" "}
     {(state === "on" || state === "rules" || state === "old" || state === "unavailable") && <button type="button" className="text-button" disabled={busy} onClick={() => void ask("stop")}>{t("끄기", "Switch off")}</button>}
   </p>;
