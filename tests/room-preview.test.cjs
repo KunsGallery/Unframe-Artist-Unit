@@ -64,9 +64,12 @@ test("a work never reaches past the ceiling or a beam", () => {
 
 test("the member rooms open only with a membership", () => {
   const free = roomsFor(false).map((item) => item.id), all = roomsFor(true).map((item) => item.id);
-  assert.deepEqual(free, ["living", "bedroom", "study", "office", "gallery", "concrete", "apartment", "entry", "v-concrete", "v-linen", "v-gallery"]);
+  assert.deepEqual(free, ["apartment", "entry", "v-concrete", "v-linen", "v-gallery"]);
   assert.deepEqual(all, rooms.map((item) => item.id));
   assert.ok(all.includes("hanok") && all.includes("hall"));
+  // The membership table names how many rooms only members get.
+  const plan = readFileSync("app/membership-plan.ts", "utf8");
+  assert.ok(plan.includes(`멤버 전용 ${all.length - free.length}곳`) && plan.includes(`${all.length - free.length} more rooms`));
 });
 
 test("every room has a known kind and style, and every filter has a room", () => {

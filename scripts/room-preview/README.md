@@ -25,13 +25,16 @@ The prompts are in the U.A.U mock-up scene guide (Claude Doc). Every prompt asks
 
 | id | picture | free / member |
 |---|---|---|
-| living, bedroom, study, office, gallery, concrete | AI, 2026-12 | free |
 | apartment, entry | AI, 2026-12 (stage 1) | free |
+| living, bedroom, study, office, gallery, concrete | AI, 2026-12 | member |
 | hanok, hall | AI, 2026-12 | member |
 | darkwall, dining, kitchen, kids, studio, cafe, hotel, shop, lobby, warehouse, season | AI, 2026-12 (stage 1) | member |
 | closeup, shelf, nightstand | AI, 2026-12 (stage 1), cropped to 60% around the furniture | member |
 
 | v-concrete, v-linen, v-gallery | AI, 2026-12, close wall 4:5 | free |
+
+Five rooms are free (apartment, entry, v-concrete, v-linen, v-gallery). New rooms go in as member
+rooms, and the member count in `app/membership-plan.ts` has to match (the tests check it).
 | v-terracotta, v-slats, v-hanok, v-oak, v-sage, v-charcoal, v-blush, v-headboard, v-zellige, v-studio, v-kids, v-travertine, v-window | AI, 2026-12, close wall 4:5 | member |
 
 ## Close walls (`v-*`)

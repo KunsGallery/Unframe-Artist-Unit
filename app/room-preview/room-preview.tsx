@@ -42,6 +42,7 @@ export function RoomPreview({ work, artist, locale, paid = false, onPin }: { wor
   const fits = size ? roomsFor(paid).some((room) => hang(room, size)) : false;
 
   if (onPin && mismatch) return <p className="room-preview-hint">{tx(locale, "The photo has a different shape from the size, so it cannot be shown in a room. Crop the photo to the work, or check the size.", "사진 비율이 작품 크기와 달라서 공간에 걸어 볼 수 없어요. 작품만 보이게 사진을 자르거나 크기를 확인해 주세요.")}</p>;
+  if (onPin && size && !fits && rooms.some((room) => hang(room, size))) return <p className="room-preview-hint">{tx(locale, "This work fits only the larger member rooms.", "이 작품은 멤버 전용인 큰 공간에만 걸 수 있어요.")} <Link className="text-link" href="/membership">{tx(locale, "See membership", "멤버십 보기")}</Link></p>;
   if (onPin && size && !fits) return <p className="room-preview-hint">{tx(locale, "This work is larger than the rooms we have.", "준비된 공간보다 큰 작품이라 걸어 볼 수 없어요.")}</p>;
   if (!size || !fits) return null;
   return <div className="room-preview-start">
