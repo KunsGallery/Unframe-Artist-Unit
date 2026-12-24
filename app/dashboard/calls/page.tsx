@@ -13,6 +13,8 @@ import {
   addManualSavedCall, addSavedCallRequirement, getPublicCallBookmarks, importSavedCall, removeSavedCallRequirement,
   setSavedCallRequirement, subscribeSavedCalls, updateSavedCallDetails, type PublicCallBookmark,
 } from "./call-prep-store";
+import { saveUnframeCall, useUnframeCalls } from "../../unframe-calls/client";
+import { callDay, callState, savedTargetId, sortCalls, type UnframeCall } from "../../unframe-calls/model";
 import "./calls.css";
 
 const blankDraft: CallFields = { title: "", sourceUrl: "", deadline: "" };
@@ -75,7 +77,7 @@ function PdfEntry({ locale, entry }: { locale: Locale; entry: CallPdfRecord }) {
   </div></div>;
 }
 
-function CallCard({ uid, locale, entry }: { uid: string; locale: Locale; entry: SavedCall }) {
+function CallCard({ uid, locale, entry, liveDeadline }: { uid: string; locale: Locale; entry: SavedCall; liveDeadline: string }) {
   const { requirements, pdfHistory } = entry.preparation;
   const [editing, setEditing] = useState(false);
   const [label, setLabel] = useState("");
@@ -104,6 +106,7 @@ function CallCard({ uid, locale, entry }: { uid: string; locale: Locale; entry: 
       <div><span className="call-prep-overline">{entry.sourceKind === "manual" ? tx(locale, "Added by you", "직접 추가") : tx(locale, "Saved from U.A.U.", "U.A.U.에서 저장")}</span>
         <h2 id={heading}>{title}</h2>
         <Deadline locale={locale} date={entry.deadline} />
+        {liveDeadline && liveDeadline !== entry.deadline && <p className="call-prep-live" role="status">{tx(locale, `The call now closes on ${liveDeadline}.`, `지금 공고의 마감일은 ${liveDeadline}이에요.`)}</p>}
       </div>
       <div className="call-prep-actions call-prep-card-actions">
         {entry.sourceUrl && <a className="call-prep-text-button" href={entry.sourceUrl} target="_blank" rel="noopener noreferrer">{tx(locale, "Read original", "공고 원문")} <ArrowUpRight size={15} aria-hidden="true" /></a>}
@@ -149,6 +152,7 @@ function SavedCalls({ uid, locale }: { uid: string; locale: Locale }) {
   const [notice, setNotice] = useState<Feedback>();
   const [bookmarks, setBookmarks] = useState<PublicCallBookmark[] | null>(null);
   const [working, setWorking] = useState("");
+  const { calls: unframeCalls, now } = useUnframeCalls();
 
   useEffect(() => {
     try {
@@ -160,6 +164,17 @@ function SavedCalls({ uid, locale }: { uid: string; locale: Locale }) {
   const mine = load?.uid === uid ? load : undefined;
   const entries = mine?.entries ?? [];
   const unseen = bookmarks?.filter(row => !entries.some(entry => entry.sourceKind === "uau_opportunity" && entry.targetId === row.id));
+  const liveDeadlines = new Map(unframeCalls.map(call => [savedTargetId(call.id), callDay(call.closesAt)]));
+  const newCalls = mine?.state === "ready" ? sortCalls(unframeCalls, now).filter(call => callState(call, now) !== "closed" && !entries.some(entry => entry.targetId === savedTargetId(call.id))) : [];
+  async function addUnframeCall(call: UnframeCall) {
+    if (working) return;
+    setWorking(call.id); setNotice(undefined);
+    try {
+      await saveUnframeCall(uid, call);
+      setNotice({ text: tx(locale, "Call added to your preparation list.", "공고를 내 준비 목록에 추가했어요.") });
+    } catch (error) { setNotice({ text: trouble(error, locale), error: true }); }
+    finally { setWorking(""); }
+  }
   async function importAction(item?: PublicCallBookmark) {
     if (working) return;
     setWorking(item?.id ?? "load"); setNotice(undefined);
@@ -184,6 +199,10 @@ function SavedCalls({ uid, locale }: { uid: string; locale: Locale }) {
       <div className="call-prep-privacy"><LockKeyhole size={16} aria-hidden="true" /><p>{tx(locale,
         "This list isn't public. D-days use Korea time; confirm the exact cutoff in the original post. Nothing here submits an application or sends a reminder.",
         "내 준비 목록은 공개되지 않아요. D-day는 한국 시간 기준이니 정확한 마감 시각은 공고 원문을 확인해 주세요. 지원서나 마감 알림을 보내지는 않아요.")}</p></div>
+      {newCalls.length > 0 && <section className="call-prep-panel call-prep-unframe">
+        <h2>{tx(locale, "UNFRAME open calls", "UNFRAME 오픈콜")}</h2>
+        <ul className="call-prep-imports">{newCalls.map(call => <li key={call.id}><span>{call.title}<Deadline locale={locale} date={callDay(call.closesAt)} /></span><button type="button" className="call-prep-text-button" disabled={!!working} onClick={() => void addUnframeCall(call)}><Plus size={16} aria-hidden="true" />{tx(locale, "Add to preparation", "준비 목록에 추가")}</button></li>)}</ul>
+      </section>}
       <div className="call-prep-actions call-prep-toolbar">
         <button type="button" className="button button-blue" onClick={() => setAdding(open => !open)} aria-expanded={adding}><Plus size={16} aria-hidden="true" />{tx(locale, "Add a call", "공고 직접 추가")}</button>
         <button type="button" className="call-prep-text-button" disabled={!!working} onClick={() => void importAction()}>{working === "load" ? tx(locale, "Checking…", "확인 중…") : tx(locale, "Find previous bookmarks", "기존 저장 공고 보기")}</button>
@@ -202,7 +221,7 @@ function SavedCalls({ uid, locale }: { uid: string; locale: Locale }) {
       {!mine ? <p className="call-prep-empty" role="status">{tx(locale, "Loading your calls…", "저장한 공고를 불러오는 중…")}</p> : mine.state === "error" ?
         <div className="call-prep-empty"><p role="alert">{tx(locale, "Couldn't load your saved calls.", "저장한 공고를 불러오지 못했어요.")}</p><button className="call-prep-text-button" type="button" onClick={() => { setLoad(undefined); setRetry(value => value + 1); }}>{tx(locale, "Try again", "다시 시도")}</button></div>
         : entries.length === 0 ? <p className="call-prep-empty">{tx(locale, "No calls yet. Add the first one you want to prepare for.", "아직 저장한 공고가 없어요. 지원을 준비하고 싶은 공고부터 추가해 보세요.")}</p> :
-        <div className="call-prep-entries">{entries.map(entry => <CallCard key={entry.id} uid={uid} locale={locale} entry={entry} />)}</div>}
+        <div className="call-prep-entries">{entries.map(entry => <CallCard key={entry.id} uid={uid} locale={locale} entry={entry} liveDeadline={liveDeadlines.get(entry.targetId) || ""} />)}</div>}
     </section>
   </div></main>;
 }
