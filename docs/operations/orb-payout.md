@@ -1,6 +1,9 @@
 # Automatic Orbs
 
-The site can pay Orbs by itself, with no person pressing a button. Today there is one reason: `join_import`, 3 Orbs once per artist, after join.unframe.kr has confirmed that the artist's Google account owns the details they brought in.
+The site can pay Orbs by itself, with no person pressing a button. Today there are two reasons:
+
+- `join_import`: 3 Orbs once per artist, after join.unframe.kr has confirmed that the artist's Google account owns the details they brought in.
+- `referral`: 5 Orbs to the inviter for each invited artist whose page is public with 3 or more works, up to 20 people. See `invites.md`.
 
 ## Who can do what
 
@@ -24,4 +27,4 @@ Until then, and whenever a payment fails, the artist sees a button to try again 
 
 ## Adding another reason
 
-Add it with its amount to `app/orb-payout/model.ts` and to `payoutAmounts()` in `firestore.rules`, give it a label in `app/credits/credit-model.ts`, and call `payOrbs` from a server route that has checked the artist earned it. One entry per artist and reason is the only shape the rules accept; a reason that repeats, such as one reward per invited friend, needs its own entry-id rule.
+Add it with its amount to `app/orb-payout/model.ts` and to `payoutAmounts()` in `firestore.rules`, give it a label in `app/credits/credit-model.ts`, and call `payOrbs` from a server route that has checked the artist earned it. `payoutAmounts()` takes one entry per artist and reason. A reason that repeats needs its own entry-id rule, as `referral` has (`isReferralPayout`, entry `referral_<inviter>_<friend>`).

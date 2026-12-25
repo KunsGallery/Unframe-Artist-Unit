@@ -15,7 +15,7 @@ import { formatPrice, saleState } from "../../work-sale";
 import { DashboardSidebar } from "../dashboard-sidebar";
 import { RoomPreview } from "../../room-preview/room-preview";
 import { db } from "../../firebase-client";
-import { activeSealTier } from "../../membership-seal";
+import { useMemberTools } from "../../invites/member-tools";
 import "./my-works.css";
 
 export function MyWorks({ initialEdit }: { initialEdit: string }) {
@@ -27,13 +27,8 @@ export function MyWorks({ initialEdit }: { initialEdit: string }) {
   const [openId, setOpenId] = useState(initialEdit);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [paid, setPaid] = useState(false);
-
-  // Paid membership lives on the public profile and is written only by reviewers.
-  useEffect(() => {
-    if (!db || !profile?.publicSlug) { setPaid(false); return; }
-    return onSnapshot(doc(db, "public_profiles", profile.publicSlug), (snapshot) => setPaid(Boolean(activeSealTier(snapshot.data()?.membership))), () => setPaid(false));
-  }, [profile?.publicSlug]);
+  // Paid members, and invited accounts for 30 days, get every mockup room.
+  const { tools: paid } = useMemberTools(user?.uid, profile?.publicSlug);
 
   if (authLoading || (user && loading)) return <main className="dashboard-page"><p className="page-wrap">{t("작품을 여는 중…", "Opening your works…")}</p></main>;
   if (!user) return <main className="dashboard-page page-wrap my-works-signin"><p>{t("내 작품을 보려면 로그인해 주세요.", "Sign in to see your works.")}</p><Link className="button button-blue" href="/login?intent=portfolio">{t("로그인", "Sign in")}</Link></main>;

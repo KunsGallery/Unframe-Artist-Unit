@@ -12,7 +12,8 @@ const base = "https://firestore.googleapis.com/v1/projects/unframe-uau/databases
 const model = loadSource("app/orb-payout/model.ts");
 const publicFirestore = { documentsUrl: () => base, decode: ({ mapValue }) => Object.fromEntries(Object.entries(mapValue.fields || {}).map(([key, value]) => [key, Object.values(value)[0]])) };
 const records = loadSource("app/server/user-firestore.ts", { "./public-firestore": publicFirestore });
-const payout = loadSource("app/server/orb-payout.ts", { "../orb-payout/model": model, "./public-firestore": publicFirestore, "./user-firestore": records });
+const inviteModel = loadSource("app/invites/model.ts");
+const payout = loadSource("app/server/orb-payout.ts", { "../orb-payout/model": model, "../invites/model": inviteModel, "./public-firestore": publicFirestore, "./user-firestore": records });
 
 // A small stand-in for Google's two services, with the refusals the rules would give.
 function world({ account = true, registered = true, rulesLive = true, paid = false, loseAnswer = false } = {}) {
@@ -116,4 +117,51 @@ test("switching on makes the account once and says when the rules are missing", 
   state = world({ account: false, registered: false });
   await assert.rejects(payout.startPayout("artist"));
   assert.equal(state.logins.length, 0, "no account is made for someone who isn't a super admin");
+}));
+
+// ---- Friend invites ----
+function referralWorld({ invite = { via: "referral", referrerUid: "ref", rewarded: false }, works = 3, count = 0, registered = true } = {}) {
+  const state = { commits: [], invite: invite && { ...invite } };
+  const reply = (status, body = {}) => ({ ok: status < 400, status, json: async () => body });
+  const fields = (data) => Object.fromEntries(Object.entries(data).map(([key, value]) => [key, typeof value === "boolean" ? { booleanValue: value } : typeof value === "number" ? { integerValue: String(value) } : { stringValue: value }]));
+  global.fetch = async (url, init = {}) => {
+    const token = init.headers?.authorization;
+    if (url.includes("accounts:")) return registered ? reply(200, { idToken: "payer-token", localId: "payer" }) : reply(400, { error: { message: "INVALID_LOGIN_CREDENTIALS" } });
+    if (url.includes("/invites/")) return state.invite && token !== "Bearer payer-token" ? reply(200, { fields: fields(state.invite) }) : reply(403);
+    if (url.endsWith(":runQuery")) return reply(200, [{ document: { fields: { siteWorks: { arrayValue: { values: Array.from({ length: works }, () => ({ stringValue: "w" })) } } } } }]);
+    if (url.includes("/referral_rewards/")) return token === "Bearer payer-token" ? (count ? reply(200, { fields: fields({ count }) }) : reply(404)) : reply(403);
+    if (url.endsWith(":commit")) { state.commits.push(JSON.parse(init.body).writes); state.invite.rewarded = true; return reply(200); }
+    throw new Error(`unexpected ${url}`);
+  };
+  return state;
+}
+const realDecode = loadSource("app/server/public-firestore.ts").decode;
+const referralPayout = loadSource("app/server/orb-payout.ts", { "../orb-payout/model": model, "../invites/model": inviteModel, "./public-firestore": { documentsUrl: () => base, decode: realDecode }, "./user-firestore": loadSource("app/server/user-firestore.ts", { "./public-firestore": { documentsUrl: () => base, decode: realDecode } }) });
+
+test("a friend who is ready pays the inviter 5 Orbs once, in one commit with the invite and the count", () => withEnv(async () => {
+  const state = referralWorld();
+  assert.equal(await referralPayout.payReferral("friend", "friendUid"), "paid");
+  const [wallet, entry, invite, count] = state.commits[0];
+  assert.match(wallet.update.name, /\/credit_wallets\/ref$/);
+  assert.deepEqual(wallet.updateTransforms[0], { fieldPath: "balance", increment: { integerValue: "5" } });
+  assert.match(entry.update.name, /\/credit_ledger\/referral_ref_friendUid$/);
+  assert.equal(entry.update.fields.ref.stringValue, "friendUid");
+  assert.deepEqual(entry.currentDocument, { exists: false });
+  assert.match(invite.update.name, /\/invites\/friendUid$/);
+  assert.match(count.update.name, /\/referral_rewards\/ref$/);
+  assert.equal(await referralPayout.payReferral("friend", "friendUid"), "already");
+  assert.equal(state.commits.length, 1);
+}));
+
+test("no payment before the page is ready, past 20 people, for code invites or when payout is off", () => withEnv(async () => {
+  referralWorld({ works: 2 });
+  assert.equal(await referralPayout.payReferral("friend", "friendUid"), "not-ready");
+  referralWorld({ count: 20 });
+  assert.equal(await referralPayout.payReferral("friend", "friendUid"), "cap");
+  referralWorld({ invite: { via: "code", referrerUid: "", rewarded: false } });
+  assert.equal(await referralPayout.payReferral("friend", "friendUid"), "none");
+  referralWorld({ invite: null });
+  assert.equal(await referralPayout.payReferral("stranger", "friendUid"), "none");
+  referralWorld({ registered: false });
+  assert.equal(await referralPayout.payReferral("friend", "friendUid"), "waiting");
 }));

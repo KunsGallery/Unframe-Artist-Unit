@@ -10,6 +10,7 @@ import { db } from "../firebase-client";
 import { tx, type Locale } from "../i18n-shared";
 import { sealTiers } from "../membership-seal";
 import { pickSpotlight, type SpotlightItem } from "../member-spotlight";
+import { inviteStore } from "../invites/store";
 import type { PublicProfile } from "../profile";
 import { UauSeal } from "./uau-seal";
 
@@ -22,10 +23,21 @@ export function MemberSpotlight({ locale }: { locale: Locale }) {
     if (!db) return;
     let cancelled = false;
     const members = query(collection(db, "public_profiles"), where("published", "==", true), where("membership.tier", "in", Object.keys(sealTiers)));
-    getDocs(members).then((snapshot) => {
-      const profiles = snapshot.docs.map((item) => ({ ...item.data(), slug: item.id } as PublicProfile));
-      if (!cancelled) setItems(pickSpotlight(profiles, orderWindow(new Date()).seed));
-    }).catch(() => { if (!cancelled) setItems([]); });
+    const firestore = db;
+    void (async () => {
+      try {
+        const paid = (await getDocs(members)).docs.map((item) => ({ ...item.data(), slug: item.id } as PublicProfile));
+        // Invited accounts take a turn too while their 30 days of member tools are open.
+        const trialUids = await inviteStore(firestore).activePasses().catch(() => [] as string[]);
+        const invited: PublicProfile[] = [];
+        for (let start = 0; start < trialUids.length; start += 30) {
+          const chunk = trialUids.slice(start, start + 30);
+          const snapshot = await getDocs(query(collection(firestore, "public_profiles"), where("published", "==", true), where("ownerUid", "in", chunk))).catch(() => null);
+          snapshot?.docs.forEach((item) => invited.push({ ...item.data(), slug: item.id } as PublicProfile));
+        }
+        if (!cancelled) setItems(pickSpotlight([...paid, ...invited], orderWindow(new Date()).seed, new Date(), 4, new Set(trialUids)));
+      } catch { if (!cancelled) setItems([]); }
+    })();
     return () => { cancelled = true; };
   }, []);
 

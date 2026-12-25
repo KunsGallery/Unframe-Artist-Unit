@@ -5,7 +5,7 @@
 
 export type CreditTool = "note_polish" | "note_feedback" | "work_caption" | "application_answer" | "translate" | "portfolio_intro";
 export type SpendReason = "note_polish" | "note_feedback" | "work_caption" | "application_answer" | "translate_short" | "translate_long" | "portfolio_intro";
-export type GrantReason = "challenge_draw" | "studio_draw" | "admin_grant" | "join_import";
+export type GrantReason = "challenge_draw" | "studio_draw" | "admin_grant" | "join_import" | "referral";
 
 export const spendPrices: Record<SpendReason, number> = {
   note_polish: 2,
@@ -118,6 +118,7 @@ export const reasonLabel = (reason: string) => ({
   studio_draw: "오픈 스튜디오 당첨",
   admin_grant: "UNFRAME 지급",
   join_import: "join 정보 불러오기",
+  referral: "친구 초대 보상",
   reel_detail: "릴스 · 디테일 컷",
   reel_beat: "릴스 · 비트 컷",
 } as Record<string, string>)[reason] ?? reason;
